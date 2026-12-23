@@ -8,8 +8,6 @@ import OmniWMScriptHost
 import QuartzCore
 import XCTest
 
-let failureBound: TimeInterval = 30
-
 func serialTestQueue(_ label: String) -> DispatchSerialQueue {
     DispatchSerialQueue(label: label, qos: .unspecified, attributes: [], autoreleaseFrequency: .workItem, target: nil)
 }

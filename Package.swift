@@ -3,6 +3,9 @@ import Foundation
 import PackageDescription
 
 let liveChecks = ProcessInfo.processInfo.environment["OMNIWM_LIVE_CHECKS"] != nil
+let usesXCTestStandIn = ProcessInfo.processInfo.environment["OMNIWM_XCTEST_STAND_IN"] != nil && !FileManager.default.fileExists(
+    atPath: "/var/db/xcode_select_link/Platforms/MacOSX.platform/Developer/Library/Frameworks/XCTest.framework"
+)
 
 let package = Package(
     name: "OmniWM",
@@ -125,22 +128,56 @@ let package = Package(
                 .treatAllWarnings(as: .error)
             ]
         ),
-        .testTarget(
-            name: "OmniWMTests",
-            dependencies: [
-                "OmniWM", "OmniWMAutomation", "OmniWMCtl", "OmniWMLayerCorners",
-                "OmniWMScriptHost",
-            ],
-            path: "Tests/OmniWMTests",
-            resources: [
-                .copy("Fixtures")
-            ],
-            swiftSettings: [
-                .swiftLanguageMode(.v6),
-                .treatAllWarnings(as: .error)
-            ] + (liveChecks ? [.define("OMNIWM_LIVE_CHECKS")] : [])
-        ),
     ],
     cxxLanguageStandard: .cxx17
 )
 
+let testDependencies: [Target.Dependency] = [
+    "OmniWM", "OmniWMAutomation", "OmniWMCtl", "OmniWMLayerCorners", "OmniWMScriptHost"
+]
+let testResources: [Resource] = [.copy("Fixtures")]
+let testSettings: [SwiftSetting] = [
+    .swiftLanguageMode(.v6),
+    .treatAllWarnings(as: .error)
+] + (liveChecks ? [.define("OMNIWM_LIVE_CHECKS")] : [])
+
+if usesXCTestStandIn {
+    package.targets += [
+        .target(name: "XCTest", path: "Tests/XCTestStandIn/XCTest", swiftSettings: testSettings),
+        .target(
+            name: "OmniWMTests",
+            dependencies: testDependencies + ["XCTest"],
+            path: "Tests/OmniWMTests",
+            resources: testResources,
+            swiftSettings: testSettings
+        ),
+        .executableTarget(
+            name: "omniwm-tests",
+            dependencies: ["OmniWMTests", "XCTest"],
+            path: "Tests/XCTestStandIn/Runner",
+            swiftSettings: testSettings
+        ),
+        .target(
+            name: "StandInSelfTests",
+            dependencies: ["XCTest"],
+            path: "Tests/XCTestStandIn/SelfTests",
+            swiftSettings: testSettings
+        ),
+        .executableTarget(
+            name: "stand-in-self-tests",
+            dependencies: ["StandInSelfTests", "XCTest"],
+            path: "Tests/XCTestStandIn/SelfTestRunner",
+            swiftSettings: testSettings
+        )
+    ]
+} else {
+    package.targets.append(
+        .testTarget(
+            name: "OmniWMTests",
+            dependencies: testDependencies,
+            path: "Tests/OmniWMTests",
+            resources: testResources,
+            swiftSettings: testSettings
+        )
+    )
+}
