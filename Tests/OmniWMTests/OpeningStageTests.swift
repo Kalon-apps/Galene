@@ -182,6 +182,7 @@ final class OpeningStageTests: XCTestCase {
         stage.move(split()) { nil }
         await passTime(OpeningStage.settleStep)
         XCTAssertTrue(stage.move(split()) { nil })
+        XCTAssertEqual(surfaces.first?.glides.count, 0, "it still waits for the pictures")
         await drawn()
         XCTAssertEqual(Set(surfaces.first?.redrawn ?? []), [old, new])
         XCTAssertEqual(surfaces.first?.glides.count, 1)

@@ -89,12 +89,14 @@ final class OpeningStage {
     static let longestSettle: Duration = .milliseconds(150)
     static let settleStep: Duration = .milliseconds(10)
     /// An app needs a moment to draw itself in its new size.
-    static let drawTime: Duration = .milliseconds(30)
+    static let drawTime: Duration = .milliseconds(16)
     /// A spring that does not swing has 0.03 % of its way left after this many of its own time units.
     static let springEnd: Double = 10.5
     /// As stiff as the one Niri moves its windows with.
     static let glide: TimeInterval = springEnd / 800.squareRoot()
     static let redrawFade: TimeInterval = 0.1
+    /// Short, because content that has moved is seen twice meanwhile.
+    static let shrunkFade: TimeInterval = 0.05
     /// A window that grows waits this long for its picture in the new size, so that there is something to show.
     static let longestHold: Duration = .milliseconds(120)
     /// A window that shrinks shows its new self after this part of the way, when its edge has nearly arrived.
@@ -187,7 +189,6 @@ final class OpeningStage {
             guard let current = current(), Self.isWorthCovering(change, in: current), show(current) else { return false }
         }
         guard let surface, var scene else { return false }
-        startHeld()
         var leaving = change.leaving.intersection(scene.tiles.map(\.token))
         if case let .closed(token) = phase { leaving.insert(token) }
         scene.tiles.removeAll { leaving.contains($0.token) }
@@ -201,6 +202,7 @@ final class OpeningStage {
         let known = Set(scene.tiles.map(\.token))
         let new = change.frames.filter { !known.contains($0.key) }
         if phase == .moving, moves.isEmpty, new.isEmpty, leaving.isEmpty { return true } // The same once more.
+        startHeld()
         if change.speed != nil, !new.isEmpty {
             for (token, arrival) in system.arrivals(new) {
                 let start = arrival.from.flatMap { scene.frame.intersects($0) ? $0 : nil }

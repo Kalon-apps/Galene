@@ -2,6 +2,10 @@
 
 import AppKit
 
+private struct Picture: @unchecked Sendable {
+    let image: CGImage?
+}
+
 /// Tells the opening stage when an app starts, when its window appears and where that window belongs.
 extension LayoutRefreshController {
     func makeOpeningStage() -> OpeningStage {
@@ -12,7 +16,11 @@ extension LayoutRefreshController {
                 return OpeningStage.Pictures(of: scene, scale: scale, capture: capture)
             },
             arrivals: { Self.arrivals($0) },
-            picture: { try? await SkyLight.shared.windowPictureDeferred(for: $0) },
+            picture: { token in
+                // As fast as it gets: the movement waits for it.
+                guard let id = UInt32(exactly: token.windowId), let capture = SkyLight.shared.screenCapture() else { return nil }
+                return await Task.detached(priority: .high) { Picture(image: capture([id])) }.value.image
+            },
             inPlace: { Self.areInPlace($0) },
             makeSurface: { [weak self] scene, pictures in
                 guard let self, let controller, let scale = monitor(of: scene)?.backingScale else { return nil }

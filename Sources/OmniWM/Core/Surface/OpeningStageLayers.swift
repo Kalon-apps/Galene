@@ -138,7 +138,7 @@ final class OpeningStageLayers {
         let fade = CABasicAnimation(keyPath: "opacity")
         fade.fromValue = Float(0)
         fade.toValue = Float(1)
-        fade.duration = OpeningStage.redrawFade
+        fade.duration = OpeningStage.shrunkFade
         fade.beginTime = max(time, CACurrentMediaTime())
         fade.fillMode = .backwards
         layer.add(fade, forKey: "opacity")
