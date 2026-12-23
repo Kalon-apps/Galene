@@ -39,6 +39,7 @@ extension AXEventHandler {
         observationGeneration: UInt64? = nil
     ) {
         guard let controller else { return }
+        if !isWorkspaceActive, staysInsteadOfFollowing(entry, source: source) { return }
         let request = ManagedActivationRequest(
             source: source,
             confirmRequest: confirmRequest,

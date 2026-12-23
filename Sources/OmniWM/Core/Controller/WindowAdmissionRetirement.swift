@@ -30,6 +30,7 @@ extension AXEventHandler {
         guard let controller else { return }
         let token = entry.token
         let workspaceId = entry.workspaceId
+        noteDeparture(of: token, from: workspaceId)
         let layoutType = controller.workspaceManager.descriptor(for: workspaceId)
             .map { controller.settings.workspaces.layoutType(for: $0.name) } ?? .defaultLayout
         let ownsLiveFocus = controller.workspaceManager.nativeManagedFocusToken == token

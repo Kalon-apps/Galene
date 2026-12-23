@@ -116,11 +116,7 @@ extension AXEventHandler {
         else { return false }
 
         guard controller.workspaceManager.resolveWorkspaceFocusToken(in: entry.workspaceId) == nil else { return false }
-        invalidateActivationObservations()
-        _ = controller.resolveAndSetWorkspaceFocusToken(for: entry.workspaceId)
-        let intent = controller.intentLedger.registerActivateApp(pid: getpid())
-        controller.deadlineWheel.schedule(intentId: intent.id, after: IntentLedger.activationSettleDeadline)
-        controller.workspaceNavigationHandler.clearManagedFocusAfterEmptyWorkspaceSwitch()
+        restOnEmptyWorkspace(entry.workspaceId, controller: controller)
         return true
     }
 

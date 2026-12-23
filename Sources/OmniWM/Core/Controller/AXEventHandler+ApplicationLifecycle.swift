@@ -28,6 +28,9 @@ extension AXEventHandler {
             onTerminatedPID: pid,
             entries: allEntries
         )
+        for entry in allEntries where entry.pid == pid {
+            noteDeparture(of: entry.token, from: entry.workspaceId)
+        }
         controller.axEventHandler.cleanupFocusStateForTerminatedApp(pid: pid)
         let removedEntries = allEntries.filter { $0.pid == pid }
         let scratchpadTokens = scratchpadTokens(in: removedEntries, manager: controller.workspaceManager)

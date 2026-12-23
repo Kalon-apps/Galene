@@ -36,6 +36,7 @@ final class AXEventHandler {
     var admissionQuarantineByWindowId: [Int: AdmissionQuarantine] = [:]
     var identityAliasesByWindowId: [Int: WindowIdentityAliasHistory] = [:]
     var focusLossRescans = FocusLossRescans()
+    var departures = WindowDepartures()
     private var windowCloseFocusRecoveryContext: WindowCloseFocusRecoveryContext?
     private var recentMouseFocusIntent: RecentMouseFocusIntent?
     var recentUnmanagedPointerClickExpiresAt: Date?
@@ -380,6 +381,7 @@ extension AXEventHandler {
 
     func enqueueManagedReplacementDestroy(_ candidate: PreparedDestroy) {
         guard let policy = managedReplacementCorrelationPolicy(for: candidate.replacementMetadata) else { return }
+        noteDeparture(of: candidate.token, from: candidate.workspaceId)
         let key = ManagedReplacementKey(pid: candidate.token.pid, workspaceId: candidate.workspaceId)
         armManagedReplacementFocusTransaction(
             token: candidate.token,
