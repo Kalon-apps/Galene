@@ -21,27 +21,6 @@ export type OmniWMSettings = {
         titleRegex: string?,
         titleSubstring: string?,
     } }?,
-    appTheming: {
-        custom: { {
-            darkTemplate: string?,
-            enabled: boolean?,
-            id: string?,
-            name: string?,
-            output: string?,
-            reload: ("none" | "ghostty" | "kitty")?,
-            template: string?,
-        } }?,
-        ghostty: {
-            enabled: boolean?,
-        }?,
-        kitty: {
-            enabled: boolean?,
-        }?,
-        neovim: {
-            enabled: boolean?,
-        }?,
-        terminalColors: ("palette" | "standard")?,
-    }?,
     appearance: {
         tabRailAppIcons: boolean?,
         tabRailMode: ("reserved" | "overlay" | "hidden")?,
@@ -127,19 +106,6 @@ export type OmniWMSettings = {
         }?,
         width: number?,
     }?,
-    clipboard: {
-        historyEnabled: boolean?,
-        ignoredTypes: { string }?,
-        maxItemBytes: number?,
-        maxItems: number?,
-        maxTotalBytes: number?,
-    }?,
-    commandPalette: {
-        disabledModes: { "windows" | "menu" | "clipboard" | "commands" | "applications" | "files" }?,
-        openExpanded: boolean?,
-        searchedModes: { "windows" | "menu" | "clipboard" | "commands" | "applications" | "files" }?,
-        unifiedSearch: boolean?,
-    }?,
     dwindle: {
         defaultSplitRatio: number?,
         moveToRootStable: boolean?,
@@ -181,14 +147,10 @@ export type OmniWMSettings = {
         hotkeysEnabled: boolean?,
         hyperKeyModifiers: string?,
         ipcEnabled: boolean?,
-        pausePalettePasteDuringSecureInput: boolean?,
-        preventSleepEnabled: boolean?,
         restoreReopenedAppWindows: boolean?,
         showSecureInputExplanation: boolean?,
         slideWorkspaceSwitches: boolean?,
         systemHyperTrigger: string?,
-        tileSettingsWindow: boolean?,
-        updateChecksEnabled: boolean?,
         workspaceAutoBackAndForth: boolean?,
         workspaceSlideDirection: ("swipe" | "horizontal" | "vertical")?,
         workspaceSwitchWrapAround: boolean?,
@@ -218,12 +180,6 @@ export type OmniWMSettings = {
         workspaceSwipeFingerCount: number?,
         workspaceSwipeSensitivity: number?,
     }?,
-    hiddenBar: {
-        enabled: boolean?,
-        hiddenBundleIDs: { string }?,
-        nativeMenuBundleIDs: { string }?,
-        rehideIntervalSeconds: number?,
-    }?,
     hotkeys: { {
         binding: (string | {
             keyCode: number,
@@ -239,63 +195,9 @@ export type OmniWMSettings = {
             right: number?,
         })?,
     } }?,
-    island: {
-        enabled: boolean?,
-    }?,
     keyboardModes: {
         pauseTimeoutSeconds: number?,
     }?,
-    launcher: {
-        appFolders: { string }?,
-        cliFolders: { string }?,
-        entries: { {
-            arguments: { string }?,
-            command: string?,
-            id: string?,
-            interpreter: string?,
-            keywords: string?,
-            kind: ("application" | "command" | "script" | "executable")?,
-            name: string?,
-            path: string?,
-            shell: ("defaultShell" | "system" | "nushell" | "fish" | "zsh" | "bash")?,
-            shellExecutable: string?,
-            terminal: ("defaultTerminal" | "builtIn" | "terminal" | "ghostty" | "iterm" | "kitty" | "background")?,
-            workingDirectory: string?,
-        } }?,
-        shell: ("defaultShell" | "system" | "nushell" | "fish" | "zsh" | "bash")?,
-        shellExecutable: string?,
-        terminal: ("defaultTerminal" | "builtIn" | "terminal" | "ghostty" | "iterm" | "kitty" | "background")?,
-    }?,
-    monitorBarOverrides: { {
-        autoHide: boolean?,
-        backgroundOpacity: number?,
-        deduplicateAppIcons: boolean?,
-        enabled: boolean?,
-        fillLeftOfNotchWidth: ("auto" | number)?,
-        fullWidth: boolean?,
-        fullWidthIgnoresDock: boolean?,
-        fullWidthNotchMode: ("off" | "moveBelowMenuBar" | "rightOfNotch" | "leftOfNotch" | "splitAroundNotch")?,
-        height: number?,
-        hideEmptyWorkspaces: boolean?,
-        id: string,
-        inactiveIconOpacity: number?,
-        monitorDisplayId: number?,
-        monitorDisplayUUID: string?,
-        monitorName: string,
-        notchActiveZoneWidth: number?,
-        notchMode: ("off" | "moveBelowMenuBar" | "rightOfNotch" | "splitActiveLeft" | "splitActiveRight" | "fillLeftOfNotch")?,
-        position: ("overlappingMenuBar" | "belowMenuBar" | "bottom" | "left" | "right")?,
-        reserveLayoutSpace: boolean?,
-        showAccentHighlights: boolean?,
-        showFloatingWindows: boolean?,
-        showItemBackgrounds: boolean?,
-        showLabels: boolean?,
-        solidBlackBackground: boolean?,
-        transparentBackground: boolean?,
-        windowLevel: ("normal" | "floating" | "status" | "popup" | "screensaver")?,
-        xOffset: number?,
-        yOffset: number?,
-    } }?,
     monitorBorderOverrides: { {
         id: string,
         inactiveWindowDimming: boolean?,
@@ -419,38 +321,6 @@ export type OmniWMSettings = {
         }?,
         zoom: number?,
     }?,
-    quakeTerminal: {
-        animationDuration: number?,
-        autoHide: boolean?,
-        backgroundBlurRadius: number?,
-        backgroundEffect: ("standardBlur" | "glassRegular" | "glassClear")?,
-        enabled: boolean?,
-        foot: {
-            autoHide: boolean?,
-            dim: number?,
-            opacity: number?,
-            placement: {
-                heightPercent: number,
-                position: "top" | "bottom" | "left" | "right" | "center",
-                widthPercent: number,
-            }?,
-        }?,
-        heightPercent: number?,
-        kitty: {
-            autoHide: boolean?,
-            opacity: number?,
-            placement: {
-                heightPercent: number,
-                position: "top" | "bottom" | "left" | "right" | "center",
-                widthPercent: number,
-            }?,
-        }?,
-        monitorMode: ("mouseCursor" | "focusedWindow" | "mainMonitor")?,
-        opacity: number?,
-        position: ("top" | "bottom" | "left" | "right" | "center")?,
-        provider: ("ghostty" | "kitty" | "foot")?,
-        widthPercent: number?,
-    }?,
     routing: {
         arrangements: { {
             id: string,
@@ -468,52 +338,6 @@ export type OmniWMSettings = {
         autoHide: boolean?,
         labels: { [string]: string }?,
     }?,
-    shellPermissions: {
-        links: { {
-            allowed: boolean,
-            name: string,
-            role: "root" | "bar" | "component",
-            source: string,
-        } }?,
-        programs: { {
-            command: { string },
-            denied: boolean?,
-            name: string,
-            payload: string?,
-            sha256: string?,
-            source: string,
-            version: string?,
-        } }?,
-        services: {
-            lyrics: boolean?,
-            weather: boolean?,
-        }?,
-        widgets: { {
-            allowed: { string }?,
-            denied: { string }?,
-            name: string,
-            role: "root" | "bar" | "component",
-            source: string,
-        } }?,
-    }?,
-    statusBar: {
-        enabled: boolean?,
-        pillStyle: boolean?,
-        showAllMonitors: boolean?,
-        showAppNames: boolean?,
-        showIcon: boolean?,
-        showLayout: boolean?,
-        showStateBadges: boolean?,
-        showWorkspaceName: boolean?,
-        useWorkspaceId: boolean?,
-    }?,
-    statusMenu: {
-        hiddenControls: { string }?,
-        hiddenMenuItems: { string }?,
-        showControlHelp: boolean?,
-        showControls: boolean?,
-        showMenuItems: boolean?,
-    }?,
     windowSwitcher: {
         commandTab: ("disabled" | "remembered" | "activeWorkspace" | "visibleWorkspaces" | "allWorkspaces")?,
         enabled: boolean?,
@@ -521,56 +345,6 @@ export type OmniWMSettings = {
         order: ("omniLayout" | "lastUsed")?,
         scope: ("allWorkspaces" | "visibleWorkspaces" | "activeWorkspace")?,
         showFooter: boolean?,
-    }?,
-    workspaceBar: {
-        accentColor: {
-            alpha: number,
-            blue: number,
-            green: number,
-            red: number,
-        }?,
-        autoHide: boolean?,
-        autoHideHideDelayMilliseconds: number?,
-        autoHideRevealDelayMilliseconds: number?,
-        backgroundOpacity: number?,
-        deduplicateAppIcons: boolean?,
-        edgeReveal: boolean?,
-        enabled: boolean?,
-        excludedBundleIDs: { string }?,
-        fillLeftOfNotchWidth: ("auto" | number)?,
-        fullWidth: boolean?,
-        fullWidthIgnoresDock: boolean?,
-        fullWidthNotchMode: ("off" | "moveBelowMenuBar" | "rightOfNotch" | "leftOfNotch" | "splitAroundNotch")?,
-        height: number?,
-        hideEmptyWorkspaces: boolean?,
-        hideInNativeFullscreen: boolean?,
-        hoverPreviewsEnabled: boolean?,
-        iconOverrides: { [string]: string }?,
-        inactiveIconOpacity: number?,
-        notchActiveZoneWidth: number?,
-        notchMode: ("off" | "moveBelowMenuBar" | "rightOfNotch" | "splitActiveLeft" | "splitActiveRight" | "fillLeftOfNotch")?,
-        notificationBadgeRefreshIntervalSeconds: number?,
-        notificationBadges: ("off" | "dot" | "text")?,
-        position: ("overlappingMenuBar" | "belowMenuBar" | "bottom" | "left" | "right")?,
-        reserveLayoutSpace: boolean?,
-        revealHoldMilliseconds: number?,
-        revealModifier: ("off" | "option" | "control" | "command" | "shift" | "controlOption" | "optionCommand" | "optionShift" | "controlCommand" | "controlShift" | "commandShift" | "controlOptionCommand" | "controlOptionShift" | "optionCommandShift" | "controlCommandShift" | "controlOptionCommandShift")?,
-        showAccentHighlights: boolean?,
-        showFloatingWindows: boolean?,
-        showItemBackgrounds: boolean?,
-        showLabels: boolean?,
-        solidBlackBackground: boolean?,
-        systemStatsButton: boolean?,
-        textColor: {
-            alpha: number,
-            blue: number,
-            green: number,
-            red: number,
-        }?,
-        transparentBackground: boolean?,
-        windowLevel: ("normal" | "floating" | "status" | "popup" | "screensaver")?,
-        xOffset: number?,
-        yOffset: number?,
     }?,
     workspaces: { {
         displayName: string?,
@@ -617,9 +391,9 @@ export type ConfigRule = {
     passThrough: { string }?,
 }
 
-export type ConfigRead = "workspaceWindows" | "windows" | "workspaces" | "monitors" | "placement" | "focusTarget" | "dwindle" | "marks" | "apps" | "rules" | "workspaceBar" | "shell" | "inactiveDimming" | "frames" | "columns" | "details"
+export type ConfigRead = "workspaceWindows" | "windows" | "workspaces" | "monitors" | "placement" | "focusTarget" | "dwindle" | "marks" | "apps" | "rules" | "workspaceBar" | "inactiveDimming" | "frames" | "columns" | "details"
 export type ConfigReadOptions = { reads: { ConfigRead } }
-export type ConfigCommandOptions = { read reads: { read [number]: ConfigRead }?, read fromWidgets: boolean? }
+export type ConfigCommandOptions = { read reads: { read [number]: ConfigRead }? }
 export type ConfigRect = { read x: number, read y: number, read width: number, read height: number }
 export type ConfigWindowRow = {
     read id: string, read bundleId: string?, read title: string?, read workspace: string,
@@ -698,13 +472,6 @@ export type ConfigBarDisplay = {
     read scratchpads: { read [number]: ConfigBarScratchpad }, read workspaces: { read [number]: ConfigBarWorkspace },
 }
 export type ConfigWorkspaceBar = { read interactionDisplay: string?, read displays: { read [number]: ConfigBarDisplay } }
-export type ConfigShellWidget = {
-    read name: string, read state: "loading" | "loaded" | "failed" | "fallback",
-    read placements: { read [number]: string }, read source: string, read error: string?,
-}
-export type ConfigShellReport = {
-    read profile: string, read widgets: { read [number]: ConfigShellWidget }, read problems: { read [number]: string },
-}
 export type ConfigInactiveDimming = {
     read enabled: boolean, read direction: "dark" | "light", read strength: number,
 }
@@ -720,12 +487,11 @@ export type ConfigLookups = {
     read apps: { read [number]: ConfigAppRow }?,
     read rules: { read [number]: ConfigRuleRow }?,
     read workspaceBar: ConfigWorkspaceBar?,
-    read shell: ConfigShellReport?,
     read inactiveDimming: ConfigInactiveDimming?,
     read truncated: {
         read workspaceWindows: boolean?, read windows: boolean?, read workspaces: boolean?, read monitors: boolean?,
         read placement: boolean?, read focusTarget: boolean?, read dwindle: boolean?, read marks: boolean?,
-        read apps: boolean?, read rules: boolean?, read workspaceBar: boolean?, read shell: boolean?,
+        read apps: boolean?, read rules: boolean?, read workspaceBar: boolean?,
         read inactiveDimming: boolean?,
         read details: {
             read workspaceWindows: boolean?, read windows: boolean?, read workspaces: boolean?, read monitors: boolean?,
@@ -853,10 +619,6 @@ export type ConfigCommands = {
     read focusWindowInColumn: (window_index: string | number) -> ConfigAction,
     read focusWindowOrWorkspaceDown: () -> ConfigAction,
     read focusWindowOrWorkspaceUp: () -> ConfigAction,
-    read hiddenBar: (word2: "panel") -> ConfigAction,
-    read mediaNext: () -> ConfigAction,
-    read mediaPlayPause: () -> ConfigAction,
-    read mediaPrevious: () -> ConfigAction,
     read move: (direction: "left" | "right" | "up" | "down") -> ConfigAction,
     read moveColumn: (direction: "left" | "right" | "up" | "down") -> ConfigAction,
     read moveColumnToFirst: () -> ConfigAction,
@@ -876,9 +638,6 @@ export type ConfigCommands = {
     read moveWindowDownOrToWorkspaceDown: () -> ConfigAction,
     read moveWindowUp: () -> ConfigAction,
     read moveWindowUpOrToWorkspaceUp: () -> ConfigAction,
-    read openCommandPalette: (() -> ConfigAction)
-        & ((palette_mode: "windows" | "menu" | "clipboard" | "commands" | "applications" | "files") -> ConfigAction),
-    read openMenuAnywhere: () -> ConfigAction,
     read openSettings: () -> ConfigAction,
     read preselect: ((word2: "clear") -> ConfigAction)
         & ((direction: "left" | "right" | "up" | "down") -> ConfigAction),
@@ -917,16 +676,10 @@ export type ConfigCommands = {
     read toggleInactiveDimming: () -> ConfigAction,
     read toggleNativeFullscreen: () -> ConfigAction,
     read toggleOverview: () -> ConfigAction,
-    read toggleQuakeTerminal: () -> ConfigAction,
     read toggleShortcutPause: () -> ConfigAction,
     read toggleSplit: () -> ConfigAction,
-    read toggleSystemStats: () -> ConfigAction,
     read toggleWindowMode: () -> ConfigAction,
-    read toggleWorkspaceBar: () -> ConfigAction,
     read toggleWorkspaceLayout: () -> ConfigAction,
-    read volumeDown: () -> ConfigAction,
-    read volumeMute: () -> ConfigAction,
-    read volumeUp: () -> ConfigAction,
     read windowSwitcher: ((switcher_direction: "next" | "previous") -> ConfigAction)
         & ((switcher_direction: "next" | "previous", switcher_scope: "active-workspace" | "visible-workspaces" | "all-workspaces") -> ConfigAction),
 }
@@ -964,10 +717,6 @@ export type ConfigDispatch =
     & { read dispatch: (kind: "workspace", action: "rename", target: ConfigWorkspaceSelector, displayName: string) -> () }
     & { read dispatch: (kind: "workspace", action: "scroll", target: ConfigWorkspaceSelector, offset: number, options: { read animate: boolean? }?) -> () }
     & { read dispatch: (kind: "rule", action: "apply", target: ConfigRuleApplyTarget?) -> () }
-    & { read dispatch: (kind: "shell", action: "set", key: string, value: string) -> () }
-    & { read dispatch: (kind: "shell", action: "unset", key: string) -> () }
-    & { read dispatch: (kind: "shell", action: "toggle", widgetOrDrawer: string) -> () }
-    & { read dispatch: (kind: "shell", action: "trigger", widget: string, name: string, value: string?) -> () }
     & ConfigBatchDispatch
 export type ConfigKeymap =
     { read set: (chord: string, action: ConfigAction, options: { read modeKey: string?, read mode: string?, read label: string?, read repeatWhileHeld: boolean?, read onRelease: boolean?, read reads: nil }?) -> () }
