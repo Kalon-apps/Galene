@@ -30,12 +30,15 @@ final class OpeningStageLayers {
     /// Windows that have not drawn anything yet, and where they will be.
     private var waiting: [WindowToken: CGRect] = [:]
     private var count = 0
+    /// The window in front slides over the others: a share of a step, from the back to the front.
+    private let order: [WindowToken: CGFloat]
     /// The wallpaper once more, over the old windows, cut out to where no window will be.
     private let gaps: CALayer
 
     init(scene: OpeningStage.Scene, pictures: OpeningStage.Pictures, scale: CGFloat) {
         origin = scene.frame.origin
         self.scale = scale
+        order = scene.tiles.enumerated().reduce(into: [:]) { $0[$1.element.token] = CGFloat($1.offset) / CGFloat(scene.tiles.count) }
         gaps = CALayer()
         without {
             root.frame = CGRect(origin: .zero, size: scene.frame.size)
@@ -151,7 +154,7 @@ final class OpeningStageLayers {
         guard let contents = stills[token]?.contents else { return nil }
         let picture = contents as! CGImage // swiftlint:disable:this force_cast
         let box = box(token, picture, frame)
-        box.layer.zPosition = Self.moving
+        box.layer.zPosition = Self.moving + (order[token] ?? 0)
         // Where it has been, only its colours stay: anything sharp would look like a second window.
         stills[token]?.contents = Look.soft(picture)
         return box
@@ -276,7 +279,8 @@ enum Look {
               )
         else { return nil }
         context.interpolationQuality = .high
-        context.draw(sample, in: CGRect(x: 0, y: 0, width: few, height: few))
+        // Without its rim: round corners and soft edges would let the wallpaper through.
+        context.draw(sample, in: CGRect(x: 0, y: 0, width: few, height: few).insetBy(dx: -1, dy: -1))
         return context.makeImage()
     }
 

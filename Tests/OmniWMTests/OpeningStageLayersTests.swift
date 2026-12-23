@@ -342,6 +342,38 @@ final class OpeningStageLayersTests: XCTestCase {
         XCTAssertLessThan(zip(row, row.dropFirst()).map { abs($0 - $1) }.max() ?? 255, 12)
     }
 
+    /// Its round corners are see-through, so what stays of a window would let the wallpaper through there.
+    func testTheColoursThatStayHaveNoHoles() throws {
+        let size = CGSize(width: 141, height: 168), context = CGContext(
+            data: nil, width: 141, height: 168, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        )!
+        context.addPath(CGPath(roundedRect: CGRect(origin: .zero, size: size), cornerWidth: 12, cornerHeight: 12, transform: nil))
+        context.fillPath()
+        let soft = try XCTUnwrap(Look.soft(context.makeImage()!)?.dataProvider?.data as Data?)
+        XCTAssertGreaterThan(stride(from: 3, to: soft.count, by: 4).map { soft[$0] }.min() ?? 0, 250)
+    }
+
+    /// The one in front slides over the others, and not any.
+    func testTheWindowInFrontStaysInFront() throws {
+        for round in 0 ..< 12 {
+            let back = WindowToken(pid: 5, windowId: round * 2 + 50), front = WindowToken(pid: 6, windowId: round * 2 + 51)
+            let layers = OpeningStageLayers(
+                scene: .init(
+                    workspaceId: WorkspaceDescriptor.ID(), displayId: 1, frame: Self.screen,
+                    tiles: [.init(token: back, frame: left), .init(token: front, frame: right)]
+                ),
+                pictures: .init(
+                    backdrop: picture(Self.screen.size, plain: 1), tiles: [back: picture(left.size), front: picture(right.size, red: 0.8)]
+                ), scale: 1
+            )
+            try watch(layers)
+            move(layers, [back: (left, whole), front: (right, whole)])
+            let film = try film(0.4, every: 0.1)
+            XCTAssertGreaterThan(film.pixel(film.frames.count - 1, 150, 60)[0], 180, "round \(round)")
+        }
+    }
+
     func testAFreshPictureReplacesTheOldOneButAnEmptyOneDoesNot() throws {
         let layers = try layers([(one, whole)])
         move(layers, [one: (whole, left)])
