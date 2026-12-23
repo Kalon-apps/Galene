@@ -47,12 +47,8 @@ final class FocusPipelineTraceTests: XCTestCase {
         let controller = InputControllerTestSupport.controller(for: self)
         let manager = controller.workspaceManager
         let workspace = try XCTUnwrap(controller.activeWorkspace())
-        let metadata = HostedWindowMetadata(
-            appId: "trace.fixture", title: "Focus trace", minimumSize: CGSize(width: 200, height: 120)
-        )
-        let frame = CGRect(origin: .zero, size: metadata.minimumSize)
-        XCTAssertEqual(
-            manager.addHostedWindow(token: token, metadata: metadata, to: workspace.id, initialFrame: frame), token
+        WindowAdmissionTestSupport.track(
+            token, in: workspace.id, bundleId: "trace.fixture", title: "Focus trace", controller: controller
         )
         let session = UUID().uuidString
         let router = IPCQueryRouter(controller: controller, sessionToken: session)

@@ -2841,7 +2841,6 @@ final class RuntimeArchitectureTests: XCTestCase {
     @MainActor
     func testStoppedServiceReconcileDoesNotRepopulateWorkspaceBars() {
         let controller = Self.controller()
-        controller.settings.workspaceBar.enabled = true
         controller.hasStartedServices = true
         let world = WorldView(controller: controller)
 

@@ -49,9 +49,6 @@ final class RuntimeInvalidationClassificationTests: XCTestCase {
         let token = WindowToken(pid: getpid(), windowId: window.windowNumber)
         let workspace = WorkspaceDescriptor.ID()
         let events: [WMEvent] = [
-            .hostedWindowGeometryObserved(
-                token: token, workspaceId: workspace, monitorId: nil, frame: window.frame, source: .service
-            ),
             .floatingGeometryUpdated(
                 token: token, workspaceId: workspace, referenceMonitorId: nil, frame: window.frame,
                 normalizedOrigin: nil, restoreToFloating: false, source: .service

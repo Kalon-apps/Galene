@@ -46,8 +46,6 @@ import XCTest
                     ),
                     autosaveEnabled: false
                 )
-                settings.workspaceBar.enabled = false
-                settings.island.enabled = false
                 settings.animationsEnabled = false
                 settings.hotkeyBindings = []
                 settings.appRules = [

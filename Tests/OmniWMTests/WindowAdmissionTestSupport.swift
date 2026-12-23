@@ -136,6 +136,21 @@ enum WindowAdmissionTestSupport {
     static func track(
         _ token: WindowToken,
         in workspaceId: WorkspaceDescriptor.ID,
+        bundleId: String,
+        title: String,
+        controller: WMController
+    ) {
+        _ = controller.workspaceManager.addWindow(
+            axRef(for: token), pid: token.pid, windowId: token.windowId, to: workspaceId,
+            managedReplacementMetadata: ManagedReplacementMetadata(
+                bundleId: bundleId, workspaceId: workspaceId, mode: .tiling, title: title
+            )
+        )
+    }
+
+    static func track(
+        _ token: WindowToken,
+        in workspaceId: WorkspaceDescriptor.ID,
         controller: WMController
     ) -> AXWindowRef {
         let axRef = axRef(for: token)

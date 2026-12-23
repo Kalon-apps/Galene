@@ -34,8 +34,6 @@ final class IPCCommandWireShapeTests: XCTestCase {
 
     private func argument(_ kind: IPCCommandArgumentKind) -> IPCCommandArgumentValue {
         switch kind {
-        case .appID:
-            .appID("example")
         case .direction:
             .direction(.left)
         case .workspaceNumber,
@@ -46,8 +44,6 @@ final class IPCCommandWireShapeTests: XCTestCase {
             .integer(2)
         case .layout:
             .layout(.niri)
-        case .paletteMode:
-            .paletteMode(.clipboard)
         case .switcherDirection:
             .switcherDirection(.next)
         case .switcherScope:

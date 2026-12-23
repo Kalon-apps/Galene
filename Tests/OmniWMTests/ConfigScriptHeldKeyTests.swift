@@ -190,19 +190,6 @@ final class ConfigScriptHeldKeyTests: XCTestCase {
         })
     }
 
-    func testSidedRegistrationYieldCancelsRepeatAndKeepsSuppressionUntilKeyUp() async throws {
-        let fixture = Fixture(for: self)
-        try await fixture.publish(Self.sidedSource)
-        let chord = try fixture.installSidedRegistration()
-        let shift = try XCTUnwrap(ModifierFlagMask.all.first { $0.carbon == UInt32(shiftKey) })
-        let pressFlags = shift.independent | shift.left
-        fixture.play([.press(Self.key, flags: pressFlags)])
-
-        fixture.center.setPaletteShortcutChords([chord])
-        fixture.play([.repeatPress(Self.key, flags: pressFlags), .release(Self.key)])
-        XCTAssertEqual(fixture.invocations, [.init(.focus(.left), in: .normal)])
-    }
-
     func testSuspendingDropsRepeatAndKeepsSuppressionUntilKeyUp() async throws {
         let fixture = Fixture(for: self)
         try await fixture.publish(Self.sidedSource)

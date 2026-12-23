@@ -107,37 +107,6 @@ extension CrossDisplayDragTests {
         }
     }
 
-    func testMixedBarBatchRecordsOneEntryForAllMovedWindows() throws {
-        for sourceNiri in [true, false] {
-            let (fixture, tokens) = try mixedHistoryMakeFixture(sourceNiri: sourceNiri)
-            let blocker = blockMixedHistoryRefreshes(fixture)
-            defer { finishMixedHistoryRefreshes(fixture, blocker) }
-            mixedHistoryCompleteLayout(fixture)
-            mixedHistoryFocus(tokens[1], index: 0, fixture)
-            XCTAssertTrue(fixture.controller.workspaceNavigationHandler.moveWindowsFromBar(
-                [tokens[0], tokens[1]], toWorkspaceId: fixture.target
-            ))
-            mixedHistoryCompleteLayout(fixture)
-            let targetGroups = sourceNiri
-                ? [[tokens[2]], [tokens[0]], [tokens[1]]]
-                : [[tokens[2]], [tokens[1]], [tokens[0]]]
-            mixedHistoryAssertGroups(fixture, index: 0, groups: [])
-            mixedHistoryAssertGroups(fixture, index: 1, groups: targetGroups)
-            mixedHistoryAssertCounts(fixture, index: 0, undo: 1, redo: 0)
-            mixedHistoryAssertCounts(fixture, index: 1, undo: 1, redo: 0)
-            mixedHistoryFocus(tokens[2], index: 1, fixture)
-            mixedHistoryCommand(.sizing(.undo), fixture)
-            mixedHistoryAssertWorkspace(fixture, index: 0, tokens: [tokens[0], tokens[1]], ratio: 1)
-            mixedHistoryAssertWorkspace(fixture, index: 1, tokens: [tokens[2]])
-            mixedHistoryAssertCounts(fixture, index: 1, undo: 0, redo: 1)
-            mixedHistoryFocus(tokens[2], index: 1, fixture)
-            mixedHistoryCommand(.sizing(.redo), fixture)
-            mixedHistoryAssertGroups(fixture, index: 0, groups: [])
-            mixedHistoryAssertGroups(fixture, index: 1, groups: targetGroups)
-            mixedHistoryAssertCounts(fixture, index: 1, undo: 1, redo: 0)
-        }
-    }
-
     func testDwindleWholeGroupDropIntoNiriUndoRedoRestoresTheGroup() throws {
         let (fixture, tokens) = try mixedHistoryMakeFixture(sourceNiri: false)
         let blocker = blockMixedHistoryRefreshes(fixture)

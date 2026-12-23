@@ -76,53 +76,33 @@ final class HotkeySettingsDisplayModelTests: XCTestCase {
         }
     }
 
-    func testSearchGroupsPresentationBindingsAndFindsDefaultAlias() throws {
-        let defaults = HotkeyBindingRegistry.defaults()
-        let reveal = try XCTUnwrap(defaults.first { $0.command == .paletteShortcut(.reveal) })
-        let switchDisplay = try XCTUnwrap(defaults.first { $0.command == .overviewShortcut(.nextDisplay) })
-        let bindings = [reveal, switchDisplay]
-        let shortcuts = PresentationShortcuts.defaults
-
-        let groups = HotkeySettingsDisplayModel.search("", bindings: bindings, presentationShortcuts: shortcuts)
-        XCTAssertEqual(groups.map(\.category), [.commandPalette, .overview])
-        XCTAssertEqual(groups.flatMap(\.bindings), bindings)
-        XCTAssertEqual(searchIDs("DeFaUlt", bindings: bindings), bindings.map(\.id))
-
-        let revealSpec = try XCTUnwrap(ActionCatalog.spec(for: reveal.command))
-        let alias = KeyBinding(keyCode: UInt32(kVK_ANSI_KeypadEnter), modifiers: revealSpec.defaultBinding.modifiers)
-        let matches = HotkeySettingsDisplayModel.search(
-            alias.humanReadableString, bindings: bindings, presentationShortcuts: shortcuts
-        )
-        XCTAssertEqual(matches.flatMap(\.bindings), [reveal])
-    }
-
     @MainActor
     func testRecordingPresentationBindingKeepsGlobalAndOtherSurfaceBindings() throws {
         let settings = InputControllerTestSupport.controller(for: self).settings
         let defaults = HotkeyBindingRegistry.defaults()
-        let setMark = try XCTUnwrap(defaults.first { $0.command == .paletteShortcut(.setMark) })
-        let removeMark = try XCTUnwrap(defaults.first { $0.command == .paletteShortcut(.removeMark) })
+        let selectNext = try XCTUnwrap(defaults.first { $0.command == .overviewShortcut(.nextSelection) })
+        let selectPrevious = try XCTUnwrap(defaults.first { $0.command == .overviewShortcut(.previousSelection) })
         let switchDisplay = try XCTUnwrap(defaults.first { $0.command == .overviewShortcut(.nextDisplay) })
-        let openPalette = try XCTUnwrap(defaults.first { $0.command == .openCommandPalette })
+        let openSettings = try XCTUnwrap(defaults.first { $0.command == .openSettings })
 
-        let markSpec = try XCTUnwrap(ActionCatalog.spec(for: setMark.command))
-        let shared = HotkeyTrigger.chord(markSpec.defaultBinding)
-        settings.hotkeyBindings = [setMark, removeMark, switchDisplay, openPalette]
+        let selectSpec = try XCTUnwrap(ActionCatalog.spec(for: selectNext.command))
+        let shared = HotkeyTrigger.chord(selectSpec.defaultBinding)
+        settings.hotkeyBindings = [selectNext, selectPrevious, switchDisplay, openSettings]
         settings.updateTrigger(for: switchDisplay.id, newTrigger: shared)
-        settings.updateTrigger(for: openPalette.id, newTrigger: shared)
+        settings.updateTrigger(for: openSettings.id, newTrigger: shared)
 
-        guard case let .conflict(alert) = HotkeyBindingEditor.capture(shared, for: removeMark.id, settings: settings)
+        guard case let .conflict(alert) = HotkeyBindingEditor.capture(shared, for: selectPrevious.id, settings: settings)
         else {
-            return XCTFail("Expected Replace for a chord shared by two mark actions")
+            return XCTFail("Expected Replace for a chord shared by two Overview actions")
         }
-        XCTAssertEqual(alert.conflictingCommands, [setMark.command.displayName])
+        XCTAssertEqual(alert.conflictingCommands, [selectNext.command.displayName])
         HotkeyBindingEditor.applyConflictResolution(alert, settings: settings)
 
         let saved = Dictionary(uniqueKeysWithValues: settings.hotkeyBindings.map { ($0.id, $0.binding) })
-        XCTAssertEqual(saved[setMark.id], HotkeyTrigger.unassigned)
-        XCTAssertEqual(saved[removeMark.id], shared)
+        XCTAssertEqual(saved[selectNext.id], HotkeyTrigger.unassigned)
+        XCTAssertEqual(saved[selectPrevious.id], shared)
         XCTAssertEqual(saved[switchDisplay.id], shared)
-        XCTAssertEqual(saved[openPalette.id], shared)
+        XCTAssertEqual(saved[openSettings.id], shared)
     }
 
     func testSearchUpdatesImmediatelyAfterShortcutChanges() throws {

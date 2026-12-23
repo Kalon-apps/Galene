@@ -1440,10 +1440,14 @@ final class CrossDisplayDragTests: XCTestCase {
         in workspaceId: WorkspaceDescriptor.ID,
         _ fixture: Fixture
     ) throws {
-        XCTAssertTrue(fixture.controller.commitWorkspaceBarDrop(
-            .niriStack(workspaceId, target: target, position: .before),
-            source: .init(tokens: [token], workspaceId: workspaceId, isFloating: false)
-        ))
+        let node = try XCTUnwrap(fixture.niri.findNode(for: token, in: workspaceId))
+        let source = try XCTUnwrap(fixture.niri.findColumn(containing: node, in: workspaceId))
+        let targetNode = try XCTUnwrap(fixture.niri.findNode(for: target, in: workspaceId))
+        let column = try XCTUnwrap(fixture.niri.findColumn(containing: targetNode, in: workspaceId))
+        fixture.manager.withEngineMutationScope(in: workspaceId) {
+            fixture.niri.moveWindowToColumn(node, from: source, to: column, in: workspaceId)
+            source.remove()
+        }
         XCTAssertTrue(try XCTUnwrap(fixture.niri.findColumn(
             containing: XCTUnwrap(fixture.niri.findNode(for: target, in: workspaceId)),
             in: workspaceId

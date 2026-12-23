@@ -24,7 +24,7 @@ extension ConfigScriptDynamicTimerTests {
         return script
     }
 
-    func testPaletteCommandCreatesATimerWithoutLoadTimeTimers() async throws {
+    func testNamedCommandCreatesATimerWithoutLoadTimeTimers() async throws {
         let fixture = try ConfigScriptCallbackQueueTests.Fixture(test: self)
         let native = fixture.controller
         let sleeper = ManualSleeper()
@@ -41,14 +41,9 @@ extension ConfigScriptDynamicTimerTests {
         XCTAssertTrue(script.apply(load, hyperMask: native.settings.hyperKeyModifiers.carbonMask))
         XCTAssertTrue(sleeper.requestedDurations.isEmpty)
         let queue = try XCTUnwrap(script.callbackQueue)
-        let item = try XCTUnwrap(CommandPaletteSearch.buildCommandItems(from: native).first { $0.spec.title == name })
-        var environment = CommandPaletteEnvironment()
-        environment.presentCommandFailure = { XCTFail($0) }
-        let executor = CommandPaletteActionExecutor(
-            environment: environment, focusSession: CommandPaletteFocusSession(environment: environment)
-        )
+        let function = try XCTUnwrap(script.acceptedCommands.first { $0.name == name }).function
 
-        executor.perform(.command(native, item.spec.command, nil))
+        XCTAssertEqual(native.enqueueConfigFunction(function), .executed)
         await queue.waitUntilParked()
 
         XCTAssertNil(script.diagnostic)

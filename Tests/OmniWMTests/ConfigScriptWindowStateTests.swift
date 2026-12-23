@@ -94,29 +94,6 @@ final class ConfigScriptWindowStateTests: XCTestCase {
         XCTAssertEqual(states, [.minimized(true), .floating(true), .floating(false)])
     }
 
-    func testHostedMinimizePublishesAllChangedMembersOnceAfterCommit() throws {
-        let fixture = try HostedFamilyStateFixture()
-        defer { fixture.close() }
-        let controller = fixture.base.controller
-        let expected = fixture.family
-            .map { ConfigScriptWindowID.string($0, session: controller.scriptSession.identity) }
-        var ids: [String] = []
-        let observer = ConfigScriptEventObservers(controller: controller, kinds: [.windowMinimize]) { _, payload in
-            if let id = payload.id { ids.append(id) }
-            if case let .minimized(state) = payload.edge {
-                XCTAssertTrue(
-                    fixture.family
-                        .allSatisfy { fixture.manager.withEntry($0) { $0.observedState.isMinimized } == state }
-                )
-            } else { XCTFail("Expected the committed minimize state") }
-        }
-        defer { observer.stop() }
-        XCTAssertTrue(fixture.manager.setWindowMinimized(true, token: fixture.main))
-        XCTAssertFalse(fixture.manager.setWindowMinimized(true, token: fixture.main))
-        XCTAssertTrue(fixture.manager.setWindowMinimized(false, token: fixture.main))
-        XCTAssertEqual(ids, expected + expected)
-    }
-
     func testNativeFullscreenPublishesConfirmationsAndUsesOnlyMatchingRequestGeneration() throws {
         let controller = InputControllerTestSupport.controller(for: self)
         let manager = controller.workspaceManager

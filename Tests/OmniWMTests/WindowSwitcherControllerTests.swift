@@ -529,25 +529,6 @@ final class WindowSwitcherControllerTests: XCTestCase {
         XCTAssertEqual(fixture.focusTarget, fixture.tokens[0])
     }
 
-    func testCommandWhileTheCommandPaletteIsOpenReturnsNoChange() throws {
-        let fixture = try makePresentationFixture(windowCount: 2)
-        defer { fixture.close() }
-        let controller = fixture.controller
-        let palette = CommandPaletteFocusFixture()
-        defer { palette.cleanup() }
-        controller.commandPaletteController = palette.palette
-        palette.palette.show(wmController: controller, mode: .windows)
-        defer { palette.palette.dismiss(reason: .cancel) }
-        XCTAssertTrue(palette.palette.isVisible)
-        fixture.modifiers.flags = .maskAlternate
-        let router = IPCCommandRouter(controller: controller, sessionToken: "test")
-
-        XCTAssertEqual(router.handle(.init(.windowSwitcher(direction: .next, scope: nil))), .noChange)
-        XCTAssertFalse(controller.hotkeys.windowSwitcherInput.isActive)
-        XCTAssertFalse(fixture.switcher.isVisible)
-        XCTAssertEqual(fixture.focusTarget, fixture.tokens[0])
-    }
-
     private final class ModifierState {
         var flags: CGEventFlags = []
         var tapAvailable = true

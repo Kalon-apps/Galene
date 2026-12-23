@@ -170,7 +170,7 @@ final class FocusRoutingSettingsExportTests: XCTestCase {
     private func removing(key: String, from section: String, in source: String) throws -> String {
         var tree = SettingsLuauValue.record(try SettingsLuauFixture.fields(in: Data(source.utf8)))
         let parts = section.split(separator: ".").map(String.init) + [key]
-        XCTAssertNotNil(parts.reduce(Optional(tree)) { $0?[$1] })
+        XCTAssertNotNil(parts.reduce(tree as SettingsLuauValue?) { $0?[$1] })
         tree.set(nil, at: parts[...])
         return "return " + tree.literal()
     }

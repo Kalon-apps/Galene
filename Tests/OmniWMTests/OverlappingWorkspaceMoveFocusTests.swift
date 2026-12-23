@@ -8,56 +8,16 @@ import XCTest
 
 @MainActor
 final class OverlappingWorkspaceMoveFocusTests: XCTestCase {
-    func testHostedSelectionThenMoveKeepsSourceSiblingFocusRequest() async throws {
-        let fixture = try HostedManagementFixture(layout: .niri, follows: false)
-        defer { fixture.close() }
-        let moving = try fixture.open()
-        let sibling = try fixture.open()
-        await WindowAdmissionTestSupport.drainLayoutRefreshes(fixture.controller)
-
-        try await exercise(
-            controller: fixture.controller, moving: moving.token, sibling: sibling.token,
-            source: fixture.source, destination: fixture.sourceOther
-        ) {
-            XCTAssertNotNil(fixture.controller.focusWindow(moving.token))
-            fixture.manager.windowDidBecomeKey(
-                Notification(name: NSWindow.didBecomeKeyNotification, object: moving.window)
-            )
-        }
-        fixture.close()
-        await ShellWidgetHost.flushRetiredWork()
-    }
-
     func testAXSelectionThenMoveKeepsSourceSiblingFocusRequest() async throws {
-        let fixture = try ExternalFixture()
+        let fixture = try OverlappingMoveFixture()
         defer { fixture.close() }
-        fixture.controller.layoutRefreshController.requestImmediateRelayout(
-            reason: .workspaceTransition, affectedWorkspaceIds: [fixture.source]
-        )
-        await WindowAdmissionTestSupport.drainLayoutRefreshes(fixture.controller)
-        XCTAssertNotNil(fixture.controller.niriEngine?.findNode(for: fixture.moving, in: fixture.source))
-        XCTAssertNotNil(fixture.controller.niriEngine?.findNode(for: fixture.sibling, in: fixture.source))
+        await fixture.layOutWindows()
 
         try await exercise(
             controller: fixture.controller, moving: fixture.moving, sibling: fixture.sibling,
             source: fixture.source, destination: fixture.destination
         ) {
-            XCTAssertNotNil(fixture.controller.focusWindow(fixture.moving))
-            let handler = fixture.controller.axEventHandler
-            let generation = handler.beginActivationObservation(
-                pid: fixture.moving.pid, source: .focusedWindowChanged,
-                causalGeneration: nil, controller: fixture.controller
-            )
-            handler.handleActivationFactsResolved(ActivationFacts(
-                pid: fixture.moving.pid, source: .focusedWindowChanged, origin: .external,
-                observationGeneration: generation, requestedAtSeq: fixture.controller.workspaceManager.worldSeq,
-                focusedWindow: FocusedWindowFact(
-                    axRef: try XCTUnwrap(fixture.controller.workspaceManager.entry(for: fixture.moving)?.axRef),
-                    isFullscreen: false, isSystemModalSurface: false
-                ),
-                appVisibilityGeneration: fixture.controller.workspaceManager
-                    .appVisibilityGeneration(for: fixture.moving.pid)
-            ))
+            try fixture.select(fixture.moving)
         }
         XCTAssertEqual(fixture.focusedTokens.last, fixture.sibling)
     }
@@ -100,61 +60,88 @@ final class OverlappingWorkspaceMoveFocusTests: XCTestCase {
         XCTAssertEqual(token, sibling)
         XCTAssertEqual(world.pendingFocusedToken, sibling)
     }
+}
 
-    @MainActor
-    private final class ExternalFixture {
-        let controller: WMController
-        let source: WorkspaceDescriptor.ID
-        let destination: WorkspaceDescriptor.ID
-        let moving = WindowToken(pid: 952_001, windowId: 952_101)
-        let sibling = WindowToken(pid: 952_001, windowId: 952_102)
-        var focusedTokens: [WindowToken] = []
+@MainActor
+final class OverlappingMoveFixture {
+    let controller: WMController
+    let source: WorkspaceDescriptor.ID
+    let destination: WorkspaceDescriptor.ID
+    let moving = WindowToken(pid: 952_001, windowId: 952_101)
+    let sibling = WindowToken(pid: 952_001, windowId: 952_102)
+    var focusedTokens: [WindowToken] = []
 
-        init() throws {
-            var focused: ((WindowToken) -> Void)?
-            controller = WindowAdmissionTestSupport.controller(
-                prefix: "OverlappingWorkspaceMoveFocus",
-                windowFocusOperations: WindowFocusOperations(
-                    activateApp: { _ in },
-                    focusSpecificWindow: { pid, id, _ in focused?(WindowToken(pid: pid, windowId: Int(id))) },
-                    afterSubmittedFocus: { _ in }, raiseWindow: { _ in }
-                )
+    init() throws {
+        var focused: ((WindowToken) -> Void)?
+        controller = WindowAdmissionTestSupport.controller(
+            prefix: "OverlappingWorkspaceMoveFocus",
+            windowFocusOperations: WindowFocusOperations(
+                activateApp: { _ in },
+                focusSpecificWindow: { pid, id, _ in focused?(WindowToken(pid: pid, windowId: Int(id))) },
+                afterSubmittedFocus: { _ in }, raiseWindow: { _ in }
             )
-            controller.setAnimationsEnabled(false)
-            controller.hasStartedServices = true
-            controller.settings.focus.followsWindowToMonitor = false
-            controller.settings.workspaces.defaultLayoutType = .niri
-            controller.settings.workspaces.configurations = ["1", "2"].map {
-                WorkspaceConfiguration(name: $0, monitorAssignment: .main, layoutType: .niri)
-            }
-            let frame = CGRect(x: 0, y: 0, width: 1600, height: 900)
-            let monitor = Monitor(
-                id: .init(displayId: .max), displayId: .max, frame: frame, visibleFrame: frame,
-                hasNotch: false, name: "Overlapping Move Focus"
-            )
-            controller.workspaceManager.applyMonitorConfigurationChange([monitor])
-            controller.workspaceManager.applySettings()
-            source = try XCTUnwrap(controller.workspaceManager.workspaceId(named: "1"))
-            destination = try XCTUnwrap(controller.workspaceManager.workspaceId(named: "2"))
-            let engine = NiriLayoutEngine()
-            engine.animationClock = controller.animationClock
-            controller.niriEngine = engine
-            controller.niriLayoutHandler.syncMonitorsToNiriEngine()
-            XCTAssertTrue(controller.workspaceManager.setActiveWorkspace(source, on: monitor.id))
-            for token in [moving, sibling] {
-                _ = WindowAdmissionTestSupport.track(token, in: source, controller: controller)
-            }
-            controller.layoutRefreshController.fastFrameProvider = { _, _ in frame }
-            controller.layoutRefreshController.resetState()
-            focused = { [weak self] in self?.focusedTokens.append($0) }
+        )
+        controller.setAnimationsEnabled(false)
+        controller.hasStartedServices = true
+        controller.settings.focus.followsWindowToMonitor = false
+        controller.settings.workspaces.defaultLayoutType = .niri
+        controller.settings.workspaces.configurations = ["1", "2"].map {
+            WorkspaceConfiguration(name: $0, monitorAssignment: .main, layoutType: .niri)
         }
+        let frame = CGRect(x: 0, y: 0, width: 1600, height: 900)
+        let monitor = Monitor(
+            id: .init(displayId: .max), displayId: .max, frame: frame, visibleFrame: frame,
+            hasNotch: false, name: "Overlapping Move Focus"
+        )
+        controller.workspaceManager.applyMonitorConfigurationChange([monitor])
+        controller.workspaceManager.applySettings()
+        source = try XCTUnwrap(controller.workspaceManager.workspaceId(named: "1"))
+        destination = try XCTUnwrap(controller.workspaceManager.workspaceId(named: "2"))
+        let engine = NiriLayoutEngine()
+        engine.animationClock = controller.animationClock
+        controller.niriEngine = engine
+        controller.niriLayoutHandler.syncMonitorsToNiriEngine()
+        XCTAssertTrue(controller.workspaceManager.setActiveWorkspace(source, on: monitor.id))
+        for token in [moving, sibling] {
+            _ = WindowAdmissionTestSupport.track(token, in: source, controller: controller)
+        }
+        controller.layoutRefreshController.fastFrameProvider = { _, _ in frame }
+        controller.layoutRefreshController.resetState()
+        focused = { [weak self] in self?.focusedTokens.append($0) }
+    }
 
-        func close() {
-            controller.hasStartedServices = false
-            controller.layoutRefreshController.resetState()
-            controller.surfaceReconciler.cleanup()
-            controller.axManager.cleanup()
-            controller.deadlineWheel.stop()
-        }
+    func select(_ token: WindowToken) throws {
+        XCTAssertNotNil(controller.focusWindow(token))
+        let handler = controller.axEventHandler
+        let generation = handler.beginActivationObservation(
+            pid: token.pid, source: .focusedWindowChanged,
+            causalGeneration: nil, controller: controller
+        )
+        handler.handleActivationFactsResolved(ActivationFacts(
+            pid: token.pid, source: .focusedWindowChanged, origin: .external,
+            observationGeneration: generation, requestedAtSeq: controller.workspaceManager.worldSeq,
+            focusedWindow: FocusedWindowFact(
+                axRef: try XCTUnwrap(controller.workspaceManager.entry(for: token)?.axRef),
+                isFullscreen: false, isSystemModalSurface: false
+            ),
+            appVisibilityGeneration: controller.workspaceManager.appVisibilityGeneration(for: token.pid)
+        ))
+    }
+
+    func layOutWindows() async {
+        controller.layoutRefreshController.requestImmediateRelayout(
+            reason: .workspaceTransition, affectedWorkspaceIds: [source]
+        )
+        await WindowAdmissionTestSupport.drainLayoutRefreshes(controller)
+        XCTAssertNotNil(controller.niriEngine?.findNode(for: moving, in: source))
+        XCTAssertNotNil(controller.niriEngine?.findNode(for: sibling, in: source))
+    }
+
+    func close() {
+        controller.hasStartedServices = false
+        controller.layoutRefreshController.resetState()
+        controller.surfaceReconciler.cleanup()
+        controller.axManager.cleanup()
+        controller.deadlineWheel.stop()
     }
 }

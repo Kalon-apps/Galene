@@ -103,7 +103,7 @@ final class ConfigScriptAppSystemInputTests: XCTestCase {
         XCTAssertEqual(received, [app])
     }
 
-    func testAQueuedApplicationEventReachesSurvivingRootsAfterARecipeIsReplaced() {
+    func testAQueuedApplicationEventReachesSurvivingRootsAfterAnotherRootIsReplaced() {
         let controller = InputControllerTestSupport.controller(for: self)
         let intake = controller.eventIntake
         intake.open(sink: controller.eventInterpreter)
@@ -112,16 +112,16 @@ final class ConfigScriptAppSystemInputTests: XCTestCase {
         let kinds: Set<ConfigScriptEventKind> = [.appActivated]
         let event = ApplicationIntakeEvent.activated(pid: pid)
         var received: [String] = []
-        let surviving = ConfigScriptEventObservers(controller: controller, kinds: kinds, recipeOrder: 0) { _, _ in
+        let surviving = ConfigScriptEventObservers(controller: controller, kinds: kinds) { _, _ in
             received.append("surviving")
         }
         defer { surviving.stop() }
-        let old = ConfigScriptEventObservers(controller: controller, kinds: kinds, recipeOrder: 1) { _, _ in
-            XCTFail("Delivered an app event to a retired recipe")
+        let old = ConfigScriptEventObservers(controller: controller, kinds: kinds) { _, _ in
+            XCTFail("Delivered an app event to a retired root")
         }
         XCTAssertTrue(EventIntake.postApplication(event, bundleId: app.bundleId, name: app.name))
         old.stop()
-        let replacement = ConfigScriptEventObservers(controller: controller, kinds: kinds, recipeOrder: 1) { _, _ in
+        let replacement = ConfigScriptEventObservers(controller: controller, kinds: kinds) { _, _ in
             received.append("replacement")
         }
         defer { replacement.stop() }
@@ -163,9 +163,8 @@ final class ConfigScriptAppSystemInputTests: XCTestCase {
         XCTAssertEqual(received, cases.map(\.0))
     }
 
-    func testThemePublishesAfterNativeAppearanceWithAppThemingOff() {
+    func testThemePublishesAfterNativeAppearance() {
         let controller = InputControllerTestSupport.controller(for: self)
-        XCTAssertFalse(controller.settings.appTheming.values.anyEnabled)
         let initial = WMController.effectiveAppearanceUsesDarkAqua
         controller.refreshEffectiveAppearance(dark: initial)
         var observed: [Bool] = []

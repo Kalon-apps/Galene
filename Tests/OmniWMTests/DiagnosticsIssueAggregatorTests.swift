@@ -8,40 +8,12 @@ import XCTest
 
 @MainActor
 final class DiagnosticsIssueAggregatorTests: XCTestCase {
-    private let commandPaletteAdvisoryID = "hotkey-advisory:openCommandPalette"
-
-    func testAggregatorSurfacesHotkeyAdvisoryAtDefaultsAndDropsWhenUnassigned() throws {
-        let directory = try makeDiagnosticsDirectory()
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let settings = makeSettingsStore()
-        settings.hotkeyBindings = HotkeyBindingRegistry.defaults()
-        let controller = WMController(settings: settings, diagnosticsDirectory: directory)
-
-        let atDefaults = DiagnosticsIssueAggregator.applicableIssues(
-            controller: controller,
-            systemHotkeyQuery: { _ in true }
-        )
-        XCTAssertTrue(atDefaults.contains { $0.id == commandPaletteAdvisoryID })
-
-        var reassigned = HotkeyBindingRegistry.defaults()
-        if let index = reassigned.firstIndex(where: { $0.id == "openCommandPalette" }) {
-            reassigned[index].binding = .unassigned
-        }
-        settings.hotkeyBindings = reassigned
-
-        let afterUnassign = DiagnosticsIssueAggregator.applicableIssues(
-            controller: controller,
-            systemHotkeyQuery: { _ in true }
-        )
-        XCTAssertFalse(afterUnassign.contains { $0.id == commandPaletteAdvisoryID })
-    }
 
     func testUpdatingHotkeyBindingsRefreshesStoredSidedHyperAdvisory() throws {
         let directory = try makeDiagnosticsDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         let settings = makeSettingsStore()
         settings.hotkeyBindings = HotkeyBindingRegistry.defaults()
-        settings.updateTrigger(for: "openCommandPalette", newTrigger: .unassigned)
         let controller = WMController(settings: settings, diagnosticsDirectory: directory)
         let sidedHyperID = "hotkey-sided-hyper:focusPrevious"
         let chord = KeyBinding(keyCode: UInt32(kVK_ANSI_1), modifiers: KeySymbolMapper.hyperModifiers)
@@ -64,12 +36,10 @@ final class DiagnosticsIssueAggregatorTests: XCTestCase {
         let controller = WMController(settings: makeSettingsStore(), diagnosticsDirectory: directory)
 
         let first = DiagnosticsIssueAggregator.applicableIssues(
-            controller: controller,
-            systemHotkeyQuery: { _ in false }
+            controller: controller
         )
         let second = DiagnosticsIssueAggregator.applicableIssues(
-            controller: controller,
-            systemHotkeyQuery: { _ in false }
+            controller: controller
         )
         XCTAssertEqual(first, second)
     }
@@ -78,7 +48,6 @@ final class DiagnosticsIssueAggregatorTests: XCTestCase {
         let directory = try makeDiagnosticsDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         let settings = makeSettingsStore()
-        settings.updateTrigger(for: "openCommandPalette", newTrigger: .unassigned)
         let controller = WMController(settings: settings, diagnosticsDirectory: directory)
 
         XCTAssertTrue(controller.diagnosticsIssues.isEmpty)
@@ -86,11 +55,7 @@ final class DiagnosticsIssueAggregatorTests: XCTestCase {
         XCTAssertEqual(
             controller.diagnosticsIssues,
             DiagnosticsIssueAggregator.applicableIssues(
-                controller: controller,
-                systemHotkeyQuery: { _ in
-                    XCTFail("The default-only guard should skip the system query")
-                    return true
-                }
+                controller: controller
             )
         )
     }

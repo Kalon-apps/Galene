@@ -24,9 +24,7 @@ final class SettingsTOMLImportTests: XCTestCase {
 
         let gaps = try fields(fixture.fields["gaps"], "gaps")
         XCTAssertEqual(result.export.gaps.size, try number(gaps["size"], "gaps.size"))
-        XCTAssertEqual(result.export.statusBar.enabled, defaults.statusBar.enabled)
         XCTAssertEqual(result.export.focus.clickFocusWithoutScrolling, defaults.focus.clickFocusWithoutScrolling)
-        XCTAssertEqual(result.export.workspaceBar.fullWidthIgnoresDock, defaults.workspaceBar.fullWidthIgnoresDock)
         XCTAssertEqual(result.export.gestures.windowMoveSensitivity, defaults.gestures.windowMoveSensitivity)
         XCTAssertTrue(result.report.unknown.isEmpty, result.report.unknown.joined(separator: "\n"))
         XCTAssertTrue(result.report.unresolved.isEmpty)
@@ -214,17 +212,6 @@ final class SettingsTOMLImportTests: XCTestCase {
 
         let appearance = try fields(source["appearance"], "appearance")
         XCTAssertEqual(appearance["tabRailAppIcons"], .boolean(export.tabRailAppIcons))
-
-        let custom = try XCTUnwrap(export.appTheming.custom.first)
-        let appTheming = try fields(source["appTheming"], "appTheming")
-        let themes = try rows(appTheming["custom"], "appTheming.custom")
-        let originalTheme = try XCTUnwrap(themes.first)
-        XCTAssertEqual(custom.id, try string(originalTheme["id"]))
-        XCTAssertEqual(custom.name, try string(originalTheme["name"]))
-        XCTAssertEqual(custom.template, try string(originalTheme["template"]))
-        XCTAssertEqual(custom.output, try string(originalTheme["output"]))
-        XCTAssertEqual(originalTheme["enabled"], .boolean(custom.enabled))
-        XCTAssertEqual(custom.reload, AppThemeCustomReload.none)
     }
 
     private func assertLegacyHotkeysPreserved(

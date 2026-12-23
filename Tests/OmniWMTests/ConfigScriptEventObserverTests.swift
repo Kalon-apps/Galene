@@ -16,13 +16,10 @@ final class ConfigScriptEventObserverTests: XCTestCase {
         let workspace = try XCTUnwrap(controller.activeWorkspace())
         _ = manager.setActiveWorkspace(workspace.id, on: fixtureMonitor.id)
         let token = WindowToken(pid: getpid(), windowId: Int(getpid()))
-        let metadata = HostedWindowMetadata(
-            appId: "test.events.document", title: "Event fixture", minimumSize: CGSize(width: 200, height: 120)
+        let bundleId = "test.events.document"
+        WindowAdmissionTestSupport.track(
+            token, in: workspace.id, bundleId: bundleId, title: "Event fixture", controller: controller
         )
-        XCTAssertEqual(manager.addHostedWindow(
-            token: token, metadata: metadata, to: workspace.id,
-            initialFrame: CGRect(origin: .zero, size: metadata.minimumSize)
-        ), token)
         _ = manager.setManagedFocus(token, in: workspace.id, onMonitor: fixtureMonitor.id)
 
         var received: [ConfigScriptEventKind: [ConfigScriptEventPayload]] = [:]
@@ -40,7 +37,7 @@ final class ConfigScriptEventObserverTests: XCTestCase {
             .workspaceActive: [.init(id: workspace.id.uuidString, name: workspace.name)],
             .windowActive: [.init(
                 id: ConfigScriptWindowID.string(token, session: controller.scriptSession.identity),
-                bundleId: metadata.appId
+                bundleId: bundleId
             )],
             .monitorFocused: [.init(id: fixtureMonitor.id.scriptIdentifier, name: fixtureMonitor.name)]
         ])

@@ -11,12 +11,12 @@ import XCTest
 final class ConfigScriptLaunchCaptureTests: XCTestCase {
     func testFailedReloadKeepsTheChildAndCompletionCapturesTheCurrentWorkspace() async throws {
         let fixture = try Fixture(self)
-        let control = try LauncherCaptureControl()
+        let control = try ProgramCaptureControl()
         let code: Int32 = 19
         let capture = "Capture result"
         let move = "Move while the process is held"
         let completed = "capture.completed"
-        let arguments = LauncherCaptureTestSupport.luaArguments(try control.holdCommand(code: code))
+        let arguments = ProgramCaptureTestSupport.luaArguments(try control.holdCommand(code: code))
         try await fixture.load("""
         omniwm.command('\(capture)', function(initial)
             assert(initial.workspace == '\(fixture.origin)')
@@ -49,15 +49,15 @@ final class ConfigScriptLaunchCaptureTests: XCTestCase {
         try control.release()
         try await fixture.finishJobs()
         XCTAssertEqual(try fixture.saved([String: Bool].self), [completed: true])
-        LauncherCaptureTestSupport.assertReaped(child)
+        ProgramCaptureTestSupport.assertReaped(child)
     }
 
     func testSuccessfulReloadAndStopSuppressCompletionAndReapTheChild() async throws {
         for replace in [true, false] {
             let fixture = try Fixture(self)
-            let control = try LauncherCaptureControl()
+            let control = try ProgramCaptureControl()
             let capture = "Retired capture"
-            let arguments = LauncherCaptureTestSupport.luaArguments(try control.holdCommand())
+            let arguments = ProgramCaptureTestSupport.luaArguments(try control.holdCommand())
             try await fixture.load("""
             omniwm.command('\(capture)', function()
                 omniwm.launch(\(arguments), function() error('a retired capture delivered') end)
@@ -77,18 +77,18 @@ final class ConfigScriptLaunchCaptureTests: XCTestCase {
             try await fixture.finishJobs()
             assertConfigVMEntries(0, since: before)
             XCTAssertNil(fixture.script.diagnostic)
-            LauncherCaptureTestSupport.assertReaped(child)
+            ProgramCaptureTestSupport.assertReaped(child)
         }
     }
 
     func testAdmittedExpiryDeliversTimedOutAndReleasesTheSlot() async throws {
         let fixture = try Fixture(self)
-        let control = try LauncherCaptureControl()
-        let expiry = LauncherExpiry()
+        let control = try ProgramCaptureControl()
+        let expiry = CaptureExpiry()
         fixture.script.launchExpiry = { expiry }
         let capture = "Expire captured launch"
         let key = "terminal.status"
-        let arguments = LauncherCaptureTestSupport.luaArguments(try control.holdCommand())
+        let arguments = ProgramCaptureTestSupport.luaArguments(try control.holdCommand())
         try await fixture.load("""
         omniwm.command('\(capture)', function()
             omniwm.launch(\(arguments), function(result)
@@ -104,19 +104,19 @@ final class ConfigScriptLaunchCaptureTests: XCTestCase {
         XCTAssertEqual(try fixture.saved([String: String].self), [key: "timed-out"])
         XCTAssertNil(fixture.script.diagnostic)
         XCTAssertEqual(fixture.script.activeLaunchCount, 0)
-        LauncherCaptureTestSupport.assertReaped(child)
+        ProgramCaptureTestSupport.assertReaped(child)
     }
 
     func testFullCaptureCapRefusesBeforeResolutionAndOtherCommandsStillRun() async throws {
         let fixture = try Fixture(self)
         let limit = ConfigScriptLaunchJobs.limit
-        let controls = try (0 ..< limit).map { _ in try LauncherCaptureControl() }
+        let controls = try (0 ..< limit).map { _ in try ProgramCaptureControl() }
         let names = controls.indices.map { "Held child \($0)" }
         let refused = "Refused capture"
         let progress = "Move with every slot held"
         let invalid = UUID().uuidString
         let commands = try zip(names, controls).map { name, control in
-            let arguments = LauncherCaptureTestSupport.luaArguments(try control.holdCommand())
+            let arguments = ProgramCaptureTestSupport.luaArguments(try control.holdCommand())
             return """
             omniwm.command('\(name)', function()
                 omniwm.launch(\(arguments), function(result) assert(result.status == 'exited') end)
@@ -149,7 +149,7 @@ final class ConfigScriptLaunchCaptureTests: XCTestCase {
         XCTAssertEqual(fixture.script.activeLaunchCount, limit)
         for control in controls { try control.release() }
         try await fixture.finishJobs()
-        for pid in children { LauncherCaptureTestSupport.assertReaped(pid) }
+        for pid in children { ProgramCaptureTestSupport.assertReaped(pid) }
     }
 
     func testReservedResultCanEnterWhenTheNormalPressQueueIsFull() async throws {
@@ -158,8 +158,8 @@ final class ConfigScriptLaunchCaptureTests: XCTestCase {
         let fill = "Fill normal queue"
         let completed = "reserved.completed"
         let code: Int32 = 23
-        let command = try LauncherCaptureTestSupport.command(["literal", String(code), String(UInt8.max)])
-        let arguments = LauncherCaptureTestSupport.luaArguments(command)
+        let command = try ProgramCaptureTestSupport.command(["literal", String(code), String(UInt8.max)])
+        let arguments = ProgramCaptureTestSupport.luaArguments(command)
         try await fixture.load("""
         omniwm.command('\(capture)', function()
             omniwm.launch(\(arguments), function(result)

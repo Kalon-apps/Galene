@@ -51,46 +51,4 @@ final class ConfigScriptWindowEdgeTests: XCTestCase {
             .workspace(id: destination.uuidString, name: otherName)
         ])
     }
-
-    func testGatherAndFamilyMovesPublishEveryMemberAfterTheCommit() throws {
-        let fixture = try HostedFamilyStateFixture()
-        defer { fixture.close() }
-        let controller = fixture.base.controller
-        let manager = fixture.manager
-        let expectedIDs = fixture.family.map { ConfigScriptWindowID.string(
-            $0,
-            session: controller.scriptSession.identity
-        ) }
-        var ids: [String] = []
-        var destination = fixture.otherMonitorDestination
-        var source = fixture.source
-        let observers = ConfigScriptEventObservers(
-            controller: controller,
-            kinds: [.windowMoveToWorkspace]
-        ) { kind, payload in
-            XCTAssertEqual(kind, .windowMoveToWorkspace)
-            XCTAssertEqual(payload.bundleId, "family-state")
-            XCTAssertEqual(payload.edge, .workspace(
-                id: destination.uuidString, name: manager.descriptor(for: destination)?.name,
-                previousId: source.uuidString, previousName: manager.descriptor(for: source)?.name
-            ))
-            XCTAssertTrue(fixture.family.allSatisfy { manager.workspace(for: $0) == destination })
-            if let id = payload.id { ids.append(id) }
-        }
-        defer { observers.stop() }
-        guard case let .ready(plan) = manager.planNiriGather(fixture.gatherRequest()) else {
-            return XCTFail("The hosted family must have a gather plan.")
-        }
-        XCTAssertTrue(manager.commitNiriGather(plan))
-        XCTAssertEqual(Set(ids), Set(expectedIDs))
-        XCTAssertEqual(ids.count, expectedIDs.count)
-        ids.removeAll()
-        source = destination
-        destination = fixture.destination
-        manager.setWorkspace(for: fixture.main, to: destination)
-        XCTAssertEqual(ids, expectedIDs)
-        observers.stop()
-        manager.setWorkspace(for: fixture.main, to: fixture.source)
-        XCTAssertEqual(ids, expectedIDs)
-    }
 }

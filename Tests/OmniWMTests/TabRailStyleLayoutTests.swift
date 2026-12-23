@@ -177,7 +177,6 @@ final class TabRailStyleLayoutTests: XCTestCase {
     func testControllerToggleAndReloadUpdateBothEngines() throws {
         let settings = makeSettings()
         settings.borders.enabled = false
-        settings.workspaceBar.enabled = false
         let controller = WMController(settings: settings)
         defer { controller.layoutRefreshController.resetState() }
         controller.niriLayoutHandler.enableNiriLayout()
@@ -214,7 +213,6 @@ final class TabRailStyleLayoutTests: XCTestCase {
             XCTAssertEqual(controller.layoutRefreshController.layoutState.activeRefresh?.reason, .layoutConfigChanged)
         }
 
-        settings.quakeTerminal.enabled = false
         for enabled in [true, false] {
             var exported = settings.toExport()
             exported.tabRailAppIcons = enabled
@@ -232,7 +230,6 @@ final class TabRailStyleLayoutTests: XCTestCase {
     func testOverlayAndHiddenRailsReserveNoWidth() throws {
         let settings = makeSettings()
         settings.borders.enabled = false
-        settings.workspaceBar.enabled = false
         let controller = WMController(settings: settings)
         defer { controller.layoutRefreshController.resetState() }
         controller.niriLayoutHandler.enableNiriLayout()
@@ -280,7 +277,6 @@ final class TabRailStyleLayoutTests: XCTestCase {
             XCTAssertEqual(dwindle.tabRailWidth, expectedWidth)
         }
 
-        settings.quakeTerminal.enabled = false
         var exported = settings.toExport()
         exported.tabRailMode = .overlay
         settings.applyExport(exported)

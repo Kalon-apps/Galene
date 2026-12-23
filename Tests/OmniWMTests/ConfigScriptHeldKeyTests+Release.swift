@@ -84,22 +84,6 @@ extension ConfigScriptHeldKeyTests {
         XCTAssertEqual(fixture.invocations, [expected, expected])
     }
 
-    func testPaletteYieldCancelsPendingReleaseAfterRegistrationReturns() async throws {
-        let (fixture, chord) = try await sidedReleaseFixture()
-        let shift = try shiftFlags()
-        let press = Input.press(Self.key, flags: shift.independent | shift.left)
-        let release = Input.release(Self.key)
-        fixture.play([press])
-        fixture.center.setPaletteShortcutChords([chord])
-        fixture.play([.repeatPress(Self.key)])
-        fixture.center.setPaletteShortcutChords([])
-        _ = try fixture.installSidedRegistration()
-        fixture.play([release])
-        XCTAssertTrue(fixture.invocations.isEmpty)
-        fixture.play([press, release])
-        XCTAssertEqual(fixture.invocations, [.init(.focus(.left), in: .normal)])
-    }
-
     func testRemovalAndSuspensionCancelReleaseAndRetainKeyUpSuppression() async throws {
         let (fixture, _) = try await sidedReleaseFixture()
         let shift = try shiftFlags()

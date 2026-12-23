@@ -412,7 +412,6 @@ final class BorderBoundsCacheTests: XCTestCase {
             prefix: "BorderBoundsCacheTests",
             ownedWindowRegistry: OwnedWindowRegistry(surfaceCoordinator: SurfaceCoordinator())
         )
-        controller.settings.workspaceBar.enabled = false
         controller.settings.borders.enabled = true
         let monitor = Monitor(
             id: .init(displayId: 815_101), displayId: 815_101,

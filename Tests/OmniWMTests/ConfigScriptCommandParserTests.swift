@@ -9,7 +9,6 @@ import XCTest
 
 final class ConfigScriptCommandParserTests: XCTestCase {
     private static let openTokens: [IPCCommandArgumentKind: [String]] = [
-        .appID: ["test.app", ""],
         .workspaceNumber: ["1", "3", "0", "-1", "x"],
         .columnIndex: ["1", "2", "0", "x"],
         .windowIndex: ["1", "2", "0", "x"],
@@ -79,7 +78,7 @@ final class ConfigScriptCommandParserTests: XCTestCase {
         for words in [["focus-monitor", "sideways"], ["switch-workspace"], ["focus", "left", "up"]] {
             assertSameRequest(words)
         }
-        let group = try XCTUnwrap(Self.groupsByWord[IPCCommandName.shellAppOpen.rawValue])
+        let group = try XCTUnwrap(Self.groupsByWord["set-workspace-layout"])
         withWords([[0xFF]]) { words in
             XCTAssertNil(ConfigScriptCommandParser.request(group: group, words))
         }

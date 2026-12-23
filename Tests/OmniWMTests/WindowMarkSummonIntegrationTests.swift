@@ -131,12 +131,6 @@ final class WindowMarkSummonIntegrationTests: XCTestCase {
             XCTAssertTrue(manager.setWindowMode(.floating, for: fixture.markedToken))
             XCTAssertEqual(controller.windowMarkRegistry.set("floating", for: fixture.markedToken), .inserted)
 
-            let barTarget = try XCTUnwrap(
-                controller.workspaceBarWindowMenuTarget(for: fixture.markedToken, title: "Floating")
-            )
-            XCTAssertTrue(barTarget.canMove)
-            XCTAssertFalse(barTarget.canSummon)
-
             let response = summonResponse(fixture, mark: "floating")
 
             XCTAssertEqual(response.code, .windowActionFailed)

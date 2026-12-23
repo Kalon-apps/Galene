@@ -35,14 +35,6 @@ final class IPCNoChangeRoutingTests: XCTestCase {
         counted += 1
         XCTAssertEqual(controller.userActionCount, counted)
 
-        _ = await IPCApplicationBridge.shellResponse(
-            for: .toggle(widget: "clock"),
-            id: "test",
-            controller: fixture.controller
-        )
-        counted += 1
-        XCTAssertEqual(controller.userActionCount, counted)
-
         _ = IPCWindowGatherRequestExecutor(controller: fixture.controller, sessionToken: "")
             .response(for: IPCWindowGatherRequest(windowIds: [], from: .workspace), id: "test")
         counted += 1
@@ -97,7 +89,6 @@ final class IPCNoChangeRoutingTests: XCTestCase {
             let manager = controller.workspaceManager
             let monitor = fixture.monitor.id
             defer { controller.layoutRefreshController.resetState() }
-            controller.settings.workspaceBar.hideEmptyWorkspaces = false
             manager.updateMonitorSession(monitor) { $0.previousVisibleWorkspaceId = fixture.workspace2 }
             var returned = false
             manager.onSessionStateChanged = { _ in
@@ -118,7 +109,6 @@ final class IPCNoChangeRoutingTests: XCTestCase {
         let swipe = controller.layoutRefreshController.workspaceSwipe
         let monitor = fixture.monitor
         defer { controller.layoutRefreshController.resetState() }
-        controller.settings.workspaceBar.hideEmptyWorkspaces = false
         controller.settings.slideWorkspaceSwitches = true
         controller.motionPolicy.animationsEnabled = false
         let source = WorkspaceSwipePresentation.Workspace(id: fixture.workspace1, items: [])

@@ -56,14 +56,14 @@ final class ConfigScriptHostTests: XCTestCase {
     }
 
     func testNativeParserAndBindingValidationReportTheFailingLineEvenWhenCaught() async throws {
-        let prefix = ["local wm = omniwm", "local action = wm.cmd.openCommandPalette()"]
+        let prefix = ["local wm = omniwm", "local action = wm.cmd.openSettings()"]
         let cases = [
             ("wm.cmd.setContainerPrimarySpam('+4%')", "Unknown command member 'setContainerPrimarySpam'."),
             ("wm.cmd.setContainerPrimarySpan('wide')", "Invalid arguments"),
             ("wm.cmd.switchWorkspace('slot', '0')", "Invalid arguments"),
             ("wm.cmd.switchWorkspace()", "Invalid arguments"),
             ("wm.cmd.switchWorkspace('2', 'slot')", "Invalid arguments"),
-            ("wm.cmd.openCommandPalette('commands', 'extra')", "Invalid arguments"),
+            ("wm.cmd.openSettings('commands', 'extra')", "Invalid arguments"),
             ("wm.cmd.switchWorkspace(true)", "expected a string token"),
             ("wm.keymap.set('Unassigned', action)", "Invalid keyboard chord"),
             ("wm.keymap.set('Control+UnknownKey', action)", "Invalid keyboard chord"),
@@ -189,7 +189,7 @@ final class ConfigScriptHostTests: XCTestCase {
     }
 
     func testOverlappingSidedChordReportsTheOriginalDeclaration() async throws {
-        let original = ["local wm = omniwm", "wm.keymap.set('Option+J', wm.cmd.openCommandPalette())"]
+        let original = ["local wm = omniwm", "wm.keymap.set('Option+J', wm.cmd.openSettings())"]
         let overlapping = "wm.keymap.set('Left Option+J', wm.cmd.focus('previous'))"
         let failure = try await rejection((original + [overlapping]).joined(separator: "\n"))
         XCTAssertEqual(failure.line, original.count + 1)
@@ -203,13 +203,13 @@ final class ConfigScriptHostTests: XCTestCase {
         assert(type(omniwm.openApp) == "function" and type(omniwm.launch) == "function" and type(omniwm.notify) == "function")
         assert(wm == nil and table.isfrozen(omniwm.cmd))
         assert(not pcall(function() omniwm.cmd = nil end))
-        assert(not pcall(function() omniwm.cmd.openCommandPalette = nil end))
+        assert(not pcall(function() omniwm.cmd.openSettings = nil end))
         assert(not pcall(function() omniwm.keymap.set = nil end))
         assert(table.isfrozen(omniwm.act) and not pcall(function() omniwm.act.notify = nil end))
-        local action = omniwm.cmd.openCommandPalette()
+        local action = omniwm.cmd.openSettings()
         omniwm.keymap.set(string.upper("j"), action)
         """)
-        XCTAssertEqual(result.bindings.map(\.command), [.openCommandPalette])
+        XCTAssertEqual(result.bindings.map(\.command), [.openSettings])
     }
 
     func testCompileAndRuntimeDiagnosticsKeepTheSourceLine() async throws {
@@ -226,7 +226,7 @@ final class ConfigScriptHostTests: XCTestCase {
         let heap = try await rejection("return string.rep('a', \(ConfigScriptLoader.heapLimit))")
         XCTAssertTrue(heap.message.localizedCaseInsensitiveContains("memory"), heap.message)
         let bytes = try await rejection("""
-        local action = omniwm.cmd.openCommandPalette()
+        local action = omniwm.cmd.openSettings()
         omniwm.keymap.set(string.rep("a", \(ConfigScriptLoader.sourceLimit)), action)
         """)
         XCTAssertTrue(bytes.message.localizedCaseInsensitiveContains("byte limit"), bytes.message)
@@ -292,13 +292,13 @@ final class ConfigScriptHostTests: XCTestCase {
     func testHostCapsBoundActionAndBindingCountsBeforeNativeStaging() {
         let limit = Int(OMNI_CONFIG_DECLARATION_LIMIT)
         let loops = [
-            "omniwm.cmd.openCommandPalette()",
+            "omniwm.cmd.openSettings()",
             "omniwm.keymap.set('Option+J', action)",
             "omniwm.on('workspace.active', function() end)"
         ]
         for statement in loops {
             for count in [limit, limit + 1] {
-                let firstAction = statement.contains("keymap") ? "local action = omniwm.cmd.openCommandPalette()" : ""
+                let firstAction = statement.contains("keymap") ? "local action = omniwm.cmd.openSettings()" : ""
                 let script = "\(firstAction)\nfor i = 1, \(count) do \(statement) end"
                 var callbacks = omni_config_callbacks(
                     resolve: { _, _, _, _, _, actionID, _, _ in
@@ -308,7 +308,7 @@ final class ConfigScriptHostTests: XCTestCase {
                     bind: { _, _, _, _, _, _, _ in true }, read_module: nil, rule: nil,
                     bind_function: nil, dispatch: nil, log: nil,
                     named_function: { _, event, _, _, _, _, _, _ in event },
-                    effect: nil, window: nil, mark: nil, workspace: nil, rule_apply: nil, shell_control: nil,
+                    effect: nil, window: nil, mark: nil, workspace: nil, rule_apply: nil,
                     dwindle: nil, mode: nil,
                     store: omni_config_store_callbacks(), launch_capture: nil, batch: nil, placement: nil
                 )

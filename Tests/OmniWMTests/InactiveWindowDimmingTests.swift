@@ -178,7 +178,6 @@ final class InactiveWindowDimmingTests: XCTestCase {
         brightness: InactiveDimmingSystem.SetWindowListBrightness? = recordBrightness
     ) throws -> DimmingFixture {
         let (controller, runtimeState) = makeController(deferSaves: deferSaves)
-        controller.settings.workspaceBar.enabled = false
         controller.settings.borders.enabled = false
         let monitor = Self.monitor(displayId: Self.displayId, x: 0)
         controller.workspaceManager.applyMonitorConfigurationChange([monitor])
@@ -328,28 +327,6 @@ final class InactiveWindowDimmingTests: XCTestCase {
         XCTAssertTrue(fixture.manager.recordOwnedSurfaceFocus())
         fixture.reconciler.reconcileNow()
         XCTAssertEqual(calls(), [])
-    }
-
-    func testHostedWindowIsNeverDimmedAndItsFocusKeepsTheLastAppWindowBright() throws {
-        let fixture = try makeFixture()
-        let hosted = WindowToken(pid: getpid(), windowId: Self.firstWindowId + fixture.windows.count)
-        let metadata = HostedWindowMetadata(
-            appId: HostedWindowMetadata.settingsAppID, title: "Settings", minimumSize: Self.monitorSize
-        )
-        XCTAssertNotNil(fixture.manager.addHostedWindow(
-            token: hosted, metadata: metadata, to: fixture.workspace, initialFrame: fixture.monitor.frame
-        ))
-        fixture.reconciler.reconcileNow()
-        clearCalls()
-
-        XCTAssertTrue(fixture.manager.setManagedFocus(hosted, in: fixture.workspace))
-        fixture.reconciler.reconcileNow()
-        XCTAssertEqual(calls(), [])
-        XCTAssertTrue(fixture.manager.setManagedFocus(fixture.windows[1], in: fixture.workspace))
-        fixture.reconciler.reconcileNow()
-
-        XCTAssertEqual(calls(), [[fixture.id(0): level, fixture.id(1): 0]])
-        XCTAssertFalse(fixture.records.contains(UInt32(hosted.windowId)))
     }
 
     func testFocusedSheetKeepsItsVerifiedParentBright() throws {

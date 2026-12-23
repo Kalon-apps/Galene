@@ -257,7 +257,7 @@ final class ManagedFocusAdmissionTests: XCTestCase {
             )
         )
         controller.focusPolicyEngine.beginLease(
-            owner: .nativeMenu,
+            owner: .foreignTransientUI,
             reason: "test",
             duration: nil
         )

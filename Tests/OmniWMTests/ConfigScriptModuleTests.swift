@@ -45,7 +45,7 @@ final class ConfigScriptModuleTests: XCTestCase {
         let declarations = [
             "local wm = omniwm",
             "return function()",
-            "    wm.keymap.set('Control+Option+J', wm.cmd.openCommandPalette())",
+            "    wm.keymap.set('Control+Option+J', wm.cmd.openSettings())",
             "end"
         ]
         try fixture.write("config/lib/declarations.luau", lines: declarations)
@@ -75,7 +75,7 @@ final class ConfigScriptModuleTests: XCTestCase {
         let row = try XCTUnwrap(result.bindings.first)
         XCTAssertEqual(row.source, "lib/declarations.luau")
         XCTAssertEqual(row.line, try XCTUnwrap(declarations.firstIndex { $0.contains("wm.keymap.set") }) + 1)
-        XCTAssertEqual(row.command, .openCommandPalette)
+        XCTAssertEqual(row.command, .openSettings)
     }
 
     func testExternalSymlinkUsesItsLogicalImporterDirectoryAndTracksEveryAlias() async throws {

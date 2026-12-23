@@ -92,9 +92,6 @@ final class DisplayConfigurationTransientSampleTests: XCTestCase {
         let lifecycle = controller.serviceLifecycleManager
         let withMenuBar = makeMonitor(displayId: 1, name: "External", originX: 0, width: 1440, menuBarHeight: 30)
         let withoutMenuBar = makeMonitor(displayId: 1, name: "External", originX: 0, width: 1440)
-        let bar = controller.settings.workspaceBar
-        bar.position = .left
-        bar.fullWidth = true
         controller.settings.gaps.outerGapTop = 0
         controller.settings.borders.enabled = false
 
@@ -114,10 +111,6 @@ final class DisplayConfigurationTransientSampleTests: XCTestCase {
 
         let monitor = try XCTUnwrap(controller.workspaceManager.monitors.first)
         XCTAssertEqual(monitor.visibleFrame, withoutMenuBar.frame)
-        let resolved = bar.resolved(for: monitor)
-        let barFrame = WorkspaceBarGeometry.resolve(monitor: monitor, resolved: resolved, isVisible: true)
-            .frame(fittingLength: 100, monitor: monitor, resolved: resolved)
-        XCTAssertEqual(barFrame.height, withoutMenuBar.frame.height)
         XCTAssertEqual(controller.layoutFrames(for: monitor, scale: 1).workingFrame.maxY, withoutMenuBar.frame.maxY)
     }
 

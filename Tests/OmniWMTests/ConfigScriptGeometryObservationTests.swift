@@ -129,10 +129,10 @@ final class ConfigScriptGeometryObservationTests: XCTestCase {
         XCTAssertEqual(fixture.events, [Observation(.windowMoved, frame: external, previous: firstClean)])
     }
 
-    func testAnInflightGeometrySampleOnlyReachesRecipesSubscribedWhenItStarted() async throws {
+    func testAnInflightGeometrySampleOnlyReachesObserversSubscribedWhenItStarted() async throws {
         let fixture = try Fixture()
         defer { fixture.stop() }
-        fixture.register(recipeOrder: 0)
+        fixture.register()
         await fixture.observe(fixture.initialFrame)
         let first = fixture.moved(fixture.initialFrame)
         fixture.queue([first])
@@ -140,7 +140,7 @@ final class ConfigScriptGeometryObservationTests: XCTestCase {
         let task = try XCTUnwrap(fixture.task)
         var observed: [Observation] = []
         let new = ConfigScriptEventObservers(
-            controller: fixture.controller, kinds: [.windowMoved], recipeOrder: 1
+            controller: fixture.controller, kinds: [.windowMoved]
         ) { kind, payload in
             observed.append(Observation(kind, edge: payload.edge))
         }
@@ -223,10 +223,10 @@ private final class Fixture {
         register()
     }
 
-    func register(recipeOrder: Int? = nil) {
+    func register() {
         observation?.stop()
         observation = ConfigScriptEventObservers(
-            controller: controller, kinds: [.windowMoved, .windowResized], recipeOrder: recipeOrder
+            controller: controller, kinds: [.windowMoved, .windowResized]
         ) {
             [weak self] kind, payload in
             self?.events.append(Observation(kind, edge: payload.edge))

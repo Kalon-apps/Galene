@@ -33,22 +33,21 @@ final class ConfigScriptLayoutChangedTests: XCTestCase {
         XCTAssertEqual(after.columnIndexByToken[second], before.columnIndexByToken[first])
         XCTAssertEqual(after.viewport, before.viewport)
         XCTAssertEqual(after.displayModes, before.displayModes)
-        XCTAssertTrue(previous.niriColumnsAreFlexOnly)
-        XCTAssertTrue(fixture.scene.niriColumnsAreFlexOnly)
+        XCTAssertTrue(previous.niriColumnsAreScriptOnly)
+        XCTAssertTrue(fixture.scene.niriColumnsAreScriptOnly)
         XCTAssertEqual(WMController.workspaceDataChannels(from: previous, to: fixture.scene), [])
         var beforeIPC = previous
         var afterIPC = fixture.scene
-        beforeIPC.niriColumnsAreFlexOnly = false
-        afterIPC.niriColumnsAreFlexOnly = false
+        beforeIPC.niriColumnsAreScriptOnly = false
+        afterIPC.niriColumnsAreScriptOnly = false
         XCTAssertEqual(WMController.workspaceDataChannels(from: beforeIPC, to: afterIPC), [.windowsChanged])
-        XCTAssertTrue(fixture.scene.bars.isEmpty)
         #if DEBUG || OMNIWM_CONFIG_CALLBACK_TRACE
             XCTAssertEqual(ConfigScriptSnapshot.captures, captures)
         #endif
         try await fixture.publish(expecting: 0)
     }
 
-    func testPixelOnlyMovementAndBarChangesDoNotPublish() async throws {
+    func testPixelOnlyMovementDoesNotPublish() async throws {
         let fixture = try Fixture(test: self)
         let gap = fixture.controller.innerGap(for: fixture.monitor)
         XCTAssertGreaterThan(gap, 0)
@@ -61,15 +60,6 @@ final class ConfigScriptLayoutChangedTests: XCTestCase {
         XCTAssertNotEqual(fixture.manager.niriViewportState(for: fixture.workspace).viewOffset, initialOffset)
         try await fixture.publish(expecting: 0)
         XCTAssertEqual(fixture.scene.niriColumns, previous.niriColumns)
-
-        fixture.controller.settings.workspaceBar.enabled = true
-        fixture.reconciler.noteBordersAndBarsChanged()
-        try await fixture.publish(expecting: 0, schedule: false)
-        XCTAssertNotEqual(fixture.scene.bars, previous.bars)
-        XCTAssertEqual(fixture.scene.niriColumns, previous.niriColumns)
-        XCTAssertEqual(WMController.workspaceDataChannels(from: previous, to: fixture.scene), [
-            .workspaceBar, .windowsChanged, .layoutChanged
-        ])
     }
 
     func testLayoutEdgeViewportAndTabModePublishCurrentDeclaredDetails() async throws {
@@ -105,7 +95,6 @@ final class ConfigScriptLayoutChangedTests: XCTestCase {
         try fixture.setMode(.tabbed, at: fixture.tokens.startIndex)
         try await fixture.publish(expecting: 1)
         XCTAssertEqual(try fixture.summary().displayModes?.first, .tabbed)
-        XCTAssertTrue(fixture.scene.bars.isEmpty)
     }
 
     func testAReplacementSeedsFromTheCurrentSceneSilentlyAndRetirementDropsDemand() async throws {
@@ -324,8 +313,6 @@ extension ConfigScriptLayoutChangedTests {
             settings.hotkeyBindings = []
             settings.animationsEnabled = false
             settings.borders.enabled = false
-            settings.workspaceBar.enabled = false
-            settings.island.enabled = false
             settings.workspaces.defaultLayoutType = .niri
             let name = WorkspaceIDPolicy.lowestUnusedRawID(in: settings.workspaces.configuredNames())
             settings.workspaces.configurations = [

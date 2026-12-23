@@ -30,7 +30,7 @@ final class SettingsFieldSourceTests: XCTestCase {
         local settings: OmniWMSettings = {
             gaps = { size = 4, outer = { left = width / 2 } },
             niri = { containerPrimarySpanPresets = { 0.25, 1 / width } },
-            workspaceBar = { iconOverrides = { ["com.sample.App"] = string.lower("X") } },
+            scratchpads = { labels = { ["3"] = string.lower("X") } },
         }
         return settings
         """
@@ -39,7 +39,7 @@ final class SettingsFieldSourceTests: XCTestCase {
         for (paths, expression) in [
             ([["gaps", "outer"], ["gaps", "outer", "left"]], "width / 2"),
             ([["niri", "containerPrimarySpanPresets"]], "1 / width"),
-            ([["workspaceBar", "iconOverrides", "com.sample.App"]], #"string.lower("X")"#)
+            ([["scratchpads", "labels", "3"]], #"string.lower("X")"#)
         ] {
             let sites = sources.sites(for: paths)
             XCTAssertEqual(sites.count, 1)
@@ -49,8 +49,8 @@ final class SettingsFieldSourceTests: XCTestCase {
             XCTAssertEqual((source as NSString).substring(with: site.selection(in: Data(source.utf8))), expression)
         }
         XCTAssertTrue(sources.sites(for: [["gaps", "size"]]).isEmpty)
-        XCTAssertTrue(sources.sites(for: [["workspaceBar", "iconOverrides", "com.other.App"]]).isEmpty)
-        XCTAssertEqual(sources.sites(for: [.workspaceBarIconOverrides], member: .key("COM.SAMPLE.APP")).count, 1)
+        XCTAssertTrue(sources.sites(for: [["scratchpads", "labels", "4"]]).isEmpty)
+        XCTAssertEqual(sources.sites(for: [.scratchpadsLabels], member: .key("3")).count, 1)
     }
 
     func testCodeGroupsAndConditionalReturnsMarkTheirDescendants() throws {
@@ -74,9 +74,9 @@ final class SettingsFieldSourceTests: XCTestCase {
         let source = """
         local function label(s) return s end
         return {
-            launcher = { entries = {
-                { name = "Plain" },
-                { name = label("Computed"), path = "/Applications" },
+            appRules = {
+                { bundleId = "Plain" },
+                { bundleId = label("Computed"), layout = "float" },
             } },
             workspaceBar = { excludedBundleIDs = { "com.example.One", label("Com.Example.Two") } },
             niri = { containerPrimarySpanPresets = { 0.25, 1 / 2 } },
@@ -85,19 +85,19 @@ final class SettingsFieldSourceTests: XCTestCase {
         let sources = SettingsFieldSources()
         let document = try SettingsLuauDocument(Data(source.utf8))
         sources.document = document
-        let entries = document.export.launcher.entries
-        let plain = try XCTUnwrap(entries.first { $0.name == "Plain" })
-        let computed = try XCTUnwrap(entries.first { $0.name == "Computed" })
-        XCTAssertTrue(sources.sites(for: [.launcherEntries], member: .row(plain.id.uuidString)).isEmpty)
-        XCTAssertTrue(sources.sites(for: [.launcherEntries], member: .row(nil)).isEmpty)
+        let entries = document.export.appRules
+        let plain = try XCTUnwrap(entries.first { $0.bundleId == "Plain" })
+        let computed = try XCTUnwrap(entries.first { $0.bundleId == "Computed" })
+        XCTAssertTrue(sources.sites(for: [.appRules], member: .row(plain.id.uuidString)).isEmpty)
+        XCTAssertTrue(sources.sites(for: [.appRules], member: .row(nil)).isEmpty)
         XCTAssertTrue(
-            sources.sites(for: [.launcherEntries], member: .row(computed.id.uuidString), leaves: ["path"])
+            sources.sites(for: [.appRules], member: .row(computed.id.uuidString), leaves: ["layout"])
                 .isEmpty
         )
         let name = try XCTUnwrap(sources.sites(
-            for: [.launcherEntries],
+            for: [.appRules],
             member: .row(computed.id.uuidString),
-            leaves: ["name"]
+            leaves: ["bundleId"]
         ).first)
         XCTAssertEqual((source as NSString).substring(with: name.selection(in: document.source)), #"label("Computed")"#)
         XCTAssertTrue(sources.sites(for: [.workspaceBarExcludedBundleIDs], member: .row("com.example.One")).isEmpty)
@@ -108,41 +108,11 @@ final class SettingsFieldSourceTests: XCTestCase {
     }
 
     func testComputedListMarksEvenAnAbsentRow() throws {
-        let code = #"local rows = { { name = "Example" } }; return { launcher = { entries = rows } }"#
+        let code = #"local rows = { { bundleId = "Example" } }; return { appRules = rows }"#
         let sources = SettingsFieldSources()
         sources.document = try SettingsLuauDocument(Data(code.utf8))
-        let site = try XCTUnwrap(sources.sites(for: [.launcherEntries], member: .row(nil), leaves: ["name"]).first)
+        let site = try XCTUnwrap(sources.sites(for: [.appRules], member: .row(nil), leaves: ["bundleId"]).first)
         XCTAssertEqual((code as NSString).substring(with: site.selection(in: Data(code.utf8))), "rows")
-    }
-
-    func testHostControlFindsOnlyItsOwnPermissionExpression() throws {
-        let source = """
-        return { shellPermissions = { widgets = {
-            { role = "component", name = "Weather", source = "local",
-              allowed = { "first.example", string.upper("other.example") }, denied = {} },
-        } } }
-        """
-        let sources = SettingsFieldSources()
-        let document = try SettingsLuauDocument(Data(source.utf8))
-        sources.document = document
-        let row = try XCTUnwrap(document.export.shellPermissions.widgets.indices.first)
-        let leaves = ["allowed", "denied"]
-        XCTAssertTrue(sources.sites(
-            for: [.shellPermissionsWidgets],
-            member: .index(row),
-            leaves: leaves,
-            element: "first.example"
-        ).isEmpty)
-        let site = try XCTUnwrap(sources.sites(
-            for: [.shellPermissionsWidgets],
-            member: .index(row),
-            leaves: leaves,
-            element: "other.example"
-        ).first)
-        XCTAssertEqual(
-            (source as NSString).substring(with: site.selection(in: document.source)),
-            #"string.upper("other.example")"#
-        )
     }
 
     func testSameValueReloadUpdatesTheMarkAndItsLine() throws {

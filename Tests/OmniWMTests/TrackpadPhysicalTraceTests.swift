@@ -127,8 +127,8 @@ final class TrackpadPhysicalTraceTests: XCTestCase {
         ])]
         let sleeper = ManualMultitouchSleeper()
         let source = MultitouchGestureSource(operations: backend.operations(sleeper: sleeper))
-        defer {
-            endTrace()
+        addTeardownBlock {
+            self.endTrace()
             source.shutdown()
             await sleeper.resumeAll()
         }
@@ -158,8 +158,8 @@ final class TrackpadPhysicalTraceTests: XCTestCase {
         ])]
         let sleeper = ManualMultitouchSleeper()
         let source = MultitouchGestureSource(operations: backend.operations(sleeper: sleeper))
-        defer {
-            endTrace()
+        addTeardownBlock {
+            self.endTrace()
             source.shutdown()
             await sleeper.resumeAll()
         }

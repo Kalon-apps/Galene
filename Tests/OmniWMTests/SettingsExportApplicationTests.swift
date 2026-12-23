@@ -134,35 +134,29 @@ final class SettingsExportApplicationTests: XCTestCase {
         XCTAssertEqual(states, [false, true])
     }
 
-    func testScratchpadObservationRemainsBetweenIconsAndLayout() {
+    func testScratchpadObservationFollowsTheWorkspaceBar() {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
         let settings = makeSettings(directory: directory)
         let events = Mutex<[String]>([])
         withObservationTracking {
-            _ = settings.workspaceBar.iconOverrides
+            _ = settings.workspaceBar
         } onChange: {
-            events.withLock { $0.append("icons") }
+            events.withLock { $0.append("excluded apps") }
         }
         withObservationTracking {
             _ = settings.scratchpadLabels
         } onChange: {
             events.withLock { $0.append("scratchpads") }
         }
-        withObservationTracking {
-            _ = settings.workspaceBar.reserveLayoutSpace
-        } onChange: {
-            events.withLock { $0.append("layout") }
-        }
         var export = settings.toExport()
-        export.workspaceBar.iconOverrides = ["example.test": "X"]
+        export.workspaceBar.excludedBundleIDs = ["example.test"]
         export.scratchpads.labels = ["3": "DEV"]
-        export.workspaceBar.reserveLayoutSpace.toggle()
 
         settings.applyExport(export)
 
-        XCTAssertEqual(events.withLock { $0 }, ["icons", "scratchpads", "layout"])
-        XCTAssertEqual(settings.workspaceBar.iconOverrides, export.workspaceBar.iconOverrides)
+        XCTAssertEqual(events.withLock { $0 }, ["excluded apps", "scratchpads"])
+        XCTAssertEqual(settings.workspaceBar, export.workspaceBar)
         XCTAssertEqual(settings.scratchpadLabel(for: 3), "DEV")
     }
 

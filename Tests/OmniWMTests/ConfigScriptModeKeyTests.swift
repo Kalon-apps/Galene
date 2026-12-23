@@ -10,7 +10,7 @@ import XCTest
 final class ConfigScriptModeKeyTests: XCTestCase {
     private let chord = "Control+Option+J"
     private let palette = "open-command-palette"
-    private let paletteMember = "openCommandPalette"
+    private let paletteMember = "openSettings"
 
     private func binding(_ chord: String, _ member: String, _ modeKey: String? = nil) -> String {
         let options = modeKey.map { ", { modeKey = '\($0)' }" } ?? ""
@@ -65,7 +65,7 @@ final class ConfigScriptModeKeyTests: XCTestCase {
         let expectedChord = try XCTUnwrap(KeySymbolMapper.fromHumanReadable(chord))
         let gui = HotkeyBinding(
             id: palette,
-            command: .openCommandPalette,
+            command: .openSettings,
             trigger: .chord(expectedChord),
             modeKey: expectedKey
         )
@@ -287,7 +287,7 @@ final class ConfigScriptModeKeyTests: XCTestCase {
         try await publish(binding(chord, "beginPrefix"), into: script)
         XCTAssertTrue(HotkeySettingsView.hasAssignedModeLeader([], scriptBindings: script.effectiveBindings))
         let key = try XCTUnwrap(KeySymbolMapper.fromHumanReadable(chord))
-        let gui = HotkeyBinding(id: palette, command: .openCommandPalette, binding: key)
+        let gui = HotkeyBinding(id: palette, command: .openSettings, binding: key)
         let resolution = script.resolveBindings(for: [gui])
         XCTAssertTrue(HotkeySettingsView.hasAssignedModeLeader([gui], scriptBindings: resolution.scriptBindings))
         XCTAssertEqual(resolution.overrides.map(\.bindingID), [gui.id])
@@ -307,7 +307,7 @@ final class ConfigScriptModeKeyTests: XCTestCase {
         let guiChord = HotkeyBinding(id: "gui.chord", command: .focus(.left), binding: expectedKey)
         for (owner, field) in [(guiChord, ConfigScriptShortcutOverride.Field.shortcut), (guiMode, .modeKey)] {
             let resolved = script.resolveBindings(for: [owner])
-            let entry = KeyboardModeTable.Entry(binding: expectedKey, command: .openCommandPalette)
+            let entry = KeyboardModeTable.Entry(binding: expectedKey, command: .openSettings)
             XCTAssertEqual(resolved.scriptBindings, accepted)
             XCTAssertEqual(KeyboardModeTable(bindings: resolved.bindings).entries, [entry])
             XCTAssertEqual(resolved.overrides.map(\.bindingID), [owner.id])
