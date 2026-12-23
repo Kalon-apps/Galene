@@ -15,7 +15,6 @@ struct SettingsRoute: Equatable, Hashable {
 final class SettingsNavigationModel {
     private(set) var route = SettingsRoute(section: .general)
     private(set) var pendingRoute: SettingsRoute?
-    private var pendingRuleDraft: AppRuleDraft?
     private(set) var hasPendingMonitorSetupPresentation = false
     let ruleEditorState = AppRulesEditorState()
     var searchText = ""
@@ -39,10 +38,6 @@ final class SettingsNavigationModel {
         guard let pendingRoute else { return }
         ruleEditorState.isDirty = false
         route = pendingRoute
-        if let pendingRuleDraft {
-            ruleEditorState.requestedDraft = pendingRuleDraft
-        }
-        pendingRuleDraft = nil
         self.pendingRoute = nil
         searchText = ""
     }
@@ -52,22 +47,10 @@ final class SettingsNavigationModel {
             hasPendingMonitorSetupPresentation = false
         }
         pendingRoute = nil
-        pendingRuleDraft = nil
     }
 
     func selectTab(_ tab: String) {
         request(SettingsRoute(section: route.section, tab: tab))
-    }
-
-    func presentRuleDraft(_ draft: AppRuleDraft) {
-        let destination = SettingsRoute(section: .appRules)
-        if ruleEditorState.isDirty {
-            pendingRoute = destination
-            pendingRuleDraft = draft
-        } else {
-            request(destination)
-            ruleEditorState.requestedDraft = draft
-        }
     }
 
     func requestMonitorSetupPresentation() {

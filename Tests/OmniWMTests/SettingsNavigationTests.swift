@@ -58,22 +58,6 @@ final class SettingsNavigationTests: XCTestCase {
         XCTAssertNil(navigation.pendingRoute)
     }
 
-    func testRuleCreationWaitsForDiscardApproval() {
-        let navigation = SettingsNavigationModel()
-        navigation.section = .appRules
-        navigation.ruleEditorState.isDirty = true
-        let draft = AppRuleDraft()
-        navigation.presentRuleDraft(draft)
-        XCTAssertNil(navigation.ruleEditorState.requestedDraft)
-        navigation.cancelNavigation()
-        XCTAssertNil(navigation.ruleEditorState.requestedDraft)
-        XCTAssertTrue(navigation.ruleEditorState.isDirty)
-        navigation.presentRuleDraft(draft)
-        navigation.discardAndNavigate()
-        XCTAssertEqual(navigation.ruleEditorState.requestedDraft?.id, draft.id)
-        XCTAssertFalse(navigation.ruleEditorState.isDirty)
-    }
-
     func testCanceledMonitorSetupDoesNotAppearOnALaterDisplayVisit() {
         let navigation = SettingsNavigationModel()
         navigation.section = .appRules
