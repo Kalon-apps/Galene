@@ -6,10 +6,22 @@ import Foundation
 import XCTest
 
 final class ConfigAuthoringFilesTests: XCTestCase {
+    func testAnInstalledAppReadsTheDefinitionsInsideItselfAndNotInTheFolderItWasBuiltIn() throws {
+        let resources = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: resources) }
+        let packed = resources.appendingPathComponent("Galene_Galene.bundle/galene-config.d.luau")
+        try FileManager.default.createDirectory(
+            at: packed.deletingLastPathComponent(), withIntermediateDirectories: true
+        )
+        try Data("packed".utf8).write(to: packed)
+        let found = try XCTUnwrap(ConfigAuthoringFiles.definitionsURL(resources: resources))
+        XCTAssertEqual(try String(contentsOf: found, encoding: .utf8), "packed")
+    }
+
     func testInstallWritesTheBundledSettingsDefinitionsAndReplacesAStaleCopy() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
-        let bundled = try Data(contentsOf: XCTUnwrap(ConfigAuthoringFiles.definitionsURL))
+        let bundled = try Data(contentsOf: XCTUnwrap(ConfigAuthoringFiles.definitionsURL()))
         XCTAssertTrue(String(decoding: bundled, as: UTF8.self).contains("export type GaleneSettings"))
         let installed = directory.appendingPathComponent(ConfigAuthoringFiles.definitionsFileName)
 

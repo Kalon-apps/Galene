@@ -6,13 +6,15 @@ import Foundation
 enum ConfigAuthoringFiles {
     static let definitionsFileName = "galene-config.d.luau"
 
-    static var definitionsURL: URL? {
-        Bundle.module.url(forResource: "galene-config.d", withExtension: "luau")
+    static func definitionsURL(resources: URL? = Bundle.main.resourceURL) -> URL? {
+        let packed = resources?.appendingPathComponent("Galene_Galene.bundle/\(definitionsFileName)")
+        if let packed, FileManager.default.fileExists(atPath: packed.path) { return packed }
+        return Bundle.module.url(forResource: "galene-config.d", withExtension: "luau")
     }
 
     static func install(in directory: URL) {
         let destination = directory.appendingPathComponent(definitionsFileName)
-        guard let source = definitionsURL else {
+        guard let source = definitionsURL() else {
             Log.config.error("The bundled galene-config.d.luau type definitions are missing")
             return
         }
