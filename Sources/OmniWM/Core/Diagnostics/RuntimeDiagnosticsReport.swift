@@ -24,10 +24,6 @@ enum RuntimeDiagnosticsReport {
                 FullscreenPlaceholderDiagnosticsSnapshot.capture(controller).formatted()
             ),
             section("Interaction Monitor Writes", InteractionMonitorWriteRecorder.shared.dump()),
-            section(
-                "Shell Notifications",
-                controller.workspaceBarManager.shellHost?.resources.notifications.diagnosticsSummary ?? "host=unavailable"
-            ),
             reconcileSections(controller, traceLimit: traceLimit),
             section("AX Frame State", controller.axManager.frameStateDump()),
             section("Observed Sizing", observedSizingSection(controller)),
@@ -115,8 +111,7 @@ enum RuntimeDiagnosticsReport {
         let destination = switch payload.destination {
         case .window:
             "window"
-        case .scratchpad,
-             .scratchpadWindow:
+        case .scratchpadWindow:
             "scratchpad"
         }
         return "id:\(intent.id),win:\(payload.token.windowId),workspace:\(payload.workspaceId.uuidString),destination:\(destination)"

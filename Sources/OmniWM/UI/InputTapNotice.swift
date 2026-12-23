@@ -31,7 +31,7 @@ final class InputTapNotice {
             retry: { [weak controller] in controller?.retryInputTaps() },
             diagnostics: { [weak controller, weak panel] in
                 panel?.orderOut(nil)
-                controller?.statusBarController?.openSettings(section: .diagnostics)
+                controller?.openSettings(section: .diagnostics)
             },
             dismiss: { [weak panel] in panel?.orderOut(nil) }
         )
@@ -81,7 +81,7 @@ private struct InputTapNoticeView: View {
                     Button("Open Settings") { NSWorkspace.shared.open(url) }
                 } else {
                     Button("Restart OmniWM") {
-                        do { try AppSelfUpdater().relaunch() } catch { failedToRestart = true }
+                        do { try AppRelauncher().relaunch() } catch { failedToRestart = true }
                     }
                 }
             }

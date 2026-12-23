@@ -33,11 +33,6 @@ extension AXEventHandler {
         if retireStaleActivationObservation(pid: pid, causalObservationGeneration: causalObservationGeneration) {
             return false
         }
-        guard controller.focusPolicyEngine.evaluate(
-            .managedAppActivation(source: source)
-        ).allowsFocusChange else {
-            return false
-        }
         let observationGeneration = beginActivationObservation(
             pid: pid, source: source, causalGeneration: causalObservationGeneration, controller: controller
         )
@@ -79,13 +74,6 @@ extension AXEventHandler {
             )
         }
 
-        if pid == getpid(),
-           controller.shellAppWindowManager.isManagedOwnedFocusTarget(
-               activeRequest: controller.intentLedger.activeManagedRequest
-           )
-        {
-            return false
-        }
 
         if pid == getpid(), controller.hasFrontmostOwnedWindow || controller.hasVisibleOwnedWindow {
             if let activeRequest = controller.intentLedger.activeManagedRequest, activeRequest.token.pid == pid {

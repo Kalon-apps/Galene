@@ -92,15 +92,10 @@ extension LayoutRefreshController {
         )
     }
 
-    private func externalPositionPlans(_ plans: [WindowPositionPlan], hidingNative: Bool) -> [WindowPositionPlan] {
+    private func externalPositionPlans(_ plans: [WindowPositionPlan]) -> [WindowPositionPlan] {
         guard let controller else { return [] }
         return plans.filter { plan in
-            guard plan.entry.axRef != nil else {
-                if !hidingNative { controller.shellAppWindowManager.setFrame(plan.frame, for: plan.entry.token) }
-                controller.shellAppWindowManager.setHidden(hidingNative, for: plan.entry.token)
-                return false
-            }
-            return !controller.workspaceManager.isWindowSuppressedByMacOS(plan.entry.token)
+            plan.entry.axRef != nil && !controller.workspaceManager.isWindowSuppressedByMacOS(plan.entry.token)
         }
     }
 
@@ -110,7 +105,7 @@ extension LayoutRefreshController {
         deferringVisibleAXFor deferredTokens: Set<WindowToken> = []
     ) -> Set<WindowToken> {
         guard let controller, !plans.isEmpty else { return [] }
-        let plans = externalPositionPlans(plans, hidingNative: false)
+        let plans = externalPositionPlans(plans)
         guard !plans.isEmpty else { return [] }
 
         var requiresVisibleAXTokens = controller.axManager.cancelParkFrameJobs(
@@ -161,7 +156,7 @@ extension LayoutRefreshController {
         afterFrameWritesOf awaitedWindowIds: Set<Int> = []
     ) {
         guard let controller, !plans.isEmpty else { return }
-        let plans = externalPositionPlans(plans, hidingNative: true)
+        let plans = externalPositionPlans(plans)
         guard !plans.isEmpty else { return }
         let movableTargets = movablePlans.indices.compactMap { index -> SkyLightPositionTarget? in
             let token = movablePlans[index].entry.token

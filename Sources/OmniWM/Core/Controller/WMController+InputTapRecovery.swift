@@ -55,7 +55,6 @@ extension WMController {
         guard next != inputTapIssue else { return }
         inputTapIssue = next
         refreshDiagnosticsIssues()
-        refreshStatusBar()
         inputTapNotice.update(failure, controller: self)
     }
 

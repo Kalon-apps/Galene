@@ -17,8 +17,6 @@ extension WMController {
         requiresAppliedFocus: Bool = false,
         isFocusRestoration: Bool = false
     ) -> ManagedFocusRequest? {
-        let token = workspaceManager.entry(for: token)?.target.hostedMetadata == nil
-            ? token : shellAppWindowManager.activeSheet(for: token) ?? token
         guard let entry = focusableEntry(for: token, origin: origin, isFocusRestoration: isFocusRestoration)
         else { return nil }
         let active = intentLedger.activeManagedRequest

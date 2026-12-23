@@ -34,7 +34,6 @@ extension WMController {
         guard niriEngine != nil else { return }
         niriLayoutHandler.refreshResolvedMonitorSettings(rebalanceChangedSpans: true)
         layoutRefreshController.requestRelayout(reason: .monitorSettingsChanged)
-        noteVisibleContainersChanged()
     }
 
     func updateMonitorDwindleSettings() {
@@ -59,7 +58,6 @@ extension WMController {
 
     func updateWorkspaceConfig() {
         workspaceManager.applySettings()
-        refreshStatusBar()
         syncMonitorsToNiriEngine()
         layoutRefreshController.requestRelayout(reason: .workspaceConfigChanged)
     }

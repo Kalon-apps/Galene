@@ -43,8 +43,6 @@ extension MouseEventHandler {
             return
         }
 
-        controller.workspaceBarManager.handleAutoHideMouseMoved(at: location)
-
         guard controller.focusFollowsMouseEnabled || state.isResizing else {
             resetHoveredEdgesIfNeeded()
             return
@@ -58,7 +56,7 @@ extension MouseEventHandler {
             return
         }
 
-        if shouldBlockOwnWindowHover(at: location, windowIdUnderPointer: windowIdUnderPointer) {
+        if shouldBlockOwnWindowInput(at: location, windowIdUnderPointer: windowIdUnderPointer) {
             resetHoveredEdgesIfNeeded()
             return
         }
@@ -102,27 +100,15 @@ extension MouseEventHandler {
     }
 
     func shouldBlockOwnWindowInput(
-        at location: CGPoint, windowIdUnderPointer: Int? = nil, excludingWindow: NSWindow? = nil
+        at location: CGPoint, windowIdUnderPointer: Int? = nil
     ) -> Bool {
-        guard let controller, controller.isPointInOwnWindow(location, excludingWindow: excludingWindow)
-        else { return false }
+        guard let controller, controller.isPointInOwnWindow(location) else { return false }
         if let windowIdUnderPointer, windowIdUnderPointer > 0,
-           excludingWindow != nil || !controller.isOwnedWindow(windowNumber: windowIdUnderPointer)
+           !controller.isOwnedWindow(windowNumber: windowIdUnderPointer)
         {
-            return controller.ownedWindowRegistry.contains(
-                point: location, excluding: [.niriEdgePicture], excludingWindow: excludingWindow
-            )
+            return controller.ownedWindowRegistry.contains(point: location, excluding: [.niriEdgePicture])
         }
         return true
-    }
-
-    private func shouldBlockOwnWindowHover(at location: CGPoint, windowIdUnderPointer: Int?) -> Bool {
-        let hostedWindow = windowIdUnderPointer.flatMap {
-            controller?.shellAppWindowManager.window(withWindowNumber: $0)
-        }
-        return shouldBlockOwnWindowInput(
-            at: location, windowIdUnderPointer: windowIdUnderPointer, excludingWindow: hostedWindow
-        )
     }
 
     func shouldBlockOwnWindowGestureInput(at location: CGPoint) -> Bool {
@@ -291,8 +277,7 @@ extension MouseEventHandler {
         if controller.settings.focus.followsMouseOnlyFullyVisible {
             guard let monitor = controller.workspaceManager.monitor(for: workspaceId),
                   let entry = controller.workspaceManager.entry(for: window.token),
-                  let frame = entry.axRef.flatMap(nativeWindowFrameProvider)
-                  ?? controller.shellAppWindowManager.frame(for: entry.token),
+                  let frame = entry.axRef.flatMap(nativeWindowFrameProvider),
                   !frame.isEmpty,
                   monitor.frame.contains(frame),
                   frame.contains(location)
@@ -347,7 +332,7 @@ extension MouseEventHandler {
               controller.isEnabled,
               controller.focusFollowsMouseEnabled,
               !controller.isOverviewOpen(),
-              !shouldBlockOwnWindowHover(at: sample.location, windowIdUnderPointer: sample.windowIdUnderPointer),
+              !shouldBlockOwnWindowInput(at: sample.location, windowIdUnderPointer: sample.windowIdUnderPointer),
               !controller.settings.focus.lockModifier.isHeld(inRawFlags: sample.modifiersRawValue),
               !state.isMoving,
               !state.isResizing,

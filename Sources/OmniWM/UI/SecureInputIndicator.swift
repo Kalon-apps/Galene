@@ -45,9 +45,8 @@ final class SecureInputIndicatorController {
         panel?.isVisible == true
     }
 
-    @discardableResult
-    func setIndicated(_ indicated: Bool) -> Bool {
-        guard indicated != isIndicated else { return false }
+    func setIndicated(_ indicated: Bool) {
+        guard indicated != isIndicated else { return }
         isIndicated = indicated
         generation += 1
         cancelScheduledExplanation()
@@ -56,7 +55,6 @@ final class SecureInputIndicatorController {
         } else {
             hideExplanation()
         }
-        return true
     }
 
     func showExplanation() {

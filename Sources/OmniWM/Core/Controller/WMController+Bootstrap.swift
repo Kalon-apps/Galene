@@ -65,21 +65,18 @@ extension WMController {
             guard let self else { return }
             if !motionPolicy.animationsEnabled { surfaceReconciler.cancelWorkspaceBorderFade() }
             layoutRefreshController.workspaceSwipe.syncAvailability()
-            workspaceBarManager.refreshShellShaders()
         }
     }
 
     func configureSurfaceCallbacks() {
-        configureAppTheming()
         settings.focus.onParkingEdgeSettingsChange = { [weak self] in
             self?.surfaceReconciler.noteWorldChanged()
         }
         traceCaptureCoordinator.onStateChange = { [weak self] in
             self?.syncScopeValidationWithRecording()
-            self?.statusBarController?.handleTraceCaptureStateChange()
         }
         secureInputIndicator.openHotkeysSettings = { [weak self] in
-            self?.statusBarController?.openSettings(section: .hotkeys)
+            self?.openSettings(section: .hotkeys)
         }
         secureInputIndicator.showsExplanationAutomatically = settings.showSecureInputExplanation
         settings.onShowSecureInputExplanationChanged = { [weak self] enabled in
@@ -116,9 +113,6 @@ extension WMController {
     }
 
     func configureWorldCallbacks() {
-        workspaceManager.onHostedFamilyWorkspaceChanged = { [weak self] token, workspace in
-            self?.retargetHostedChildFocus(afterMoving: token, to: workspace)
-        }
         workspaceManager.onSessionStateChanged = { [weak self] surfaceScope in
             self?.handleSessionStateChanged(surfaceScope: surfaceScope)
         }
@@ -163,7 +157,7 @@ extension WMController {
         }
     }
 
-    func configureFocusAndMenuCallbacks() {
+    func configureFocusCallbacks() {
         focusPolicyEngine.onLeaseChanged = { [weak self] lease in
             self?.workspaceManager.recordReconcileEvent(
                 .focusLeaseChanged(
@@ -172,22 +166,6 @@ extension WMController {
                 )
             )
             self?.surfaceReconciler.reapplyParkingEdgeMasks()
-        }
-        MenuAnywhereController.shared.onMenuTrackingChanged = { [weak self] isTracking in
-            guard let self else { return }
-            if isTracking {
-                self.focusPolicyEngine.beginLease(
-                    owner: .nativeMenu,
-                    reason: "menu_anywhere",
-                    suppressesFocusFollowsMouse: true,
-                    duration: nil
-                )
-            } else {
-                self.focusPolicyEngine.endLease(owner: .nativeMenu)
-            }
-        }
-        self.hiddenBarController.onCursorWarp = { [weak self] point in
-            self?.mouseWarpHandler.noteProgrammaticCursorMove(to: point)
         }
         ownedWindowRegistry.onWindowWillClose = { [weak self] in
             self?.releaseStaleOwnedSurfaceFocus()
@@ -216,8 +194,7 @@ extension WMController {
             fileURL: fileURL,
             settings: settings,
             loader: configScriptLoader,
-            wmController: self,
-            recipeStore: flexRecipeStore
+            wmController: self
         ) { [weak self] resolution in
             guard let self else { return }
             updateHotkeyBindings(settings.hotkeyBindings, scriptResolution: resolution)
@@ -281,9 +258,6 @@ extension WMController {
     }
 
     private func refreshOpenPresentationShortcuts() {
-        if focusPolicyEngine.hasLease(owner: .commandPalette) {
-            commandPaletteController.refreshPaletteShortcutsIfVisible()
-        }
         windowActionHandlerStorage?.refreshOverviewShortcutsIfActive()
     }
 

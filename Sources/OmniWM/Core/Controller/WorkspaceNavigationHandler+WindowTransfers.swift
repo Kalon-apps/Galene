@@ -17,13 +17,11 @@ extension WorkspaceNavigationHandler {
         moveFocusedWindowToWorkspaceSlot(slot) == .executed
     }
 
-    func moveFocusedWindowToWorkspaceSlot(
-        _ slot: Int, on originatingMonitor: Monitor.ID? = nil
-    ) -> ExternalCommandResult {
+    func moveFocusedWindowToWorkspaceSlot(_ slot: Int) -> ExternalCommandResult {
         guard slot >= 1 else { return .invalidArguments }
         guard let controller,
               let token = controller.workspaceManager.selectedManagedToken,
-              let targetWorkspace = workspaceSlot(slot, on: originatingMonitor)
+              let targetWorkspace = workspaceSlot(slot)
         else { return .notFound }
         guard controller.workspaceManager.workspace(for: token) != targetWorkspace.id else { return .noChange }
         if case .changed = commitWindowMove(handle: WindowHandle(id: token), toWorkspaceId: targetWorkspace.id) {
@@ -174,10 +172,6 @@ extension WorkspaceNavigationHandler {
             return .unchanged
         }
         let token = handle.id
-        guard controller.workspaceManager.entry(for: token)?.target.hostedMetadata?.role.parent == nil else {
-            return .unchanged
-        }
-
         guard let currentWorkspaceId = controller.workspaceManager.workspace(for: token),
               currentWorkspaceId != targetWsId
         else {

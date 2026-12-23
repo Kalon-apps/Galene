@@ -21,25 +21,9 @@ enum SettingsSearchIndex {}
 
 extension SettingsSearchIndex {
     private static let settings: [SettingsSearchEntry] = [
-        setting("Saved Entries", section: .launcher),
-        setting("App Folders", section: .launcher, anchor: "launcher-discovery"),
-        setting("Extra CLI Folders", section: .launcher, anchor: "launcher-discovery"),
-        setting("Custom Shell Executable", section: .launcher, anchor: "launcher-discovery"),
-        setting("Execution Defaults", section: .launcher, anchor: "launcher-execution"),
-        setting("Shell", section: .launcher, anchor: "launcher-execution"),
-        setting("Terminal", section: .launcher, anchor: "launcher-execution"),
-        setting("Show Results on Open", section: .commandPalette),
-        setting("Enable Unified Search", section: .commandPalette),
-        setting("Searched Modes", section: .commandPalette),
-        setting("Clear Pick History", section: .commandPalette),
         setting("Startup", section: .general, anchor: "Startup"),
         setting("Start at Login", section: .general, anchor: "Start at Login"),
         setting("Open Login Items Settings...", section: .general, anchor: "Open Login Items Settings..."),
-        setting("Settings Window", section: .general, anchor: "Settings Window"),
-        setting("Tile Settings Window", section: .general, anchor: "Tile Settings Window"),
-        setting("Updates", section: .general, anchor: "Updates"),
-        setting("Check for Updates Automatically", section: .general, anchor: "Check for Updates Automatically"),
-        setting("Check for Updates...", section: .general, anchor: "Check for Updates..."),
         setting("Appearance", section: .appearance, tab: "app", anchor: "Appearance"),
         setting("Tab Rails", section: .appearance, tab: "app", anchor: "Tab Rails"),
         setting("Show app icons in tab rails", section: .appearance, tab: "app", anchor: "Show app icons in tab rails"),
@@ -84,34 +68,6 @@ extension SettingsSearchIndex {
         setting("About", section: .appearance, tab: "borders", anchor: "About"),
         setting("Reset", section: .appearance, tab: "borders", anchor: "Reset"),
         setting("Customize", section: .appearance, tab: "borders", anchor: "Customize"),
-        setting("Status Bar", section: .menuBar, tab: "status", anchor: "Status Bar"),
-        setting("Show OmniWM in Menu Bar", section: .menuBar, tab: "status", anchor: "Show OmniWM in Menu Bar"),
-        setting("Show Workspace", section: .menuBar, tab: "status", anchor: "Show Workspace"),
-        setting("Workspace Pills", section: .menuBar, tab: "status", anchor: "Workspace Pills"),
-        setting("Show All Displays", section: .menuBar, tab: "status", anchor: "Show All Displays"),
-        setting("Show Workspace State Badges", section: .menuBar, tab: "status", anchor: "Show Workspace State Badges"),
-        setting("Show Layout", section: .menuBar, tab: "status", anchor: "Show Layout"),
-        setting("Use Workspace Number", section: .menuBar, tab: "status", anchor: "Use Workspace Number"),
-        setting("Show Focused App", section: .menuBar, tab: "status", anchor: "Show Focused App"),
-        setting("Show Menu Bar Icon", section: .menuBar, tab: "status", anchor: "Show Menu Bar Icon"),
-        setting("Hidden Bar", section: .menuBar, tab: "hidden", anchor: "Hidden Bar"),
-        setting("Reset to Style Defaults", section: .menuBar, tab: "hidden", anchor: "Hidden Bar"),
-        setting("Enable Hidden Bar", section: .menuBar, tab: "hidden", anchor: "Enable Hidden Bar"),
-        setting(
-            "Open Full Disk Access Settings",
-            section: .menuBar,
-            tab: "hidden",
-            anchor: "Open Full Disk Access Settings"
-        ),
-        setting("Apps to Hide", section: .menuBar, tab: "hidden", anchor: "Apps to Hide"),
-        setting("Hidden Icons Bar", section: .menuBar, tab: "hidden", anchor: "Hidden Icons Bar"),
-        setting("Rehide Delay", section: .menuBar, tab: "hidden", anchor: "Rehide Delay"),
-        setting("Status Menu", section: .menuBar, tab: "statusMenu", anchor: "Show Controls"),
-        setting("Show Controls", section: .menuBar, tab: "statusMenu", anchor: "Show Controls"),
-        setting("Show Control Help", section: .menuBar, tab: "statusMenu", anchor: "Show Control Help"),
-        setting("Show OmniWM Items", section: .menuBar, tab: "statusMenu", anchor: "Show OmniWM Items"),
-        setting("Controls Grid", section: .menuBar, tab: "statusMenu", anchor: "Show Controls"),
-        setting("Status Menu Items", section: .menuBar, tab: "statusMenu", anchor: "Show OmniWM Items"),
         setting("Layout", section: .layouts, tab: "spacing", anchor: "Layout"),
         setting("Inner Gaps", section: .layouts, tab: "spacing", anchor: "Inner Gaps"),
         setting("Outer Margins", section: .layouts, tab: "spacing", anchor: "Outer Margins"),
@@ -281,48 +237,9 @@ extension SettingsSearchIndex {
         ),
         setting("Niri Edge Navigation", section: .mouseTrackpad, tab: "mouse", anchor: "Niri Edge Navigation"),
         setting("Edge navigation interval", section: .mouseTrackpad, tab: "mouse", anchor: "Edge navigation interval"),
-        setting("Quake Terminal", section: .quakeTerminal, anchor: "Quake Terminal"),
-        setting("Enable Quake Terminal", section: .quakeTerminal, anchor: "Enable Quake Terminal"),
-        setting("Terminal", section: .quakeTerminal, anchor: "Terminal"),
-        setting("Kitty Placement", section: .quakeTerminal, anchor: "Kitty Placement"),
-        setting("Override Kitty Placement", section: .quakeTerminal, anchor: "Override Kitty Placement"),
-        setting("Kitty Behavior", section: .quakeTerminal, anchor: "Kitty Behavior"),
-        setting("Kitty Appearance", section: .quakeTerminal, anchor: "Kitty Appearance"),
-        setting("Override Kitty Opacity", section: .quakeTerminal, anchor: "Override Kitty Opacity"),
-        setting("foot Placement", section: .quakeTerminal, anchor: "foot Placement"),
-        setting("Override foot Placement", section: .quakeTerminal, anchor: "Override foot Placement"),
-        setting("foot Behavior", section: .quakeTerminal, anchor: "foot Behavior"),
-        setting("foot Appearance", section: .quakeTerminal, anchor: "foot Appearance"),
-        setting("Override foot Opacity", section: .quakeTerminal, anchor: "Override foot Opacity"),
-        setting("Dim Screen", section: .quakeTerminal, anchor: "Dim Screen"),
-        setting("Position & Size", section: .quakeTerminal, anchor: "Position & Size"),
-        setting("Position", section: .quakeTerminal, anchor: "Position"),
-        setting("Show On", section: .quakeTerminal, anchor: "Show On"),
-        setting("Width", section: .quakeTerminal, anchor: "Width"),
-        setting("Height", section: .quakeTerminal, anchor: "Height"),
-        setting("Reset to Default Position", section: .quakeTerminal, anchor: "Reset to Default Position"),
-        setting("Appearance", section: .quakeTerminal, anchor: "Appearance"),
-        setting("Background Effect", section: .quakeTerminal, anchor: "Background Effect"),
-        setting("Quake Background Opacity", section: .quakeTerminal, anchor: "Quake Background Opacity"),
-        setting("Background Blur", section: .quakeTerminal, anchor: "Background Blur"),
-        setting("Behavior", section: .quakeTerminal, anchor: "Behavior"),
-        setting("Animation Duration", section: .quakeTerminal, anchor: "Animation Duration"),
-        setting("Auto-hide on Focus Loss", section: .quakeTerminal, anchor: "Auto-hide on Focus Loss"),
-        setting("About", section: .quakeTerminal, anchor: "About"),
-        setting("Ghostty Theme", section: .appTheming),
-        setting("kitty Theme", section: .appTheming),
-        setting("Neovim Theme", section: .appTheming),
-        setting("Terminal Colors", section: .appTheming),
-        setting("Add Custom Template…", section: .appTheming),
-        setting("Template Placeholders", section: .appTheming),
         setting("Controls", section: .hotkeys, anchor: "Controls"),
         setting("System Hyper Trigger", section: .hotkeys, anchor: "System Hyper Trigger"),
         setting("Request Permission", section: .hotkeys, anchor: "Request Permission"),
-        setting(
-            "Pause Palette Paste During Secure Input",
-            section: .hotkeys,
-            anchor: "Pause Palette Paste During Secure Input"
-        ),
         setting(
             "Automatically Show Secure Input Explanation",
             section: .hotkeys,
@@ -377,7 +294,7 @@ extension SettingsSearchIndex {
             route: SettingsRoute(section: section),
             keywords: aliases(for: section)
         )
-    } + settings + styleSettings + advancedSettings + networkSettings
+    } + settings + advancedSettings
 
     private static func setting(
         _ title: String,
@@ -392,110 +309,29 @@ extension SettingsSearchIndex {
         )
     }
 
-    private static let styleSettings: [SettingsSearchEntry] = [
-        setting("Custom Bar", section: .styles, tab: "lanes"),
-        setting("Bar Widgets", section: .styles, tab: "lanes"),
-        setting("Position", section: .styles, tab: "placement"),
-        setting("Notch Mode", section: .styles, tab: "placement"),
-        setting("Bar Thickness", section: .styles, tab: "appearance"),
-        setting("Background Opacity", section: .styles, tab: "appearance"),
-        setting("Notification Badges", section: .styles, tab: "behavior"),
-        setting("Auto-Hide", section: .styles, tab: "behavior"),
-        setting("Excluded Apps", section: .styles, tab: "apps"),
-        setting("Icon Overrides", section: .styles, tab: "apps"),
-        setting("Show Dynamic Island", section: .styles, tab: "island", anchor: "placement"),
-        setting("Island Widgets", section: .styles, tab: "island"),
-        setting("Component Regions", section: .styles, tab: "island"),
-        setting("Island Appearance", section: .styles, tab: "island", anchor: "appearance"),
-        setting("Island Interaction", section: .styles, tab: "island", anchor: "interaction"),
-        setting("Island Motion", section: .styles, tab: "island", anchor: "interaction"),
-        setting("Style Profile", section: .styles),
-        setting("Color Palette", section: .styles),
-        setting("Wallpaper Colors", section: .styles),
-        setting("Clock", section: .styles, itemID: "clock"),
-        setting("Weather", section: .styles, itemID: "weather"),
-        setting("World Clock", section: .styles, itemID: "world-clock"),
-        setting("Volume", section: .styles, itemID: "volume"),
-        setting("Drawer", section: .styles, tab: "drawers")
-    ]
-
     private static let advancedSettings: [SettingsSearchEntry] = [
         setting("Settings File", section: .advanced, anchor: "Configuration Files"),
-        setting("Shell Folder", section: .advanced, anchor: "Shell Development"),
         setting("IPC", section: .advanced, anchor: "Automation"),
         setting("Command-Line Tools", section: .advanced, anchor: "Command-Line Tools")
     ]
 
-    private static let networkSettings: [SettingsSearchEntry] = [
-        setting("Widget Network Access", section: .network, anchor: NetworkPermissionsPage.widgetsAnchor),
-        setting("Programs", section: .network, anchor: NetworkPermissionsPage.programsAnchor),
-        setting("Built-in Services", section: .network, anchor: NetworkPermissionsPage.servicesAnchor),
-        setting("Lyrics", section: .network, anchor: NetworkPermissionsPage.servicesAnchor)
-    ]
-
     static func tabTitle(_ tab: String) -> String {
         switch tab {
-        case "lanes": "Bar Widgets"
-        case "island": "Dynamic Island"
-        case "drawers": "Drawers"
-        case "placement": "Placement"
         case "appearance": "Appearance"
         case "behavior": "Behavior"
         case "apps": "Apps"
-        case "status": "macOS Status Item"
-        case "statusMenu": "Status Menu"
-        case "hidden": "Hidden Bar"
         default: tab.capitalized
         }
     }
 
     private static func aliases(for section: SettingsSection) -> [String] {
         switch section {
-        case .general: ["startup", "login", "updates"]
+        case .general: ["startup", "login"]
         case .appearance: ["theme", "dark", "light", "animations", "corners", "borders", "glow"]
-        case .styles: [
-                "shell",
-                "profile",
-                "preset",
-                "palette",
-                "theme",
-                "wallpaper",
-                "custom bar",
-                "workspace bar",
-                "widgets",
-                "widget",
-                "clock",
-                "calendar",
-                "weather",
-                "media",
-                "volume",
-                "drawer",
-                "dynamic island",
-                "focus ribbon",
-                "components"
-            ]
-        case .menuBar: ["status bar", "hidden bar", "menu bar", "icons", "status menu", "controls"]
-        case .network: [
-                "permissions",
-                "network",
-                "internet",
-                "privacy",
-                "hosts",
-                "servers",
-                "consent",
-                "trust",
-                "providers",
-                "programs",
-                "weather",
-                "lyrics",
-                "organization",
-                "mdm"
-            ]
         case .layouts: ["spacing", "gaps", "margins", "niri", "dwindle", "columns", "tiling"]
         case .monitors: ["monitors", "displays", "screens", "routing"]
         case .appRules: ["app rules", "float", "tile", "bundle", "match"]
         case .windowSwitcher: ["alt-tab", "command-tab", "option-tab", "app switcher", "previews"]
-        case .commandPalette: ["palette", "unified search", "top hits", "spotlight", "alfred"]
         case .hotkeys: ["hotkeys", "keyboard", "shortcuts", "hyper", "commands", "pause", "prefix", "mode key"]
         case .advanced: ["config", "luau", "luau", "ipc", "cli", "terminal"]
         default: [section.rawValue]

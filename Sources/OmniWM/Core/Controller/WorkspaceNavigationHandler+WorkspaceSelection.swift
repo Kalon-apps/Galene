@@ -72,41 +72,34 @@ extension WorkspaceNavigationHandler {
     func switchWorkspaceRelative(
         isNext: Bool,
         wrapAround: Bool = true,
-        monitorId explicitMonitorId: Monitor.ID? = nil,
         interactionOrigin: @autoclosure () -> SwitchOrigin? = nil
     ) -> SwitchOrigin? {
         guard let controller else { return nil }
-        guard let currentMonitorId = explicitMonitorId ?? interactionMonitorId(for: controller)
+        guard let currentMonitorId = interactionMonitorId(for: controller)
         else { return nil }
         let slides = controller.settings.slideWorkspaceSwitchesUntracked
         let pendingId = slides
             ? controller.layoutRefreshController.workspaceSwipe.pendingSwitchTarget(on: currentMonitorId)
             : nil
         let pendingWorkspace = pendingId.flatMap { controller.workspaceManager.descriptor(for: $0) }
-        let resolvedWorkspace = pendingWorkspace ?? (explicitMonitorId == nil
-            ? controller.activeWorkspace()
-            : controller.workspaceManager.activeWorkspaceOrFirst(on: currentMonitorId))
-        guard let currentWorkspace = resolvedWorkspace else { return nil }
-        let skipEmpty = skipsEmptyWorkspaces(on: currentMonitorId)
+        guard let currentWorkspace = pendingWorkspace ?? controller.activeWorkspace() else { return nil }
 
         let targetWorkspace: WorkspaceDescriptor? = if isNext {
             controller.workspaceManager.nextWorkspaceInOrder(
                 on: currentMonitorId,
                 from: currentWorkspace.id,
-                wrapAround: wrapAround,
-                skipEmpty: skipEmpty
+                wrapAround: wrapAround
             )
         } else {
             controller.workspaceManager.previousWorkspaceInOrder(
                 on: currentMonitorId,
                 from: currentWorkspace.id,
-                wrapAround: wrapAround,
-                skipEmpty: skipEmpty
+                wrapAround: wrapAround
             )
         }
 
         guard let targetWorkspace else { return nil }
-        let origin = pendingWorkspace == nil && explicitMonitorId == nil
+        let origin = pendingWorkspace == nil
             ? SwitchOrigin(id: currentWorkspace.id)
             : interactionOrigin()
         activateWorkspaceInOrder(
@@ -135,17 +128,15 @@ extension WorkspaceNavigationHandler {
         guard let controller else { return nil }
         let manager = controller.workspaceManager
         let edgeBehavior = controller.settings.gestures.workspaceSwipeEdgeBehavior
-        let skipEmpty = skipsEmptyWorkspaces(on: monitorId)
         let wrapAround = edgeBehavior == .cycle
         let adjacent = isNext
             ? manager.nextWorkspaceInOrder(
                 on: monitorId,
                 from: workspaceId,
-                wrapAround: wrapAround,
-                skipEmpty: skipEmpty
+                wrapAround: wrapAround
             )
             : manager.previousWorkspaceInOrder(
-                on: monitorId, from: workspaceId, wrapAround: wrapAround, skipEmpty: skipEmpty
+                on: monitorId, from: workspaceId, wrapAround: wrapAround
             )
         guard adjacent == nil, edgeBehavior == .onePast, isNext, manager.isOccupied(workspaceId) else {
             return adjacent
@@ -159,16 +150,9 @@ extension WorkspaceNavigationHandler {
         return createIfNeeded ? createOverviewWorkspace(on: monitorId) : nil
     }
 
-    func skipsEmptyWorkspaces(on monitorId: Monitor.ID) -> Bool {
-        guard let controller, let monitor = controller.workspaceManager.monitor(byId: monitorId) else {
-            return false
-        }
-        return controller.settings.workspaceBar.resolved(for: monitor).hideEmptyWorkspaces
-    }
-
-    func workspaceSlot(_ slot: Int, on originatingMonitor: Monitor.ID? = nil) -> WorkspaceDescriptor? {
+    func workspaceSlot(_ slot: Int) -> WorkspaceDescriptor? {
         guard let controller, slot >= 1,
-              let monitorId = originatingMonitor ?? interactionMonitorId(for: controller)
+              let monitorId = interactionMonitorId(for: controller)
         else { return nil }
         let ordered = controller.workspaceManager.workspaces(on: monitorId)
         return ordered.indices.contains(slot - 1) ? ordered[slot - 1] : nil
@@ -179,18 +163,16 @@ extension WorkspaceNavigationHandler {
         switchWorkspaceSlotResult(slot, autoBackAndForth: false) == .executed
     }
 
-    func switchWorkspaceSlotResult(
-        _ slot: Int, autoBackAndForth: Bool, on originatingMonitor: Monitor.ID? = nil
-    ) -> ExternalCommandResult {
+    func switchWorkspaceSlotResult(_ slot: Int, autoBackAndForth: Bool) -> ExternalCommandResult {
         guard slot >= 1 else { return .invalidArguments }
         guard let controller,
-              let monitorId = originatingMonitor ?? interactionMonitorId(for: controller),
-              let targetWorkspace = workspaceSlot(slot, on: monitorId),
+              let monitorId = interactionMonitorId(for: controller),
+              let targetWorkspace = workspaceSlot(slot),
               let currentWorkspace = controller.workspaceManager.activeWorkspaceOrFirst(on: monitorId)
         else { return .notFound }
         if currentWorkspace.id == targetWorkspace.id, canSkipSwitch(toVisibleWorkspace: targetWorkspace.id) {
             guard autoBackAndForth else { return .noChange }
-            workspaceBackAndForth(on: originatingMonitor)
+            workspaceBackAndForth()
             return .executed
         }
         return activateWorkspaceInOrder(
@@ -276,20 +258,16 @@ extension WorkspaceNavigationHandler {
     }
 
     @discardableResult
-    func workspaceBackAndForth(on originatingMonitor: Monitor.ID? = nil) -> SwitchOrigin? {
+    func workspaceBackAndForth() -> SwitchOrigin? {
         guard let controller else { return nil }
-        guard let currentMonitorId = originatingMonitor ?? interactionMonitorId(for: controller)
+        guard let currentMonitorId = interactionMonitorId(for: controller)
         else { return nil }
 
         guard let prevWorkspace = controller.workspaceManager.previousWorkspace(on: currentMonitorId) else {
             return nil
         }
 
-        let currentWorkspace = if originatingMonitor != nil {
-            controller.workspaceManager.activeWorkspaceOrFirst(on: currentMonitorId)
-        } else {
-            controller.activeWorkspace()
-        }
+        let currentWorkspace = controller.activeWorkspace()
         let origin = SwitchOrigin(id: currentWorkspace?.id)
         if controller.settings.slideWorkspaceSwitchesUntracked, let currentWorkspace,
            controller.workspaceManager.monitor(for: currentWorkspace.id)?.id == currentMonitorId,

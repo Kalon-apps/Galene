@@ -105,7 +105,6 @@ extension AXEventHandler {
 
     private func handOffFocusAfterAppHide(pid: pid_t, controller: WMController) -> Bool {
         guard controller.hasStartedServices,
-              controller.focusPolicyEngine.evaluate(.managedFocusRecovery).allowsFocusChange,
               controller.workspaceManager.nativeFocusOwner != .ownedSurface,
               controller.workspaceManager.externalFocusIdentity?.windowId == nil,
               let selected = controller.workspaceManager.selectedManagedToken,

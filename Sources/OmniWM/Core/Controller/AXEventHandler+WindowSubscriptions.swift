@@ -92,11 +92,7 @@ extension AXEventHandler {
     }
 
     func hasSuccessfulWindowSubscription(_ windowId: UInt32) -> Bool {
-        let ids = lastSuccessfulWindowSubscriptionIds.span
-        for index in ids.indices where ids[index] == windowId {
-            return true
-        }
-        return false
+        lastSuccessfulWindowSubscriptionIds.contains(windowId)
     }
 
     func refreshWindowSubscriptions() {

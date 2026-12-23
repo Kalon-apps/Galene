@@ -8,15 +8,14 @@ import OmniWMAutomation
 @MainActor
 final class CommandHandler {
     weak var controller: WMController?
-    var openWelcome: (() -> Void)?
-    private(set) lazy var scriptNotice = ShellTooltip(wrapping: true)
+    private(set) lazy var scriptNotice = ScriptNotice()
     var nativeFullscreenStateProvider: ((AXWindowRef) -> Bool)?
     var nativeFullscreenSetter: ((AXWindowRef, Bool) -> Bool)?
     var frontmostAppPidProvider: (() -> pid_t?)?
     var frontmostFocusedWindowTokenProvider: (() -> WindowToken?)?
-    var requestWindowMarkName: () -> String? = { CommandPaletteMarkNamePrompt.requestName() }
+    var requestWindowMarkName: () -> String? = { WindowMarkNamePrompt.requestName() }
     var chooseWindowMarkNameToRemove: ([String]) -> String? = {
-        CommandPaletteMarkRemovalPrompt.requestName(from: $0)
+        WindowMarkRemovalPrompt.requestName(from: $0)
     }
 
     init(controller: WMController) {
@@ -36,7 +35,7 @@ final class CommandHandler {
     ) -> ExternalCommandResult {
         guard controller.commandsEnabled else { return .ignoredDisabled }
         controller.noteUserAction()
-        if invocation.command == .presentation(.overview), invocation.trigger?.isRepeat == true {
+        if invocation.command == .toggleOverview, invocation.trigger?.isRepeat == true {
             return .executed
         }
         switch controller.handleOverviewHotkey(invocation) {
@@ -112,15 +111,12 @@ final class CommandHandler {
         case let .workspace(action): return handler.perform(action, source: source, controller: controller)
         case let .windowMovement(action): return handler.perform(action, controller: controller, widening: &changeStart)
         case let .column(action): return handler.perform(action, controller: controller)
-        case let .monitorFocus(action): return handler.perform(action, source: source, controller: controller)
+        case let .monitorFocus(action): return handler.perform(action, controller: controller)
         case let .fullscreen(action): return handler.perform(action, controller: controller)
         case let .moveColumn(direction): handler.moveContainer(direction: direction)
         case let .sizing(action): return handler.perform(action, controller: controller)
         case let .dwindle(action): return handler.perform(action, controller: controller)
-        case .paletteShortcut,
-             .overviewShortcut: return .notFound
-        case .openCommandPalette: controller.openCommandPalette()
-        case let .openCommandPaletteMode(mode): controller.openCommandPalette(mode: CommandPaletteMode(ipc: mode))
+        case .overviewShortcut: return .notFound
         case let .windowSwitcher(direction, scope): return advanceWindowSwitcher(direction, scope, controller)
         case .raiseAllFloatingWindows: return controller.raiseAllFloatingWindows()
         case .toggleFloatingFocus: return controller.toggleFloatingFocus()
@@ -128,21 +124,14 @@ final class CommandHandler {
         case .windowState(.toggleFloating): return controller.toggleFocusedWindowFloating()
         case .windowState(.close): return controller.closeFocusedWindow()
         case let .scratchpad(action): return handler.perform(action, controller: controller)
-        case .openMenuAnywhere: controller.openMenuAnywhere()
         case .openSettings: controller.openSettings()
-        case .openCommunity: controller.openCommunityWindow()
-        case .openWelcome: handler.openWelcome?()
         case let .windowMark(action):
             return handler.performWindowMarkAction(action, for: controller.workspaceManager.nativeManagedFocusToken)
-        case .renameWorkspace: return controller.renameActiveWorkspace(on: source.originatingMonitor)
-        case let .presentation(action): return handler.perform(action, controller: controller)
+        case .toggleOverview:
+            guard controller.settings.overview.enabled else { return .ignoredDisabled }
+            controller.toggleOverview()
         case let .inactiveDimming(command): return controller.performInactiveDimming(command)
-        case let .media(action): handler.perform(action, controller: controller)
         case let .keyboardMode(command): return controller.performKeyboardModeCommand(command)
-        case let .shellToggle(name): return controller.workspaceBarManager.toggleShell(name) ? .executed : .notFound
-        case let .shellAppOpen(appID): return controller.shellAppWindowManager.open(appID) ? .executed : .notFound
-        case let .shellAppNewWindow(appID):
-            return controller.shellAppWindowManager.newWindow(appID) ? .executed : .notFound
         case let .openApp(bundleID): return handler.openApp(bundleID, controller: controller)
         case let .runProgram(argv): handler.runProgram(argv)
         case let .showNotice(text): handler.scriptNotice.showTransient(text, at: controller.currentMouseLocation())
@@ -159,7 +148,7 @@ final class CommandHandler {
     static func shouldIgnoreCommand(_ command: HotkeyCommand, isOverviewOpen: Bool) -> Bool {
         guard isOverviewOpen else { return false }
         if case .keyboardMode = command { return false }
-        return command != .presentation(.overview)
+        return command != .toggleOverview
     }
 }
 
@@ -330,14 +319,9 @@ extension CommandHandler {
         return controller.settings.workspaces.layoutType(for: ws.name)
     }
 
-    func activeWorkspaceForCommand(controller: WMController, on monitorId: Monitor.ID?) -> WorkspaceDescriptor? {
-        if let monitorId { return controller.workspaceManager.activeWorkspaceOrFirst(on: monitorId) }
-        return controller.activeWorkspace()
-    }
-
-    func toggleWorkspaceLayout(on monitorId: Monitor.ID? = nil) -> ExternalCommandResult {
+    func toggleWorkspaceLayout() -> ExternalCommandResult {
         guard let controller,
-              let workspace = activeWorkspaceForCommand(controller: controller, on: monitorId)
+              let workspace = controller.activeWorkspace()
         else { return .noChange }
         let workspaceName = workspace.name
 
@@ -355,13 +339,10 @@ extension CommandHandler {
     @discardableResult
     func setWorkspaceLayout(
         _ newLayout: LayoutType,
-        forWorkspaceNamed workspaceName: String? = nil,
-        on monitorId: Monitor.ID? = nil
+        forWorkspaceNamed workspaceName: String? = nil
     ) -> ExternalCommandResult {
         guard let controller else { return .noChange }
-        let resolvedWorkspaceName = workspaceName ?? activeWorkspaceForCommand(controller: controller, on: monitorId)?
-            .name
-        guard let resolvedWorkspaceName else { return .noChange }
+        guard let resolvedWorkspaceName = workspaceName ?? controller.activeWorkspace()?.name else { return .noChange }
 
         var configs = controller.settings.workspaces.configurations
         guard let index = configs.firstIndex(where: { $0.name == resolvedWorkspaceName }) else { return .noChange }
@@ -373,7 +354,6 @@ extension CommandHandler {
         configs[index] = configs[index].with(layoutType: newLayout)
         controller.settings.workspaces.configurations = configs
         guard controller.settings.workspaces.configurations == configs else { return .noChange }
-        controller.refreshStatusBar()
         controller.layoutRefreshController.requestRelayout(reason: .workspaceLayoutToggled)
         if let ipcApplicationBridge = controller.ipcApplicationBridge {
             Task {
@@ -388,12 +368,6 @@ extension CommandHandler {
     enum Source: Equatable {
         case shortcut
         case ipc
-        case shell(Monitor.ID)
-
-        var originatingMonitor: Monitor.ID? {
-            if case let .shell(monitor) = self { return monitor }
-            return nil
-        }
     }
 
     private func performMove(
@@ -416,7 +390,7 @@ extension CommandHandler {
     func performWindowMarkAction(_ action: WindowMarkHotkeyAction, for token: WindowToken?) -> ExternalCommandResult {
         guard let controller else { return .notFound }
         let expectedHandle = token.flatMap { controller.workspaceManager.handle(for: $0) }
-        let interaction = CommandPaletteMarkInteraction(
+        let interaction = WindowMarkInteraction(
             selectedWindowToken: token,
             isEligibleWindow: { token in
                 guard let expectedHandle,
@@ -462,22 +436,40 @@ extension CommandHandler {
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else {
             return .notFound
         }
-        controller.commandPaletteController.actionExecutor.perform(.openApplication(
-            controller,
-            LauncherApplicationResult(
-                bundleURL: url,
-                bundleIdentifier: bundleID,
-                displayName: FileManager.default.displayName(atPath: url.path)
-            ),
-            ""
-        ))
+        if let pid = Self.runningApplication(at: url, bundleID: bundleID)?.processIdentifier,
+           let handle = controller.workspaceManager.mostRecentlyFocusedHandle(forPid: pid),
+           controller.navigateToWindow(handle)
+        {
+            return .executed
+        }
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = true
+        NSWorkspace.shared.openApplication(at: url, configuration: configuration) { _, error in
+            guard let message = error?.localizedDescription else { return }
+            Task { @MainActor in Self.presentOpenFailure(message) }
+        }
         return .executed
+    }
+
+    private static func runningApplication(at url: URL, bundleID: String) -> NSRunningApplication? {
+        let applications = NSWorkspace.shared.runningApplications
+        return applications.first { $0.bundleURL?.standardizedFileURL == url.standardizedFileURL }
+            ?? applications.first { $0.bundleIdentifier == bundleID }
+    }
+
+    private static func presentOpenFailure(_ message: String) {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = "The app couldn't be opened"
+        alert.informativeText = message
+        alert.addButton(withTitle: "OK")
+        _ = alert.runModal()
     }
 
     private func runProgram(_ argv: [String]) {
         Task { @concurrent in
             do {
-                try await LauncherProcess.start(argv)
+                try await ProgramProcess.start(argv)
             } catch {
                 Log.config.error("omniwm.run: \(error.localizedDescription)")
             }

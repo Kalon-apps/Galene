@@ -100,7 +100,6 @@ struct AppRevealCompletion {
             _ = reject(.ineligibleLayout)
             return nil
         }
-        if case .scratchpad = payload.destination { return handle }
         if entry.observedState.isNativeWithdrawn,
            !controller.isManagedWindowSuspendedForNativeFullscreen(entry.token)
         {
@@ -124,8 +123,6 @@ struct AppRevealCompletion {
                 workspaceId: payload.workspaceId,
                 focusOrigin: focusOrigin
             ))
-        case let .scratchpad(index, monitorId):
-            return finish(controller.activateScratchpadFromBar(index: index, on: monitorId) == .executed)
         case let .scratchpadWindow(index, monitorId):
             return finish(
                 actions.performSelectedScratchpadReveal(

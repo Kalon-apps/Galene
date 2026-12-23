@@ -104,31 +104,13 @@ extension MouseEventHandler {
         return true
     }
 
-    @discardableResult
-    func adoptHostedNativeResize(_ entry: WindowState, from start: CGRect, to observed: CGRect) -> Bool {
-        guard let controller,
-              entry.target.hostedMetadata != nil, entry.mode == .tiling, entry.layoutReason == .standard,
-              entry.hiddenState == nil else { return false }
-        let edges = Self.nativeResizeEdges(from: start, to: observed, allowsCentred: true)
-        guard !edges.isEmpty else { return false }
-        if controller.workspaceManager.activeLayoutKind(for: entry.workspaceId) == .niri {
-            return adoptNiriNativeResize(entry, edges: edges, from: start, to: observed, shownAt: observed)
-        }
-        var drag = MouseInputState.NativeTitleBarDrag(token: entry.token)
-        drag.adoptionStartFrame = start
-        updateNativeDwindleResize(&drag, entry: entry, observedFrame: observed, renderOnChange: false)
-        guard drag.dwindleResizeWorkspaceId != nil else { return false }
-        finishNativeDwindleResize(&drag)
-        return true
-    }
-
     private func nativeResizeStartFrame(
         _ drag: MouseInputState.NativeTitleBarDrag,
         entry: WindowState
     ) -> CGRect? {
         guard let controller, entry.layoutReason == .standard else { return nil }
         guard let start = drag.adoptionStartFrame else { return drag.pendingWriteStartFrame }
-        if entry.target.hostedMetadata != nil || drag.lateResize { return start }
+        if drag.lateResize { return start }
         guard !controller.axManager.isAwaitingFrameWrite(entry.windowId),
               controller.axManager.lastAppliedFrame(for: entry.windowId)?.approximatelyEqual(
                   to: start,
@@ -401,7 +383,6 @@ extension MouseEventHandler {
     }
 
     private func allowsCenteredNativeDwindleResize(_ entry: borrowing WindowState, from start: CGRect) -> Bool {
-        if entry.target.hostedMetadata != nil { return true }
         guard Self.modifierFlagsMatch(state.leftPressModifiers, required: .maskAlternate),
               let press = state.leftPressLocation else { return false }
         return Self.isNativeResizePress(at: press, in: start)

@@ -6,7 +6,6 @@ import Foundation
 extension WorkspaceNavigationHandler {
     private struct MixedWindowTransferResult {
         var firstMoved: WindowToken?
-        var selectedMoved: WindowToken?
         var sourceFocus: WindowToken?
     }
 
@@ -23,35 +22,6 @@ extension WorkspaceNavigationHandler {
         return WindowTransferResult(succeeded: result.firstMoved != nil, newSourceFocusToken: result.sourceFocus)
     }
 
-    func moveMixedWindowsFromBar(
-        _ tokens: [WindowToken],
-        to target: WorkspaceDescriptor.ID,
-        controller: WMController
-    ) -> Bool? {
-        let manager = controller.workspaceManager
-        guard let first = tokens.first, let source = manager.workspace(for: first), source != target,
-              manager.activeLayoutKind(for: source) != manager.activeLayoutKind(for: target),
-              tokens.allSatisfy({ manager.workspace(for: $0) == source && manager.windowMode(for: $0) == .tiling })
-        else { return nil }
-        let result = transferMixedWindows(tokens, from: source, to: target, controller: controller)
-        guard let firstMoved = result.firstMoved else { return false }
-        let selected = result.selectedMoved ?? firstMoved
-        let viewport = transferredWindowNiriViewportState(token: selected, workspaceId: target)
-        applySessionPatch(workspaceId: target, viewportState: viewport, rememberedFocusToken: selected)
-        controller.recoverSourceFocusAfterMove(in: source, preferredToken: result.sourceFocus)
-        let follows = result.selectedMoved != nil || controller.settings.focus.followsWindowToMonitor
-        finishWorkspaceMove(
-            StructuralMutation(
-                sourceWorkspaceId: source, destinationWorkspaceId: target,
-                selectedHandle: WindowHandle(id: selected),
-                scrollWorkspaceId: viewport?.hasPendingOffsetAnimation == true ? target : nil
-            ),
-            focusPolicy: follows ? .configured : .retainCurrent,
-            focusOrigin: .pointerSelection
-        )
-        return true
-    }
-
     private func transferMixedWindows<Tokens: Collection>(
         _ tokens: Tokens,
         from source: WorkspaceDescriptor.ID,
@@ -63,7 +33,6 @@ extension WorkspaceNavigationHandler {
               let monitor = controller.workspaceManager.monitor(for: target)
         else { return MixedWindowTransferResult() }
         let manager = controller.workspaceManager
-        let selected = manager.selectedManagedToken
         let sourceIsNiri = manager.activeLayoutKind(for: source) == .niri
         let niriId = sourceIsNiri ? source : target
         var result = MixedWindowTransferResult()
@@ -74,7 +43,7 @@ extension WorkspaceNavigationHandler {
             var assignments: [CrossWorkspaceDropAssignment] = []
             for token in tokens {
                 guard let entry = manager.entry(for: token), entry.workspaceId == source, entry.mode == .tiling,
-                      entry.target.hostedMetadata?.role.parent == nil, !manager.isWindowSuppressedByMacOS(token),
+                      !manager.isWindowSuppressedByMacOS(token),
                       moveMixedToken(
                           token, capture: capture, placement: placement, controller: controller, state: &state
                       )
@@ -82,7 +51,6 @@ extension WorkspaceNavigationHandler {
                 if let bootstrap { calculateMixedDwindleTarget(bootstrap, in: target, engine: dwindle) }
                 assignments.append(CrossWorkspaceDropAssignment(token: token, workspaceId: target))
                 if result.firstMoved == nil { result.firstMoved = token }
-                if token == selected { result.selectedMoved = token }
             }
             states[niriId] = state
             if result.firstMoved != nil {

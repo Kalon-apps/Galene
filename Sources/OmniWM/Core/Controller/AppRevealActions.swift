@@ -170,8 +170,7 @@ final class AppRevealActions {
             return [
                 targetPID: controller.workspaceManager.appVisibilityGeneration(for: targetPID)
             ]
-        case let .scratchpad(index, _),
-             let .scratchpadWindow(index, _):
+        case let .scratchpadWindow(index, _):
             var pendingApps: [pid_t: UInt64] = [:]
             for token in controller.workspaceManager.scratchpadMembers(in: index) {
                 guard let pid = controller.workspaceManager.entry(for: token)?.pid,
@@ -200,8 +199,6 @@ final class AppRevealActions {
                 workspaceId: workspaceId,
                 focusOrigin: focusOrigin
             )
-        case let .scratchpad(index, monitorId):
-            controller.activateScratchpadFromBar(index: index, on: monitorId) == .executed
         case let .scratchpadWindow(index, monitorId):
             performSelectedScratchpadReveal(
                 token: token,

@@ -19,7 +19,6 @@ struct IPCWindowQueryProjection {
             switch entry.target {
             case let .external(reference): UInt32(reference.windowId)
             case .steamUpdater: UInt32(entry.windowId)
-            case .hosted: nil
             }
         }
     }
@@ -146,7 +145,6 @@ struct IPCWindowQueryProjection {
     private func windowSnapshot(_ match: borrowing Match, frame: CGRect?) -> IPCWindowQuerySnapshot {
         let entry = match.entry
         let manager = controller.workspaceManager
-        let hosted = entry.target.hostedMetadata
         let includesScratchpad = IPCQuerySelection.include("is-scratchpad", in: fields)
         let includesIndex = IPCQuerySelection.include("scratchpad-index", in: fields)
         let scratchpadIndex = includesScratchpad || includesIndex ? manager.scratchpadIndex(for: entry.token) : nil
@@ -165,9 +163,8 @@ struct IPCWindowQueryProjection {
             display: IPCQuerySelection.include("display", in: fields)
                 ? manager.monitor(for: entry.workspaceId).map(IPCDisplayRef.init(monitor:)) : nil,
             app: IPCQuerySelection.include("app", in: fields)
-                ? hosted.map { IPCAppRef(name: $0.title, bundleId: $0.appId) }
-                ?? IPCAppRef(appInfo: controller.appInfoCache.info(for: entry.pid)) : nil,
-            title: IPCQuerySelection.include("title", in: fields) ? hosted?.title ?? AXWindowService
+                ? IPCAppRef(appInfo: controller.appInfoCache.info(for: entry.pid)) : nil,
+            title: IPCQuerySelection.include("title", in: fields) ? AXWindowService
                 .titlePreferFast(windowId: UInt32(entry.windowId)) : nil,
             frame: frame.map(IPCRect.init),
             mode: IPCQuerySelection.include("mode", in: fields) ? IPCWindowMode(mode: entry.mode) : nil,
@@ -197,7 +194,7 @@ struct IPCWindowQueryProjection {
     }
 
     private func windowFrame(_ match: borrowing Match, bounds: [UInt32: CGRect]) -> CGRect? {
-        guard let id = match.boundsId else { return controller.shellAppWindowManager.frame(for: match.entry.token) }
+        guard let id = match.boundsId else { return nil }
         if let frame = bounds[id] { return ScreenCoordinateSpace.toAppKit(rect: frame) }
         return match.entry.target == .steamUpdater ? match.entry.observedState.frame : nil
     }
@@ -224,12 +221,12 @@ struct IPCWindowQueryProjection {
     private func matchesApplication(for entry: borrowing WindowState) -> Bool {
         let pid = entry.pid
         if let appSelector = selectors.app {
-            let appName = entry.target.hostedMetadata?.title ?? controller.appInfoCache.info(for: pid)?.name
+            let appName = controller.appInfoCache.info(for: pid)?.name
             guard appName?.localizedCaseInsensitiveCompare(appSelector) == .orderedSame else { return false }
         }
 
         if let bundleIdSelector = selectors.bundleId {
-            let bundleId = entry.target.hostedMetadata?.appId ?? controller.appInfoCache.info(for: pid)?.bundleId
+            let bundleId = controller.appInfoCache.info(for: pid)?.bundleId
             guard bundleId?.localizedCaseInsensitiveCompare(bundleIdSelector) == .orderedSame else { return false }
         }
 

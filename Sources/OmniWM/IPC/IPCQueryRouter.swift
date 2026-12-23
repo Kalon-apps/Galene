@@ -41,42 +41,17 @@ final class IPCQueryRouter {
         )
     }
 
-    func shellWidgetsResult() -> IPCShellWidgetsQueryResult {
-        let report = controller.workspaceBarManager.shellHost?.widgetReport ?? .empty
-        return IPCShellWidgetsQueryResult(
-            profile: report.profile,
-            widgets: report.widgets.map {
-                IPCShellWidget(
-                    name: $0.name, source: $0.source, state: $0.state.rawValue,
-                    error: $0.error, placements: $0.placements
-                )
-            },
-            problems: report.problems
-        )
-    }
-
     func workspaceBarResult() -> IPCWorkspaceBarQueryResult {
         let monitors = controller.workspaceManager.monitors.map { monitor in
-            let resolved = controller.settings.workspaceBar.resolved(for: monitor)
-            let isVisible = controller.isWorkspaceBarVisible(on: monitor, resolved: resolved)
-            let geometry = WorkspaceBarGeometry.resolve(
-                monitor: monitor,
-                resolved: resolved,
-                isVisible: isVisible
-            )
-            let projection = controller.workspaceBarProjection(
-                for: monitor,
-                projection: resolved.projectionOptions()
-            )
-
+            let projection = controller.workspaceBarProjection(for: monitor)
             return IPCWorkspaceBarMonitor(
                 id: IPCDisplayRef.identifier(monitor.id),
                 name: monitor.name,
-                enabled: resolved.enabled,
-                isVisible: isVisible,
-                showLabels: resolved.showLabels,
-                backgroundOpacity: resolved.backgroundOpacity,
-                barHeight: Double(geometry.barHeight),
+                enabled: false,
+                isVisible: false,
+                showLabels: true,
+                backgroundOpacity: 0.1,
+                barHeight: 0,
                 scratchpads: projection.scratchpads.map(workspaceBarScratchpad(from:)),
                 workspaces: projection.items.map(workspaceBarWorkspace(from:))
             )
@@ -97,11 +72,7 @@ final class IPCQueryRouter {
            let entry = controller.workspaceManager.entry(for: focusedToken),
            entry.workspaceId == workspace.id
         {
-            if let hosted = entry.target.hostedMetadata {
-                focusedApp = IPCAppRef(name: hosted.title, bundleId: hosted.appId)
-            } else {
-                focusedApp = IPCAppRef(appInfo: controller.appInfoCache.info(for: entry.pid))
-            }
+            focusedApp = IPCAppRef(appInfo: controller.appInfoCache.info(for: entry.pid))
         } else {
             focusedApp = nil
         }
@@ -162,16 +133,15 @@ final class IPCQueryRouter {
         if let axRef = entry.axRef {
             frame = AXWindowService.framePreferFast(axRef)
         } else {
-            frame = controller.shellAppWindowManager.frame(for: entry.token)
+            frame = nil
         }
-        let hosted = entry.target.hostedMetadata
         let snapshot = IPCFocusedWindowSnapshot(
             id: IPCWindowOpaqueID.encode(token: focusedToken, sessionToken: sessionToken),
             pid: entry.pid,
             workspace: workspaceDescriptor.map { IPCWorkspaceRef(descriptor: $0, settings: controller.settings) },
             display: monitor.map(IPCDisplayRef.init(monitor:)),
-            app: hosted.map { IPCAppRef(name: $0.title, bundleId: $0.appId) } ?? IPCAppRef(appInfo: appInfo),
-            title: hosted?.title ?? AXWindowService.titlePreferFast(windowId: UInt32(entry.windowId)),
+            app: IPCAppRef(appInfo: appInfo),
+            title: AXWindowService.titlePreferFast(windowId: UInt32(entry.windowId)),
             frame: frame.map(IPCRect.init),
             isFullscreen: controller.workspaceManager.layoutTopology(for: entry.workspaceId).isFullscreen(focusedToken)
         )
@@ -240,8 +210,7 @@ final class IPCQueryRouter {
             windowActions: IPCAutomationManifest.windowActionDescriptors,
             windowMarkActions: IPCAutomationManifest.windowMarkActionDescriptors,
             windowGatherActions: IPCAutomationManifest.windowGatherActionDescriptors,
-            dwindleActions: IPCAutomationManifest.dwindleActionDescriptors,
-            shellActions: IPCAutomationManifest.shellActionDescriptors
+            dwindleActions: IPCAutomationManifest.dwindleActionDescriptors
         )
     }
 
@@ -264,7 +233,6 @@ final class IPCQueryRouter {
             windowMarkActions: IPCAutomationManifest.windowMarkActionDescriptors,
             windowGatherActions: IPCAutomationManifest.windowGatherActionDescriptors,
             dwindleActions: IPCAutomationManifest.dwindleActionDescriptors,
-            shellActions: IPCAutomationManifest.shellActionDescriptors,
             subscriptions: IPCAutomationManifest.subscriptionDescriptors
         )
     }
@@ -398,9 +366,9 @@ extension IPCQueryRouter {
             menuBarHeight: IPCQuerySelection.include("menu-bar-height", in: fields)
                 ? Double(max(0, monitor.frame.maxY - monitor.visibleFrame.maxY)) : nil,
             barFrames: IPCQuerySelection.include("bar-frames", in: fields)
-                ? controller.workspaceBarManager.visibleBarFrames(on: monitor.id).map(IPCRect.init) : nil,
+                ? [] : nil,
             reservedInsets: IPCQuerySelection.include("reserved-insets", in: fields)
-                ? controller.workspaceBarReservedInsets(for: monitor).ipcInsets : nil
+                ? IPCInsets(top: 0, left: 0, bottom: 0, right: 0) : nil
         )
     }
 

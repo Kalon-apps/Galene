@@ -117,7 +117,6 @@ extension WMController {
               workspaceManager.descriptor(for: move.target) != nil,
               workspaceManager.monitor(for: move.source) != nil, workspaceManager.monitor(for: move.target) != nil,
               workspaceManager.activeLayoutKind(for: move.target) == targetLayout,
-              workspaceManager.entry(for: move.token)?.target.hostedMetadata?.role.parent == nil,
               dwindleLayoutHandler.groupMemberActivationIsAllowed(move.token, workspaceId: move.source),
               let niri = niriEngine, let dwindle = dwindleEngine,
               dwindle.interactiveMove == nil, dwindle.interactiveResize == nil,

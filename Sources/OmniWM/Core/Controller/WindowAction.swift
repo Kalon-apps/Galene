@@ -29,18 +29,6 @@ enum WindowAction: Equatable, Sendable {
     case toggleFloating
     case setFloatingFrame(FloatingFrameFields)
     case assignToScratchpad(ScratchpadIndex)
-
-    fileprivate var refusesAttachedWindow: Bool {
-        switch self {
-        case .moveToWorkspace,
-             .moveToDisplay,
-             .summonRight,
-             .toggleFloating,
-             .setFloatingFrame,
-             .assignToScratchpad: true
-        default: false
-        }
-    }
 }
 
 @MainActor
@@ -74,10 +62,9 @@ extension WMController {
         on token: WindowToken,
         edgeOf anchor: WorkspaceDescriptor.ID? = nil
     ) -> ExternalCommandResult {
-        if action.refusesAttachedWindow, isAttachedWindow(token) { return .attachedWindow }
         switch action {
         case .focus:
-            return windowActionHandler.focusWindowFromBar(token: token) ? .executed : .notFound
+            return windowActionHandler.focusWindow(token: token) ? .executed : .notFound
         case .navigate:
             guard let handle = workspaceManager.handle(for: token) else { return .notFound }
             return windowActionHandler.navigateToWindow(handle: handle) ? .executed : .notFound
@@ -122,10 +109,6 @@ extension WMController {
         case let .assignToScratchpad(index):
             return assignToScratchpad(token, index: index)
         }
-    }
-
-    private func isAttachedWindow(_ token: WindowToken) -> Bool {
-        workspaceManager.withEntry(token) { $0.target.hostedMetadata?.role.parent != nil } == true
     }
 
     private func setFloatingFrame(_ token: WindowToken, to fields: FloatingFrameFields) -> ExternalCommandResult {

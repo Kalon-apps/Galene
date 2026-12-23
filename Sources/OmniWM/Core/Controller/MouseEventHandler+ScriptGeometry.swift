@@ -11,8 +11,8 @@ struct ScriptGeometryPressCapture: Sendable {
 }
 
 extension MouseEventHandler {
-    func setScriptGeometryPressGeneration(_ generation: UInt64?, preservingCapture: Bool = false) {
-        if !preservingCapture { state.scriptGeometryPress = nil }
+    func setScriptGeometryPressGeneration(_ generation: UInt64?) {
+        state.scriptGeometryPress = nil
         inputTapThread.updateFilterSnapshot { $0.scriptGeometryGeneration = generation ?? 0 }
     }
 

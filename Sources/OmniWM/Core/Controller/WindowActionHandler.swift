@@ -89,11 +89,6 @@ final class WindowActionHandler {
         appReveal.completeAppRevealFocus(intentId: intentId)
     }
 
-    func openMenuAnywhere() {
-        guard controller != nil else { return }
-        MenuAnywhereController.shared.showNativeMenu()
-    }
-
     func toggleOverview() {
         guard controller?.settings.overview.enabled == true else { return }
         controller?.layoutRefreshController.workspaceSwipe.cancelAll(reason: "overview")
@@ -200,9 +195,7 @@ final class WindowActionHandler {
         guard let controller else { return false }
         guard let entry = controller.workspaceManager.entry(for: handle) else { return false }
 
-        guard let axRef = entry.axRef else {
-            return controller.shellAppWindowManager.close(entry.token)
-        }
+        guard let axRef = entry.axRef else { return false }
         let element = axRef.element
         return MainThreadAXSpanTrace.measure(.closeButtonPress, pid: entry.pid, windowId: entry.windowId) {
             var closeButton: CFTypeRef?
@@ -243,59 +236,17 @@ final class WindowActionHandler {
     }
 
     @discardableResult
-    func revealScratchpadWindowFromBar(
-        handle: WindowHandle,
-        index: ScratchpadIndex,
-        monitorId: Monitor.ID
-    ) -> Bool {
-        appReveal.requestIfNeeded(
-            handle: handle,
-            destination: .scratchpadWindow(index: index, monitorId: monitorId),
-            focusOrigin: .pointerSelection
-        )
-    }
-
-    @discardableResult
-    func revealScratchpadFromBar(
-        handle: WindowHandle,
-        index: ScratchpadIndex,
-        monitorId: Monitor.ID?
-    ) -> Bool {
-        appReveal.requestIfNeeded(
-            handle: handle,
-            destination: .scratchpad(index: index, monitorId: monitorId)
-        )
-    }
-
-    @discardableResult
-    func focusWorkspaceFromBar(named name: String) -> Bool {
+    func focusWorkspace(named name: String) -> Bool {
         guard let controller else { return false }
         if let currentWorkspace = controller.activeWorkspace() {
             controller.workspaceNavigationHandler.saveNiriViewportState(for: currentWorkspace.id)
         }
 
         guard let result = controller.workspaceManager.focusWorkspace(named: name) else { return false }
-        return completeWorkspaceFocusFromBar(result, focusOrigin: .keyboardOrProgrammatic)
+        return completeWorkspaceFocus(result)
     }
 
-    @discardableResult
-    func focusWorkspaceFromBar(
-        id workspaceId: WorkspaceDescriptor.ID,
-        focusOrigin: ManagedFocusOrigin = .keyboardOrProgrammatic
-    ) -> Bool {
-        guard let controller else { return false }
-        if let currentWorkspace = controller.activeWorkspace() {
-            controller.workspaceNavigationHandler.saveNiriViewportState(for: currentWorkspace.id)
-        }
-
-        guard let result = controller.workspaceManager.focusWorkspace(id: workspaceId) else { return false }
-        return completeWorkspaceFocusFromBar(result, focusOrigin: focusOrigin)
-    }
-
-    private func completeWorkspaceFocusFromBar(
-        _ result: (workspace: WorkspaceDescriptor, monitor: Monitor),
-        focusOrigin: ManagedFocusOrigin
-    ) -> Bool {
+    private func completeWorkspaceFocus(_ result: (workspace: WorkspaceDescriptor, monitor: Monitor)) -> Bool {
         guard let controller else { return false }
         let focusedToken = controller.resolveAndSetWorkspaceFocusToken(for: result.workspace.id)
         if let focusedToken {
@@ -304,21 +255,21 @@ final class WindowActionHandler {
         controller.layoutRefreshController
             .commitWorkspaceTransition(reason: .workspaceTransition) { [weak controller] in
                 if let focusedToken {
-                    controller?.focusWindow(focusedToken, origin: focusOrigin, isFocusRestoration: true)
+                    controller?.focusWindow(focusedToken, isFocusRestoration: true)
                 }
             }
         return true
     }
 
     @discardableResult
-    func focusWindowFromBar(token: WindowToken) -> Bool {
+    func focusWindow(token: WindowToken) -> Bool {
         guard let controller else { return false }
         guard let handle = controller.workspaceManager.handle(for: token) else { return false }
-        return focusWindowFromBar(handle: handle)
+        return focusWindow(handle: handle)
     }
 
     @discardableResult
-    func focusWindowFromBar(
+    func focusWindow(
         handle: WindowHandle,
         focusOrigin: ManagedFocusOrigin = .keyboardOrProgrammatic
     ) -> Bool {
@@ -351,8 +302,7 @@ extension WindowActionHandler {
         }
         return groups.order.map { index in
             let app = groups.apps[index]
-            let frame = windows.entry(for: app.token)?.axRef.flatMap(AXWindowService.framePreferFast)
-                ?? controller.shellAppWindowManager.frame(for: app.token) ?? .zero
+            let frame = windows.entry(for: app.token)?.axRef.flatMap(AXWindowService.framePreferFast) ?? .zero
             return RunningAppInfo(
                 id: TrackedAppGroups.key(bundleId: app.bundleId, pid: app.token.pid),
                 pid: app.token.pid,
@@ -365,9 +315,6 @@ extension WindowActionHandler {
     }
 
     private func restoreMinimizedWindowIfNeeded(_ entry: WindowState, controller: WMController) -> Bool {
-        if entry.target.hostedMetadata != nil {
-            return controller.shellAppWindowManager.restoreFamilyIfMinimized(for: entry.token)
-        }
         guard entry.observedState.isMinimized, let axRef = entry.axRef else { return true }
         guard unminimizeWindow(axRef) else { return false }
         controller.axEventHandler.updateWindowMinimizedState(false, token: entry.token)

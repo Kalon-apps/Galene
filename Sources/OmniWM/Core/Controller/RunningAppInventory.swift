@@ -85,8 +85,8 @@ struct TrackedAppGroups {
     private mutating func mergeOrder(runLength: Int) {
         mergedOrder.removeAll(keepingCapacity: true)
         mergedOrder.reserveCapacity(order.count)
-        let apps = apps.span
-        let indices = order.span
+        let apps = apps
+        let indices = order
         for start in stride(from: 0, to: indices.count, by: runLength * 2) {
             let middle = min(start + runLength, indices.count)
             let end = min(middle + runLength, indices.count)

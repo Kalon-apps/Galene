@@ -48,7 +48,6 @@ extension AXEventHandler {
             handleAppActivation(pid: pid, source: .cgsFrontAppChanged)
 
         case let .orderChanged(windowId):
-            noteHostedWindowRestack(windowId: windowId)
             enqueueLifecycleQuery(windowId: windowId, kind: .orderChanged)
 
         case let .visibilityChanged(windowId, orderedIn):
@@ -77,7 +76,6 @@ extension AXEventHandler {
     private func handleWindowVisibilityChanged(windowId: UInt32, orderedIn: Bool) {
         borderBoundsObservation.windowChanged(Int(windowId))
         guard let controller else { return }
-        if orderedIn { noteHostedWindowRestack(windowId: windowId) }
         let entry = controller.workspaceManager.entry(forWindowId: Int(windowId))
         if entry?.hiddenState?.workspaceInactive == true {
             frameObservations.parkedWindowGeometryRevision &+= 1
@@ -102,13 +100,6 @@ extension AXEventHandler {
             cause = .orderedOut
         }
         enqueueLifecycleQuery(windowId: windowId, kind: .visibilityChanged(cause: cause))
-    }
-
-    private func noteHostedWindowRestack(windowId: UInt32) {
-        guard let controller,
-              controller.workspaceManager.entry(forWindowId: Int(windowId))?.target.hostedMetadata != nil
-        else { return }
-        controller.surfaceReconciler.noteRestackOccurred()
     }
 
     func applyWindowOrderChanged(windowId: UInt32, windowInfo: WindowServerInfo?) {

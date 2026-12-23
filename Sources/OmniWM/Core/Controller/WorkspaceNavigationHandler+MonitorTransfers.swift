@@ -55,8 +55,7 @@ extension WorkspaceNavigationHandler {
         direction: Direction,
         controller: WMController
     ) -> StructuralMutationOutcome {
-        guard controller.workspaceManager.entry(for: handle.id)?.target.hostedMetadata?.role.parent == nil,
-              let targetWorkspace = controller.workspaceManager.activeWorkspaceOrFirst(on: targetMonitor.id),
+        guard let targetWorkspace = controller.workspaceManager.activeWorkspaceOrFirst(on: targetMonitor.id),
               targetWorkspace.id != sourceWorkspaceId
         else { return .unchanged }
 
@@ -98,11 +97,9 @@ extension WorkspaceNavigationHandler {
     }
 
     @discardableResult
-    func swapCurrentWorkspaceWithMonitor(
-        direction: Direction, on originatingMonitor: Monitor.ID? = nil
-    ) -> ExternalCommandResult {
+    func swapCurrentWorkspaceWithMonitor(direction: Direction) -> ExternalCommandResult {
         guard let controller else { return .notFound }
-        guard let currentMonitorId = originatingMonitor ?? interactionMonitorId(for: controller)
+        guard let currentMonitorId = interactionMonitorId(for: controller)
         else { return .notFound }
 
         guard let targetMonitor = controller.workspaceManager.adjacentMonitor(
@@ -110,12 +107,7 @@ extension WorkspaceNavigationHandler {
             direction: direction
         ) else { return .notFound }
 
-        let currentWorkspace = if originatingMonitor != nil {
-            controller.workspaceManager.activeWorkspaceOrFirst(on: currentMonitorId)
-        } else {
-            controller.activeWorkspace()
-        }
-        guard let currentWsId = currentWorkspace?.id,
+        guard let currentWsId = controller.activeWorkspace()?.id,
               let targetWsId = controller.workspaceManager.activeWorkspace(on: targetMonitor.id)?.id
         else { return .noChange }
 

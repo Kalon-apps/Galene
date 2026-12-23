@@ -15,15 +15,11 @@ final class IPCCommandRouter {
     }
 
     func handle(_ request: IPCCommandRequest) -> ExternalCommandResult {
-        handle(request, originatingMonitor: nil)
-    }
-
-    func handle(_ request: IPCCommandRequest, originatingMonitor: Monitor.ID?) -> ExternalCommandResult {
-        guard let command = HotkeyCommand(direct: request.command) else { return .invalidArguments }
-        if let originatingMonitor {
-            guard controller.workspaceManager.monitor(byId: originatingMonitor) != nil else { return .notFound }
-            return controller.commandHandler.performCommand(command, source: .shell(originatingMonitor))
+        if request.command == .quit {
+            controller.quit()
+            return .executed
         }
+        guard let command = HotkeyCommand(direct: request.command) else { return .invalidArguments }
         return controller.commandHandler.performCommand(command, source: .ipc)
     }
 

@@ -48,7 +48,7 @@ struct IPCWindowMarkRequestExecutor {
             )
             let app = IPCAppRef(
                 name: presentation.name ?? "PID \(entry.pid)",
-                bundleId: entry.target.hostedMetadata?.appId ?? controller.appInfoCache.bundleId(for: entry.pid)
+                bundleId: controller.appInfoCache.bundleId(for: entry.pid)
             )
             let title = presentation.title
             let id = IPCWindowOpaqueID.encode(token: entry.token, sessionToken: sessionToken)

@@ -4,6 +4,10 @@
 import CoreGraphics
 import Foundation
 
+extension Notification.Name {
+    static let menuBarHidingDidChange = Notification.Name("AppleInterfaceMenuBarHidingChangedNotification")
+}
+
 struct MenuBarInsetSample {
     static let preferenceKey = "_HIHideMenuBar"
 
@@ -17,11 +21,18 @@ struct MenuBarInsetSample {
     }
 
     let autoHides: Bool
-    var readWindows: () -> NSArray? = {
-        CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], kCGNullWindowID) as NSArray?
-    }
-
+    private let readWindows: () -> NSArray?
     private lazy var menuBars = loadMenuBars()
+
+    init(
+        autoHides: Bool,
+        readWindows: @escaping () -> NSArray? = {
+            CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], kCGNullWindowID) as NSArray?
+        }
+    ) {
+        self.autoHides = autoHides
+        self.readWindows = readWindows
+    }
 
     private func loadMenuBars() -> [CGRect] {
         guard let windows = readWindows() else { return [] }

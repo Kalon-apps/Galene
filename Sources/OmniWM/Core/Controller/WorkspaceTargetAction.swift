@@ -27,7 +27,7 @@ extension WMController {
             {
                 return .noChange
             }
-            return windowActionHandler.focusWorkspaceFromBar(named: rawWorkspaceID) ? .executed : .notFound
+            return windowActionHandler.focusWorkspace(named: rawWorkspaceID) ? .executed : .notFound
         case let .moveToMonitor(direction, force):
             guard let workspaceId = workspaceManager.workspaceId(for: rawWorkspaceID, createIfMissing: false),
                   let outcome = workspaceNavigationHandler.moveWorkspaceToMonitor(
@@ -47,5 +47,20 @@ extension WMController {
         case let .rename(displayName):
             return setWorkspaceDisplayName(displayName, forWorkspaceNamed: rawWorkspaceID)
         }
+    }
+
+    private func setWorkspaceDisplayName(
+        _ displayName: String,
+        forWorkspaceNamed rawWorkspaceID: String
+    ) -> ExternalCommandResult {
+        var configs = settings.workspaces.configurations
+        guard let index = configs.firstIndex(where: { $0.name == rawWorkspaceID }) else { return .notFound }
+        let normalized: String? = displayName.isEmpty || displayName == rawWorkspaceID ? nil : displayName
+        guard configs[index].displayName != normalized else { return .noChange }
+
+        configs[index].displayName = normalized
+        settings.workspaces.configurations = configs
+        requestWorkspaceBarRefresh()
+        return .executed
     }
 }

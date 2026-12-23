@@ -26,9 +26,6 @@ extension WMController {
             mouseEventHandler.cancelModifierMouseResize(settles: false)
             deferredNativeFullscreenFocus = nil
         }
-        if statusBarRefreshIsEnabled {
-            refreshStatusBar()
-        }
         if let ipcApplicationBridge {
             Task {
                 if changeSet.focusChanged {

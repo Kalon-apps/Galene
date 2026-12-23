@@ -9,8 +9,8 @@ extension WMController {
         lockScreenObserver.isFrontmostAppLockScreen()
     }
 
-    func isPointInOwnWindow(_ point: CGPoint, excludingWindow: NSWindow? = nil) -> Bool {
-        ownedWindowRegistry.contains(point: point, excludingWindow: excludingWindow)
+    func isPointInOwnWindow(_ point: CGPoint) -> Bool {
+        ownedWindowRegistry.contains(point: point)
     }
 
     var hasFrontmostOwnedWindow: Bool {
@@ -36,7 +36,6 @@ extension WMController {
     }
 
     var shouldSuppressManagedFocusRecovery: Bool {
-        guard focusPolicyEngine.evaluate(.managedFocusRecovery).allowsFocusChange else { return true }
         if isSystemModalFocusActive { return true }
         switch workspaceManager.nativeFocusOwner {
         case .external,
@@ -67,11 +66,8 @@ extension WMController {
 
     @discardableResult
     func performWindowFronting(_ entry: borrowing WindowState) -> Bool {
-        if let axRef = entry.axRef {
-            return performWindowFronting(pid: entry.pid, windowId: entry.windowId, axRef: axRef)
-        }
-        guard canFocusWindow(pid: entry.pid, windowId: entry.windowId) else { return false }
-        return shellAppWindowManager.focus(entry.token)
+        guard let axRef = entry.axRef else { return false }
+        return performWindowFronting(pid: entry.pid, windowId: entry.windowId, axRef: axRef)
     }
 
     @discardableResult
@@ -108,11 +104,7 @@ extension WMController {
 
     func performWindowOrdering(windowId: Int) {
         if let entry = workspaceManager.entry(forWindowId: windowId) {
-            guard !workspaceManager.isWindowSuppressedByMacOS(entry.token) else { return }
-            if entry.axRef == nil {
-                _ = shellAppWindowManager.orderFront(entry.token)
-                return
-            }
+            guard entry.axRef != nil, !workspaceManager.isWindowSuppressedByMacOS(entry.token) else { return }
         }
         windowFocusOperations.orderWindow(UInt32(windowId))
     }

@@ -75,38 +75,6 @@ extension ScrollModifierKey {
     }
 }
 
-extension QuakeTerminalPosition {
-    var localizedDisplayName: String {
-        switch self {
-        case .top: "Top"
-        case .bottom: "Bottom"
-        case .left: "Left"
-        case .right: "Right"
-        case .center: "Center"
-        }
-    }
-}
-
-extension QuakeTerminalMonitorMode {
-    var localizedDisplayName: String {
-        switch self {
-        case .mouseCursor: "Mouse Cursor's Monitor"
-        case .focusedWindow: "Focused Window's Monitor"
-        case .mainMonitor: "Main Monitor"
-        }
-    }
-}
-
-extension QuakeTerminalBackgroundEffect {
-    var localizedDisplayName: String {
-        switch self {
-        case .standardBlur: "Standard Blur"
-        case .glassRegular: "Regular Glass"
-        case .glassClear: "Clear Glass"
-        }
-    }
-}
-
 extension FocusLockModifier {
     var localizedDisplayName: String {
         displayName

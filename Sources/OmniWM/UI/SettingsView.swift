@@ -8,9 +8,7 @@ struct SettingsView: View {
     @Bindable var settings: SettingsStore
     @Bindable var controller: WMController
     @Bindable var windowCornerPreferences: GlobalWindowCornerPreferences
-    let updateCoordinator: (any AppUpdateCoordinating)?
     @Bindable var navigation: SettingsNavigationModel
-    @State private var refreshError: String?
 
     var body: some View {
         NavigationSplitView {
@@ -20,7 +18,7 @@ struct SettingsView: View {
             SettingsDetailView(
                 settings: settings, controller: controller,
                 windowCornerPreferences: windowCornerPreferences,
-                updateCoordinator: updateCoordinator, navigation: navigation
+                navigation: navigation
             )
         }
         .environment(navigation)
@@ -37,18 +35,10 @@ struct SettingsView: View {
             Text("You have unsaved changes to this app rule.")
         }
         .task {
-            controller.workspaceBarManager.shellConfiguration.startObserving()
             controller.refreshDiagnosticsIssues()
         }
-        .onDisappear { controller.workspaceBarManager.shellConfiguration.stopObserving() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             controller.refreshDiagnosticsIssues()
-            guard [.styles, .menuBar, .advanced].contains(navigation.section) else { return }
-            Task {
-                do { try await controller.workspaceBarManager.shellConfiguration.refresh() }
-                catch { refreshError = error.localizedDescription }
-            }
         }
-        .shellSettingsError($refreshError, title: "Unable to Refresh Shell Settings")
     }
 }

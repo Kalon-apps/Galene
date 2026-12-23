@@ -93,7 +93,6 @@ struct PointerEdgeRecognizer: Sendable {
         }
     }
 
-    var barRevealTargets: [WorkspaceBarAutoHideTarget] = []
     private(set) var hold: Hold?
     private var lastLocation: CGPoint?
     private var lastMonitorId: Monitor.ID?
@@ -155,12 +154,11 @@ struct PointerEdgeRecognizer: Sendable {
         if !coolingDown, let key, let target = edge?.target {
             let fin = (hold?.key == key && hold?.fromFin == true)
                 || edge?.finSpan.map { Self.spans($0, location, direction) } == true
-            let point = Self.edgePoint(location, in: source.frame, direction: key.direction)
-            if fin || barRevealTargets.firstIndex(where: { $0.id == source.id && $0.activates(point) }) != nil {
+            if fin {
                 return holdDecision(
                     sample: sample,
                     boundary: HoldBoundary(source: source, key: key, topology: topology),
-                    target: target, inside: inside, fromFin: fin
+                    target: target, inside: inside, fromFin: true
                 )
             }
         }

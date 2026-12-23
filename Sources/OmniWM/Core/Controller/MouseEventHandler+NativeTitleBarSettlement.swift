@@ -282,8 +282,7 @@ extension MouseEventHandler {
     }
 
     func fastNativeWindowFrame(for entry: WindowState) -> CGRect? {
-        guard let axRef = entry.axRef else { return controller?.shellAppWindowManager.frame(for: entry.token) }
-        return nativeWindowFrameProvider(axRef)
+        entry.axRef.flatMap(nativeWindowFrameProvider)
     }
 
     func terminalNativeWindowFrame(for entry: WindowState) -> CGRect? {

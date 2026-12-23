@@ -48,7 +48,6 @@ extension WindowActionHandler {
               let handle = controller.workspaceManager.handle(for: token),
               let entry = controller.workspaceManager.entry(for: token),
               entry.workspaceId == workspaceId,
-              let navigationToken = navigationRoot(for: entry, controller: controller),
               !controller.workspaceManager.isWindowSuppressedByMacOS(entry.token)
         else {
             return nil
@@ -70,7 +69,7 @@ extension WindowActionHandler {
 
         switch targetLayoutKind {
         case .dwindle:
-            if !prepareDwindleNavigationTarget(navigationToken, workspaceId: workspaceId) {
+            if !prepareDwindleNavigationTarget(token, workspaceId: workspaceId) {
                 _ = controller.workspaceManager.applySessionPatch(
                     .init(
                         workspaceId: workspaceId,
@@ -86,7 +85,7 @@ extension WindowActionHandler {
                 settleNavigationMotion(in: workspaceId, controller: controller)
             }
             prepareNiriNavigationTarget(
-                navigationToken,
+                token,
                 workspaceId: workspaceId,
                 engine: engine,
                 controller: controller
@@ -102,15 +101,6 @@ extension WindowActionHandler {
         {
             controller.layoutRefreshController.stopScrollAnimation(for: displayId)
         }
-    }
-
-    private func navigationRoot(for entry: WindowState, controller: WMController) -> WindowToken? {
-        guard entry.target.hostedMetadata != nil else { return entry.token }
-        guard let root = controller.workspaceManager.hostedFamilyRoot(for: entry.token),
-              controller.workspaceManager.entry(for: root)?.workspaceId == entry.workspaceId,
-              controller.shellAppWindowManager.restoreFamilyIfMinimized(for: entry.token)
-        else { return nil }
-        return root
     }
 
     private func prepareNiriNavigationTarget(

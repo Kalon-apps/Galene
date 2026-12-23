@@ -43,7 +43,7 @@ enum HotkeyCaptureResult {
     ) -> HotkeyCaptureResult {
         if let command = ActionCatalog.spec(for: actionId)?.command,
            command.isPresentationLocal,
-           !PresentationShortcuts.isValidLocalTrigger(newTrigger, for: command)
+           !PresentationShortcuts.isValidLocalTrigger(newTrigger)
         {
             return .rejected(
                 "This shortcut is unavailable in the Command Palette and Overview. Choose another key combination."

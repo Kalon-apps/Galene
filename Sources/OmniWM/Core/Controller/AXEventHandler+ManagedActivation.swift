@@ -387,7 +387,7 @@ extension AXEventHandler {
         if !observation.isWorkspaceActive, !observation.shouldActivateWorkspace { return }
         let token = observation.entry.token
         guard manager.nativeManagedFocusToken == token, manager.systemModalFocusToken != token,
-              !manager.isScratchpadToken(token), observation.entry.target.hostedMetadata?.role.parent == nil
+              !manager.isScratchpadToken(token)
         else { return }
 
         if case let .echoOf(intent) = observation.focusObservation {

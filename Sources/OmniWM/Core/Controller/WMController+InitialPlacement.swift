@@ -86,10 +86,11 @@ extension WMController {
         }
         let workspaceId = initialPlacementPolicies.needsWorkspaceName ? metadata.workspaceId : nil
         let monitorId = resolvedMonitorId
+        let monitors = manager.monitors
         return manager.workspaceCatalog.withPlacementName(workspaceId, bundleId: metadata.bundleId) { name, bundleId in
             settings.workspaces.firstInitialPlacementIndex(
                 in: initialPlacementPolicies, bundleId: bundleId, workspaceName: name,
-                monitorId: monitorId, monitors: manager.monitors.span
+                monitorId: monitorId, monitors: monitors.span
             )
         }
     }

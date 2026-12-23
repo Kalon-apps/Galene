@@ -38,7 +38,6 @@ final class WMController {
     @ObservationIgnored var initialPlacementPolicies = ConfigPlacementPolicies()
     var configScript: ConfigScriptController?
     let configScriptLoader = ConfigScriptLoader()
-    @ObservationIgnored lazy var flexRecipeStore = FlexRecipeStore.shared(for: settings)
     func enqueueConfigFunction(_ function: Int) -> ExternalCommandResult {
         do {
             return try ConfigScriptController.enqueue(function, from: &_configScript, controller: self)
@@ -62,18 +61,15 @@ final class WMController {
     let secureInputMonitor = SecureInputMonitor()
     let secureInputIndicator = SecureInputIndicatorController()
     let lockScreenObserver = LockScreenObserver()
-    @ObservationIgnored var displaysAsleep = false
     var isLockScreenActive: Bool = false {
         didSet {
             guard oldValue != isLockScreenActive else { return }
-            workspaceBarManager.setShellLocked(isLockScreenActive)
             publishPointerEdgeTopology()
             if isLockScreenActive {
                 deferredNativeFullscreenFocus = nil
                 windowSwitcherControllerStorage?.dismiss()
                 hotkeys.cancelArmedKeyboardMode()
                 layoutRefreshController.suspendForLockScreen()
-                resetWorkspaceBarReveal()
                 mouseEventHandler.handleInputSuppressionBegan()
             } else {
                 layoutRefreshController.awaitPostUnlockTopologySample()
@@ -82,20 +78,11 @@ final class WMController {
     }
 
     let axManager = AXManager()
-    @ObservationIgnored
-    private(set) lazy var shellAppWindowManager = ShellAppWindowManager(controller: self)
-    @ObservationIgnored
-    private(set) lazy var shellAppCatalog = ShellAppCatalog(
-        configDirectory: settings.settingsFileURL.deletingLastPathComponent()
-    )
     let traceCaptureCoordinator: RuntimeTraceCaptureCoordinator
     let appInfoCache = AppInfoCache()
     @ObservationIgnored
     lazy var niriEdgePictures = makeEdgePictures()
 
-    @ObservationIgnored
-    let workspaceBarIconResolver: WorkspaceBarIconResolver
-    var workspaceBarIconResolutionRevision: UInt64 = 0
     let eventIntake = EventIntake()
     let factResolver = FactResolver()
     let intentLedger = IntentLedger()
@@ -131,66 +118,10 @@ final class WMController {
     private(set) lazy var surfaceReconciler = SurfaceReconciler(controller: self)
     @ObservationIgnored var borderLiveBoundsProviderForTesting: ((Int) -> CGRect?)?
     @ObservationIgnored
-    private(set) lazy var workspaceBarManager: WorkspaceBarManager = .init(
-        configDirectory: settings.settingsFileURL.deletingLastPathComponent(),
-        motionPolicy: motionPolicy
-    )
-    @ObservationIgnored
     private var runtimeFrameJobCancellationSuppressionDepth: Int = 0
     @ObservationIgnored
     let floatDemotionTracker = FloatDemotionTracker()
-    @ObservationIgnored
-    var hiddenWorkspaceBarMonitorIds: Set<Monitor.ID> = [] {
-        didSet { workspaceBarVisibilityRevision &+= 1 }
-    }
 
-    @ObservationIgnored private(set) var workspaceBarVisibilityRevision: UInt64 = 0
-    @ObservationIgnored var isWorkspaceBarRevealHeld = false
-    @ObservationIgnored var barWindowLayoutDemanded = false
-    @ObservationIgnored var visibleContainersDemanded = false
-    @ObservationIgnored
-    lazy var workspaceBarRevealMonitor: WorkspaceBarRevealMonitor = {
-        let monitor = WorkspaceBarRevealMonitor()
-        monitor.onRevealChanged = { [weak self] revealed in
-            self?.setWorkspaceBarRevealHeld(revealed)
-        }
-        return monitor
-    }()
-
-    @ObservationIgnored
-    let hiddenBarController: HiddenBarController
-    @ObservationIgnored
-    let appVolumeMixer: AppVolumeMixer
-    @ObservationIgnored
-    let mediaController = MediaController()
-    @ObservationIgnored
-    let calendarController = CalendarController()
-    @ObservationIgnored
-    private(set) lazy var quakeTerminalController: QuakeTerminalController = .init(
-        settings: settings,
-        motionPolicy: motionPolicy,
-        captureRestoreTarget: { [weak self] in
-            guard let self else { return nil }
-            return self.captureQuakeTerminalRestoreTarget()
-        },
-        restoreFocusTarget: { [weak self] target in
-            self?.restoreQuakeTerminalFocus(to: target)
-        },
-        focusedWindowScreenProvider: { [weak self] in
-            self?.focusedManagedWindowScreenForQuakeTerminal()
-        }
-    )
-    @ObservationIgnored
-    var appliedQuakeTerminalSelection: QuakeTerminalProvider?
-    @ObservationIgnored
-    lazy var kittyQuickAccessTerminal = makeKittyQuickAccessTerminal()
-
-    @ObservationIgnored
-    lazy var footQuickAccessTerminal = makeFootQuickAccessTerminal()
-
-    @ObservationIgnored let appTheming = AppThemingHost()
-    @ObservationIgnored
-    lazy var commandPaletteController: CommandPaletteController = .init(motionPolicy: motionPolicy)
     @ObservationIgnored var windowSwitcherControllerStorage: WindowSwitcherController?
     var windowSwitcherController: WindowSwitcherController {
         if let windowSwitcherControllerStorage { return windowSwitcherControllerStorage }
@@ -198,12 +129,6 @@ final class WMController {
         windowSwitcherControllerStorage = switcher
         return switcher
     }
-
-    @ObservationIgnored
-    private(set) lazy var sponsorsWindowController: SponsorsWindowController = .init(
-        motionPolicy: motionPolicy,
-        ownedWindowRegistry: ownedWindowRegistry
-    )
 
     @ObservationIgnored
     lazy var settingsWindowController = SettingsWindowController.shared
@@ -249,8 +174,6 @@ final class WMController {
     }
 
     @ObservationIgnored
-    lazy var clipboardHistoryService = ClipboardHistoryService(configuration: clipboardHistoryConfiguration())
-    @ObservationIgnored
     private(set) lazy var focusNotificationDispatcher = FocusNotificationDispatcher(controller: self)
     @ObservationIgnored
     var hasStartedServices = false
@@ -272,9 +195,7 @@ final class WMController {
     let animationClock = AnimationClock()
     let motionPolicy: MotionPolicy
     let diagnosticsDirectory: URL
-    private let clipboardHistoryDirectory: URL
     let windowFocusOperations: WindowFocusOperations
-    weak var statusBarController: StatusBarController?
     @ObservationIgnored
     var effectiveAppearanceObserver: NSKeyValueObservation?
     @ObservationIgnored
@@ -285,12 +206,9 @@ final class WMController {
 
     init(
         settings: SettingsStore,
-        hiddenBarController: HiddenBarController? = nil,
-        clipboardHistoryDirectory: URL = OmniWMStoragePaths.live.stateDirectory,
         diagnosticsDirectory: URL = OmniWMStoragePaths.live.diagnosticsDirectory,
         windowFocusOperations: WindowFocusOperations = .live,
-        ownedWindowRegistry: OwnedWindowRegistry = .shared,
-        workspaceBarIconResolver: WorkspaceBarIconResolver? = nil
+        ownedWindowRegistry: OwnedWindowRegistry = .shared
     ) {
         self.settings = settings
         presentationShortcutCache = PresentationShortcutCache(bindings: settings.hotkeyBindings)
@@ -298,15 +216,10 @@ final class WMController {
             enabled: settings.borders.enabled,
             width: CGFloat(settings.borders.width)
         )
-        self.workspaceBarIconResolver = workspaceBarIconResolver
-            ?? WorkspaceBarIconResolver(settingsFileURL: settings.settingsFileURL)
         motionPolicy = MotionPolicy(
             animationsEnabled: settings.animationsEnabled,
             animationSpeed: settings.animationSpeed
         )
-        self.hiddenBarController = hiddenBarController ?? HiddenBarController(settings: settings)
-        appVolumeMixer = AppVolumeMixer(settings: settings)
-        self.clipboardHistoryDirectory = clipboardHistoryDirectory
         self.diagnosticsDirectory = diagnosticsDirectory
         traceCaptureCoordinator = RuntimeTraceCaptureCoordinator(diagnosticsDirectory: diagnosticsDirectory)
         self.windowFocusOperations = windowFocusOperations
@@ -315,16 +228,11 @@ final class WMController {
         keyboardModeIndicator = KeyboardModeIndicatorController(ownedWindowRegistry: ownedWindowRegistry)
         workspaceManager = WorkspaceManager(settings: settings)
         focusPolicyEngine = FocusPolicyEngine()
-        if self.workspaceBarIconResolver.synchronize(
-            overrides: settings.workspaceBar.iconOverrides
-        ) {
-            workspaceBarIconResolutionRevision = 1
-        }
         configureInputRouting()
         configureMotionCallbacks()
         configureSurfaceCallbacks()
         configureWorldCallbacks()
-        configureFocusAndMenuCallbacks()
+        configureFocusCallbacks()
         installEffectiveAppearanceObserver()
     }
 }
@@ -455,17 +363,6 @@ extension WMController {
         runtimeFrameJobCancellationSuppressionDepth += 1
         defer { runtimeFrameJobCancellationSuppressionDepth -= 1 }
         return try body()
-    }
-
-    func clipboardHistoryConfiguration() -> ClipboardHistoryConfiguration {
-        ClipboardHistoryConfiguration(
-            isEnabled: settings.clipboard.historyEnabled,
-            maxItems: settings.clipboard.maxItems,
-            maxItemBytes: settings.clipboard.maxItemBytes,
-            maxTotalBytes: settings.clipboard.maxTotalBytes,
-            storageDirectory: clipboardHistoryDirectory,
-            ignoredTypes: settings.clipboard.ignoredTypes
-        )
     }
 
     @discardableResult

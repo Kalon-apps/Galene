@@ -27,7 +27,6 @@ extension WMController {
         }
 
         guard entry.target != .steamUpdater else { return .noChange }
-        guard entry.target.hostedMetadata?.role.parent == nil else { return .attachedWindow }
         if workspaceManager.scratchpadIndex(for: token) == index {
             guard !workspaceManager.isHiddenInCorner(token) else {
                 return .notFound

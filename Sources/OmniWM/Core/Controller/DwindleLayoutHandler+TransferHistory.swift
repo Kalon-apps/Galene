@@ -147,7 +147,6 @@ extension DwindleLayoutHandler {
         else { return nil }
         let sourceLayout = manager.activeLayoutKind(for: move.source)
         guard manager.activeLayoutKind(for: move.target) == targetLayout,
-              manager.entry(for: move.token)?.target.hostedMetadata?.role.parent == nil,
               groupMemberActivationIsAllowed(move.token, workspaceId: move.source)
         else { return nil }
         if sourceLayout == .dwindle {

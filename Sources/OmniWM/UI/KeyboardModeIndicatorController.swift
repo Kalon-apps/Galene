@@ -187,7 +187,7 @@ struct KeyboardModeIndicatorView: View {
                 .foregroundStyle(.white)
                 .padding(.horizontal, 14)
                 .frame(height: 30)
-                .background(Color(nsColor: StatusBarController.keyboardModeColor(kind)), in: Capsule())
+                .background(Color(nsColor: kind == .paused ? .systemOrange : .systemGreen), in: Capsule())
         }
         .fixedSize()
     }

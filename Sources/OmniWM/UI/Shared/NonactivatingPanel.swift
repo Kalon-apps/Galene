@@ -57,33 +57,14 @@ final class PanelDismissalMonitor {
         screenFrames().sorted { ($0.minX, $0.minY, $0.width, $0.height) < ($1.minX, $1.minY, $1.width, $1.height) }
     }
 
-    private var panels: [NSPanel] = []
-    private var isExemptWindow: ((NSWindow) -> Bool)?
-    private var promptExemption: UInt64?
-    private var containsPanelPoint: ((NSPanel, CGPoint) -> Bool)?
-    private var onEscape: (() -> Void)?
-    private var shouldHandleEscape: (() -> Bool)?
-    private var shouldDismissOnScreenChange: (() -> Bool)?
+    private var panel: NSPanel?
     private var onDismiss: (() -> Void)?
     private var eventMonitors: [Any] = []
     private var screenObserver: NSObjectProtocol?
 
-    func start(
-        panels: [NSPanel],
-        isExemptWindow: @escaping (NSWindow) -> Bool,
-        containsPanelPoint: ((NSPanel, CGPoint) -> Bool)? = nil,
-        onEscape: (() -> Void)? = nil,
-        shouldHandleEscape: (() -> Bool)? = nil,
-        shouldDismissOnScreenChange: (() -> Bool)? = nil,
-        onDismiss: @escaping () -> Void
-    ) {
+    func start(panel: NSPanel, onDismiss: @escaping () -> Void) {
         stop()
-        self.panels = panels
-        self.isExemptWindow = isExemptWindow
-        self.containsPanelPoint = containsPanelPoint
-        self.onEscape = onEscape
-        self.shouldHandleEscape = shouldHandleEscape
-        self.shouldDismissOnScreenChange = shouldDismissOnScreenChange
+        self.panel = panel
         self.onDismiss = onDismiss
 
         let local = NSEvent.addLocalMonitorForEvents(
@@ -101,7 +82,7 @@ final class PanelDismissalMonitor {
         let globalKey = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
             MainActor.assumeIsolated {
                 if event.keyCode == 53 {
-                    self?.handleEscape()
+                    self?.onDismiss?()
                 }
             }
         }
@@ -113,27 +94,9 @@ final class PanelDismissalMonitor {
             queue: nil
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
-                guard PanelDismissalMonitor.displayFrames() != frames,
-                      self?.shouldDismissOnScreenChange?() != false
-                else { return }
+                guard PanelDismissalMonitor.displayFrames() != frames else { return }
                 self?.onDismiss?()
             }
-        }
-    }
-
-    func updatePanels(_ panels: [NSPanel]) {
-        self.panels = panels
-    }
-
-    func allowInteraction(with window: NSWindow) -> () -> Void {
-        guard let previous = isExemptWindow else { return {} }
-        let token = ShellInvocation.next()
-        promptExemption = token
-        isExemptWindow = { [weak window] candidate in window === candidate || previous(candidate) }
-        return { [weak self] in
-            guard let self, promptExemption == token else { return }
-            promptExemption = nil
-            isExemptWindow = previous
         }
     }
 
@@ -146,61 +109,32 @@ final class PanelDismissalMonitor {
             NotificationCenter.default.removeObserver(screenObserver)
             self.screenObserver = nil
         }
-        panels = []
-        isExemptWindow = nil
-        promptExemption = nil
-        containsPanelPoint = nil
-        onEscape = nil
-        shouldHandleEscape = nil
-        shouldDismissOnScreenChange = nil
+        panel = nil
         onDismiss = nil
     }
 
     func handleLocalEvent(_ event: NSEvent) -> Bool {
-        guard !hasOwnedChildPresentation, !panels.isEmpty else { return false }
+        guard let panel else { return false }
         if event.type == .keyDown {
-            if event.keyCode == 53 {
-                return handleEscape()
-            }
-            return false
+            guard event.keyCode == 53 else { return false }
+            onDismiss?()
+            return true
         }
         guard let window = event.window else {
             handlePointer(location: NSEvent.mouseLocation)
             return false
         }
-        if let panel = panels.first(where: { $0 === window }) {
-            if containsPointer(window.convertPoint(toScreen: event.locationInWindow), in: panel) {
-                return false
-            }
+        guard window === panel else {
             onDismiss?()
-            return true
-        }
-        if isExemptWindow?(window) == true {
             return false
         }
+        if panel.frame.contains(window.convertPoint(toScreen: event.locationInWindow)) { return false }
         onDismiss?()
-        return false
+        return true
     }
 
     func handlePointer(location: CGPoint) {
-        guard !hasOwnedChildPresentation, !panels.isEmpty else { return }
-        if !panels.contains(where: { containsPointer(location, in: $0) }) {
-            onDismiss?()
-        }
-    }
-
-    private var hasOwnedChildPresentation: Bool {
-        panels.contains { ($0 as? ShellFocusPanel)?.hasOwnedChildPresentation?() == true }
-    }
-
-    private func containsPointer(_ location: CGPoint, in panel: NSPanel) -> Bool {
-        panel.frame.contains(location) && (containsPanelPoint?(panel, location) ?? true)
-    }
-
-    @discardableResult
-    private func handleEscape() -> Bool {
-        guard !hasOwnedChildPresentation, !panels.isEmpty, shouldHandleEscape?() != false else { return false }
-        (onEscape ?? onDismiss)?()
-        return true
+        guard let panel, !panel.frame.contains(location) else { return }
+        onDismiss?()
     }
 }

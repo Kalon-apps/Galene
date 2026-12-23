@@ -5,10 +5,7 @@ import Foundation
 
 @MainActor
 enum DiagnosticsIssueAggregator {
-    static func applicableIssues(
-        controller: WMController,
-        systemHotkeyQuery: HotkeyAdvisoryDetector.SystemHotkeyQuery = HotkeyAdvisoryDetector.liveSystemHotkeyQuery
-    ) -> [DiagnosticsIssue] {
+    static func applicableIssues(controller: WMController) -> [DiagnosticsIssue] {
         var issues: [DiagnosticsIssue] = []
 
         if !controller.accessibilityPermissionGranted {
@@ -26,12 +23,6 @@ enum DiagnosticsIssueAggregator {
             }
         issues.append(contentsOf: hotkeyIssues)
 
-        issues.append(contentsOf: HotkeyAdvisoryDetector.issues(
-            currentBindings: controller.settings.hotkeyBindings,
-            defaults: HotkeyBindingRegistry.defaults(),
-            systemHotkeyQuery: systemHotkeyQuery
-        ))
-
         issues.append(contentsOf: SidedHyperBindingDetector.issues(
             currentBindings: controller.settings.hotkeyBindings
         ))
@@ -47,10 +38,6 @@ enum DiagnosticsIssueAggregator {
             tomlImport: controller.settings.tomlImportNotice,
             scriptLoadError: controller.settings.configScriptLoadError
         ))
-
-        if let recipes = controller.configScript?.recipeAttention {
-            issues.append(DiagnosticsIssue(kind: recipes))
-        }
 
         return issues
     }
