@@ -333,9 +333,9 @@ extension SettingsStore {
         hotkeyBindings = withDynamicHotkeys(export.hotkeyBindings)
         systemHyperTrigger = export.systemHyperTrigger
 
+        workspaceBar = export.workspaceBar
         scratchpadLabels = SettingsStore.normalizedScratchpadLabels(export.scratchpads.labels)
         scratchpadAutoHide = export.scratchpads.autoHide
-        workspaceBar = export.workspaceBar
 
         appRules = export.appRules
         monitors.orientationOverrides = export.monitorOrientationSettings
