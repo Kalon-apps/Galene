@@ -177,10 +177,10 @@ extension LuauTableDocument {
     ) -> Data {
         let literal = tree.literal().replacingOccurrences(of: "\n", with: plan.newline)
         let requested = changes.map(\.summary).joined(separator: "\n")
-        var name = "omniSettings"
+        var name = "galeneSettings"
         while source
             .range(of: Data(name.utf8)) != nil
-        { name = "omniSettings_" + UUID().uuidString.replacingOccurrences(
+        { name = "galeneSettings_" + UUID().uuidString.replacingOccurrences(
             of: "-",
             with: ""
         ) }

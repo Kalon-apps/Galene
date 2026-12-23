@@ -44,7 +44,7 @@ struct LuauTableDocument: Sendable {
             )
         }
 
-        func failure(at site: omni_config_location, message: [CChar]) -> SettingsLuauError {
+        func failure(at site: galene_config_location, message: [CChar]) -> SettingsLuauError {
             let reason = String(decoding: message.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self)
             if site.line > 0 || site.source_id != 0 {
                 let file = site.source_id == 0 ? filename : sources.name(of: site.source_id)
@@ -87,12 +87,12 @@ struct LuauTableDocument: Sendable {
     }
 
     private static func evaluate(_ source: Data, output: Output) throws -> Evaluation {
-        var site = omni_config_location()
-        let resolver: omni_read_module? = output.sources.entry == nil ? nil : settingsReadModule
-        var error = [CChar](repeating: 0, count: Int(OMNI_CONFIG_ERROR_CAPACITY))
+        var site = galene_config_location()
+        let resolver: galene_read_module? = output.sources.entry == nil ? nil : settingsReadModule
+        var error = [CChar](repeating: 0, count: Int(GALENE_CONFIG_ERROR_CAPACITY))
         let status = source.withUnsafeBytes { bytes in
-            omni_settings_evaluate(
-                output.filename, omni_config_span(
+            galene_settings_evaluate(
+                output.filename, galene_config_span(
                     data: bytes.bindMemory(to: CChar.self).baseAddress,
                     length: bytes.count
                 ),
@@ -134,11 +134,11 @@ struct LuauTableDocument: Sendable {
                 }, resolver, &site, &error, error.count
             )
         }
-        guard status == OMNI_OK else { throw output.failure(at: site, message: error) }
+        guard status == GALENE_OK else { throw output.failure(at: site, message: error) }
         return try output.result()
     }
 
-    private static let settingsReadModule: omni_read_module = { context, requester, spec, result, error, capacity in
+    private static let settingsReadModule: galene_read_module = { context, requester, spec, result, error, capacity in
         guard let context else { return false }
         return Unmanaged<Output>.fromOpaque(context).takeUnretainedValue().sources.resolve(
             requester, spec: spec, into: result, error: error, capacity: capacity

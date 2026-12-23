@@ -207,6 +207,6 @@ struct SecureInputExplanationView: View {
         }
         .padding(16)
         .frame(width: explanationWidth, alignment: .leading)
-        .omniGlassEffect(in: RoundedRectangle(cornerRadius: 12))
+        .galeneGlassEffect(in: RoundedRectangle(cornerRadius: 12))
     }
 }

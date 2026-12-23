@@ -75,8 +75,8 @@ final class ConfigScriptActionBuilderTests: XCTestCase {
     }
 
     func testCountAndByteExhaustionKeepInternedActionsUsable() async throws {
-        let countLimit = Int(OMNI_CONFIG_DECLARATION_LIMIT)
-        let argumentLimit = Int(OMNI_CONFIG_ARG_BYTE_LIMIT)
+        let countLimit = Int(GALENE_CONFIG_DECLARATION_LIMIT)
+        let argumentLimit = Int(GALENE_CONFIG_ARG_BYTE_LIMIT)
         let countAction = "omniwm.act.notify(ctx.workspace)"
         let byteAction = "omniwm.act.launch({ctx.workspace .. string.rep('x', \(argumentLimit) - #ctx.workspace)})"
         let encodedLaunchBytes = ConfigScriptStage.launchText([""]).utf8.count + argumentLimit

@@ -79,8 +79,8 @@ struct ConfigScriptStage {
 }
 
 extension ConfigScriptStage {
-    static var callbacks: omni_config_callbacks {
-        omni_config_callbacks(
+    static var callbacks: galene_config_callbacks {
+        galene_config_callbacks(
             resolve: { context, group, words, count, _, actionID, error, capacity in
                 guard let context, let words, let actionID else { return false }
                 do throws(ConfigScriptError) {
@@ -235,7 +235,7 @@ extension ConfigScriptStage {
 
     static func dispatch(
         into context: UnsafeMutableRawPointer?,
-        at location: omni_config_location,
+        at location: galene_config_location,
         error: UnsafeMutablePointer<CChar>?,
         capacity: Int,
         _ operation: () throws(ConfigScriptError) -> ConfigScriptDispatch.Operation
@@ -251,7 +251,7 @@ extension ConfigScriptStage {
     }
 
     @inline(never)
-    mutating func dispatch(_ operation: ConfigScriptDispatch.Operation, at location: omni_config_location) {
+    mutating func dispatch(_ operation: ConfigScriptDispatch.Operation, at location: galene_config_location) {
         dispatched.append(ConfigScriptDispatch(
             operation: operation,
             source: name(of: location.source_id),
@@ -260,7 +260,7 @@ extension ConfigScriptStage {
     }
 
     private mutating func resolve(
-        group: Int, _ words: UnsafeBufferPointer<omni_config_word>
+        group: Int, _ words: UnsafeBufferPointer<galene_config_word>
     ) throws(ConfigScriptError) -> UInt32 {
         guard words.count <= ConfigScriptCommandParser.maximumArgumentCount else {
             throw ConfigScriptError(line: nil, message: "Expected one command with its individual argument words.")
@@ -291,17 +291,17 @@ extension ConfigScriptStage {
     }
 
     private mutating func reserveAction(byteCount: Int) throws(ConfigScriptError) {
-        guard actions.count < Int(OMNI_CONFIG_DECLARATION_LIMIT),
+        guard actions.count < Int(GALENE_CONFIG_DECLARATION_LIMIT),
               byteCount <= ConfigScriptLoader.sourceLimit - actionBytes
         else { throw ConfigScriptError(line: nil, message: "Config action storage limit exceeded.") }
         actionBytes += byteCount
     }
 
     private mutating func bind(
-        _ span: omni_config_span,
+        _ span: galene_config_span,
         action: Action,
-        options: omni_config_binding_options,
-        location: omni_config_location
+        options: galene_config_binding_options,
+        location: galene_config_location
     ) throws(ConfigScriptError) {
         let raw = try Self.string(span)
         guard let chord = KeySymbolMapper.fromHumanReadable(raw, hyperMask: hyperMask), !chord.isUnassigned else {
@@ -357,8 +357,8 @@ extension ConfigScriptStage {
     }
 
     private mutating func addCommand(
-        _ span: omni_config_span, function: UInt32, options: omni_config_named_function_options,
-        location: omni_config_location
+        _ span: galene_config_span, function: UInt32, options: galene_config_named_function_options,
+        location: galene_config_location
     ) throws(ConfigScriptError) {
         let name = try Self.string(span).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, name.rangeOfCharacter(from: .controlCharacters) == nil else {
@@ -380,8 +380,8 @@ extension ConfigScriptStage {
     }
 
     private mutating func addRule(
-        _ fields: UnsafeBufferPointer<omni_config_field>,
-        passThrough: UnsafeBufferPointer<omni_config_span>?, location: omni_config_location
+        _ fields: UnsafeBufferPointer<galene_config_field>,
+        passThrough: UnsafeBufferPointer<galene_config_span>?, location: galene_config_location
     ) throws(ConfigScriptError) {
         let rule = try ConfigScriptRuleField.decode(
             fields, passThrough: passThrough, ordinal: UInt32(rules.count)
@@ -402,8 +402,8 @@ extension ConfigScriptStage {
     }
 
     private mutating func addEvent(
-        _ span: omni_config_span, function: UInt32, options: omni_config_named_function_options,
-        location: omni_config_location
+        _ span: galene_config_span, function: UInt32, options: galene_config_named_function_options,
+        location: galene_config_location
     ) throws(ConfigScriptError) {
         let name = try Self.string(span)
         guard let kind = ConfigScriptEventKind(rawValue: name) else {
@@ -420,8 +420,8 @@ extension ConfigScriptStage {
     }
 
     private mutating func effect(
-        _ kind: omni_config_effect_kind, words: UnsafeBufferPointer<omni_config_span>,
-        location: omni_config_location, actionID: UnsafeMutablePointer<UInt32>?
+        _ kind: galene_config_effect_kind, words: UnsafeBufferPointer<galene_config_span>,
+        location: galene_config_location, actionID: UnsafeMutablePointer<UInt32>?
     ) throws(ConfigScriptError) {
         func stage(_ command: HotkeyCommand, text: @autoclosure () -> String) throws(ConfigScriptError) {
             if let actionID {
@@ -441,16 +441,16 @@ extension ConfigScriptStage {
             }
         }
         switch kind {
-        case OMNI_CONFIG_OPEN_APP:
+        case GALENE_CONFIG_OPEN_APP:
             let bundleID = try Self.string(words[0])
             guard ActionCatalog.isValidOpenAppBundleID(bundleID) else {
                 throw ConfigScriptError(line: nil, message: "Expected an app bundle ID without whitespace.")
             }
             try stage(.openApp(bundleID), text: "openApp \(bundleID.debugDescription)")
-        case OMNI_CONFIG_SHOW_NOTICE:
+        case GALENE_CONFIG_SHOW_NOTICE:
             let message = try Self.string(words[0])
             try stage(.showNotice(message), text: "notify \(message.debugDescription)")
-        case OMNI_CONFIG_RUN_PROGRAM:
+        case GALENE_CONFIG_RUN_PROGRAM:
             var argv: [String] = []
             argv.reserveCapacity(words.count)
             for word in words { argv.append(try Self.string(word)) }
@@ -463,7 +463,7 @@ extension ConfigScriptStage {
 
 extension ConfigScriptStage {
     private mutating func declareMode(
-        _ span: omni_config_span, oneShot: Bool, location: omni_config_location
+        _ span: galene_config_span, oneShot: Bool, location: galene_config_location
     ) throws(ConfigScriptError) -> UInt32 {
         let name = try Self.string(span)
         guard NamedKeyModes.isValidName(name) else {

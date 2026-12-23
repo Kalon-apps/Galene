@@ -35,7 +35,7 @@ extension ConfigScriptStoreValue {
         }
     }
 
-    init(wire: omni_config_span) throws(ConfigScriptError) {
+    init(wire: galene_config_span) throws(ConfigScriptError) {
         guard let data = wire.data, wire.length > 0, wire.length <= ConfigScriptStore.wireLimit else {
             throw ConfigScriptStoreWireReader.invalid
         }
@@ -44,7 +44,7 @@ extension ConfigScriptStoreValue {
         guard reader.isAtEnd else { throw ConfigScriptStoreWireReader.invalid }
     }
 
-    func write(to read: inout omni_config_store_read) -> Bool {
+    func write(to read: inout galene_config_store_read) -> Bool {
         guard let data = read.bytes, read.capacity > 0 else { return false }
         let capacity = min(read.capacity, ConfigScriptStore.wireLimit)
         var writer = ConfigScriptStoreWireWriter(bytes: UnsafeMutableRawBufferPointer(start: data, count: capacity))
@@ -55,12 +55,12 @@ extension ConfigScriptStoreValue {
 }
 
 private enum StoreWireTag {
-    static let falseValue = UInt8(OMNI_CONFIG_STORE_FALSE)
-    static let trueValue = UInt8(OMNI_CONFIG_STORE_TRUE)
-    static let number = UInt8(OMNI_CONFIG_STORE_NUMBER)
-    static let string = UInt8(OMNI_CONFIG_STORE_STRING)
-    static let list = UInt8(OMNI_CONFIG_STORE_LIST)
-    static let table = UInt8(OMNI_CONFIG_STORE_TABLE)
+    static let falseValue = UInt8(GALENE_CONFIG_STORE_FALSE)
+    static let trueValue = UInt8(GALENE_CONFIG_STORE_TRUE)
+    static let number = UInt8(GALENE_CONFIG_STORE_NUMBER)
+    static let string = UInt8(GALENE_CONFIG_STORE_STRING)
+    static let list = UInt8(GALENE_CONFIG_STORE_LIST)
+    static let table = UInt8(GALENE_CONFIG_STORE_TABLE)
 }
 
 private struct ConfigScriptStoreWireReader {

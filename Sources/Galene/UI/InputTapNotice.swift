@@ -89,6 +89,6 @@ private struct InputTapNoticeView: View {
         .fixedSize(horizontal: false, vertical: true)
         .padding(16)
         .frame(width: 414, alignment: .leading)
-        .omniGlassEffect(in: RoundedRectangle(cornerRadius: 12))
+        .galeneGlassEffect(in: RoundedRectangle(cornerRadius: 12))
     }
 }

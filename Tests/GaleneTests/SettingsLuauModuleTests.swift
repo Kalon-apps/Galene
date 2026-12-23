@@ -103,7 +103,7 @@ final class SettingsLuauModuleTests: XCTestCase {
         guard case let .invalidRejected(bytes) = fixture.storage.loadOutcome().notice
         else { return XCTFail("Expected the total source byte limit") }
         XCTAssertTrue(bytes.contains("1 MiB"), bytes)
-        let limit = Int(OMNI_CONFIG_MODULE_LIMIT)
+        let limit = Int(GALENE_CONFIG_MODULE_LIMIT)
         for index in 0 ... limit { try fixture.write("part\(index).luau", "return true") }
         for count in [limit, limit + 1] {
             let calls = (0 ..< count).map { "require('./part\($0)')" }

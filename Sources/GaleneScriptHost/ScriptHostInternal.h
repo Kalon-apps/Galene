@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-namespace omni_detail {
+namespace galene_detail {
 
 struct ScriptRuntime {
     lua_State *main = nullptr;
@@ -40,8 +40,8 @@ struct CallScope {
 lua_State *openRuntime(ScriptRuntime &vm, size_t limit, void *userdata, bool trackPeak);
 void sandboxRuntime(ScriptRuntime &vm);
 void closeRuntime(ScriptRuntime &vm) noexcept;
-omni_status finish(ScriptRuntime *vm, lua_State *L, int status, char *error, size_t capacity);
-omni_status enforceBudget(ScriptRuntime *vm, omni_status status, char *error, size_t capacity);
+galene_status finish(ScriptRuntime *vm, lua_State *L, int status, char *error, size_t capacity);
+galene_status enforceBudget(ScriptRuntime *vm, galene_status status, char *error, size_t capacity);
 void copyMessage(const char *message, char *error, size_t capacity);
 void copyValueMessage(lua_State *L, int index, char *error, size_t capacity);
 uint64_t threadCPU() noexcept;

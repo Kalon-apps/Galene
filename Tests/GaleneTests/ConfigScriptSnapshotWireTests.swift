@@ -30,8 +30,8 @@ final class ConfigScriptSnapshotWireTests: XCTestCase {
             columned: Bool = false
         ) {
             section(UInt8(kind.rawValue), rows: rows, flags: UInt8(
-                (truncated ? OMNI_CONFIG_SECTION_TRUNCATED : 0) | (framed ? OMNI_CONFIG_SECTION_FRAMES : 0) |
-                    (columned ? OMNI_CONFIG_SECTION_COLUMNS : 0)
+                (truncated ? GALENE_CONFIG_SECTION_TRUNCATED : 0) | (framed ? GALENE_CONFIG_SECTION_FRAMES : 0) |
+                    (columned ? GALENE_CONFIG_SECTION_COLUMNS : 0)
             ))
         }
 
@@ -83,8 +83,8 @@ final class ConfigScriptSnapshotWireTests: XCTestCase {
             row.text(title)
             row.text(local ? fixture.origin : fixture.destination)
             row.text(display)
-            let flags = (mode == .floating ? OMNI_CONFIG_WINDOW_FLOATING : 0) |
-                (minimized ? OMNI_CONFIG_WINDOW_MINIMIZED : 0)
+            let flags = (mode == .floating ? GALENE_CONFIG_WINDOW_FLOATING : 0) |
+                (minimized ? GALENE_CONFIG_WINDOW_MINIMIZED : 0)
             row.integer(UInt8(flags))
             windows.append(row)
         }
@@ -135,21 +135,21 @@ final class ConfigScriptSnapshotWireTests: XCTestCase {
         row.integer(UInt16(tree.nodes.count))
         for node in tree.nodes {
             if let orientation = node.orientation {
-                row.integer(UInt8(OMNI_CONFIG_DWINDLE_SPLIT))
+                row.integer(UInt8(GALENE_CONFIG_DWINDLE_SPLIT))
                 row.integer(UInt8(
-                    orientation == .vertical ? OMNI_CONFIG_DWINDLE_VERTICAL : OMNI_CONFIG_DWINDLE_HORIZONTAL
+                    orientation == .vertical ? GALENE_CONFIG_DWINDLE_VERTICAL : GALENE_CONFIG_DWINDLE_HORIZONTAL
                 ))
                 row.integer(Double(node.ratio).bitPattern)
                 continue
             }
             let members = tree.members[node.members]
             let active = try XCTUnwrap(members.firstIndex { $0.token == node.active }) - members.startIndex
-            row.integer(UInt8(OMNI_CONFIG_DWINDLE_LEAF))
+            row.integer(UInt8(GALENE_CONFIG_DWINDLE_LEAF))
             row.integer(UInt16(active + 1))
             row.integer(UInt16(members.count))
             for member in members { row.text(ConfigScriptWindowID.string(member.token, session: session)) }
         }
-        row.integer(UInt8(OMNI_CONFIG_DWINDLE_DOWN))
+        row.integer(UInt8(GALENE_CONFIG_DWINDLE_DOWN))
         let digits = UInt64.bitWidth / 4
         row.text(String(repeating: "0", count: digits))
         var expected = Wire()
@@ -159,7 +159,7 @@ final class ConfigScriptSnapshotWireTests: XCTestCase {
             row.text(monitor.name)
             return row
         })
-        expected.section(UInt8(OMNI_CONFIG_SECTION_DWINDLE), rows: [row])
+        expected.section(UInt8(GALENE_CONFIG_SECTION_DWINDLE), rows: [row])
         var pool = ConfigScriptSnapshotPool()
         let actual = base.controller.configScriptSnapshot(
             reads: [.monitors, .dwindle], target: base.controller.configScriptTarget(), pool: &pool
@@ -182,7 +182,7 @@ final class ConfigScriptSnapshotWireTests: XCTestCase {
         func row(_ title: String) -> Wire {
             var row = Wire()
             for field in [id, bundle, title, fixture.origin, display.scriptIdentifier] { row.text(field) }
-            row.integer(UInt8(OMNI_CONFIG_WINDOW_FLOATING))
+            row.integer(UInt8(GALENE_CONFIG_WINDOW_FLOATING))
             return row
         }
         var empty = Wire()
@@ -239,14 +239,14 @@ final class ConfigScriptSnapshotWireTests: XCTestCase {
             var row = Wire()
             row.text(fixture.id(id))
             for field in [bundle, title, "1", display.id.scriptIdentifier] { row.text(field) }
-            row.integer(UInt8(id == floating ? OMNI_CONFIG_WINDOW_FLOATING : 0))
+            row.integer(UInt8(id == floating ? GALENE_CONFIG_WINDOW_FLOATING : 0))
             if columned { row.integer(UInt16(numbers[base.token(id)] ?? 0)) }
             guard framed else { return row }
             guard id == floating else {
                 row.integer(UInt8.zero)
                 return row
             }
-            row.integer(UInt8(OMNI_CONFIG_FRAME_PRESENT))
+            row.integer(UInt8(GALENE_CONFIG_FRAME_PRESENT))
             row.rect(frame)
             return row
         }
@@ -291,9 +291,9 @@ final class ConfigScriptSnapshotWireTests: XCTestCase {
             var row = Wire()
             row.text(ConfigScriptWindowID.string(token, session: controller.scriptSession.identity))
             for field in [bundle, title, fixture.origin, monitor.id.scriptIdentifier] { row.text(field) }
-            row.integer(UInt8(OMNI_CONFIG_WINDOW_FLOATING))
+            row.integer(UInt8(GALENE_CONFIG_WINDOW_FLOATING))
             guard framed else { return row }
-            row.integer(UInt8(OMNI_CONFIG_FRAME_PRESENT))
+            row.integer(UInt8(GALENE_CONFIG_FRAME_PRESENT))
             row.rect(frame)
             return row
         }

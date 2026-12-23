@@ -21,7 +21,7 @@ struct FloatingFrameFields: Equatable, Sendable {
 }
 
 extension FloatingFrameFields {
-    init(fields: UnsafeBufferPointer<omni_config_field>) throws(ConfigScriptError) {
+    init(fields: UnsafeBufferPointer<galene_config_field>) throws(ConfigScriptError) {
         guard !fields.isEmpty else { throw Self.failure("set-floating-frame needs x, y, width or height.") }
         var x: CGFloat?
         var y: CGFloat?
@@ -43,14 +43,14 @@ extension FloatingFrameFields {
         self.init(x: x, y: y, width: width, height: height)
     }
 
-    private static func number(_ field: omni_config_field) throws(ConfigScriptError) -> CGFloat {
-        guard field.kind == OMNI_CONFIG_NUMBER, field.number_value.isFinite else {
+    private static func number(_ field: galene_config_field) throws(ConfigScriptError) -> CGFloat {
+        guard field.kind == GALENE_CONFIG_NUMBER, field.number_value.isFinite else {
             throw failure("Frame field '\(field.nameText)' must be a finite number.")
         }
         return CGFloat(field.number_value)
     }
 
-    private static func size(_ field: omni_config_field) throws(ConfigScriptError) -> CGFloat {
+    private static func size(_ field: galene_config_field) throws(ConfigScriptError) -> CGFloat {
         let value = try number(field)
         guard value > 0 else { throw failure("Frame field '\(field.nameText)' must be greater than 0.") }
         return value

@@ -65,7 +65,7 @@ final class NiriResizeIncrementTests: XCTestCase {
         await fulfillment(of: [published], timeout: failureBound)
         config.onReloadProcessed = nil
         XCTAssertNil(config.diagnostic)
-        XCTAssertEqual(omni_config_live_vm_count(), 0)
+        XCTAssertEqual(galene_config_live_vm_count(), 0)
 
         let guiRows = try increments.map { chord, percent in
             try HotkeyBinding(
@@ -86,7 +86,7 @@ final class NiriResizeIncrementTests: XCTestCase {
             expectedWidth += CGFloat(percent) / 100
             assertSpan(fixture, primary: true, expected: expectedWidth)
         }
-        XCTAssertEqual(omni_config_live_vm_count(), 0)
+        XCTAssertEqual(galene_config_live_vm_count(), 0)
     }
 
     func testFunctionShortcutResizesForTheAppCapturedAtPress() async throws {

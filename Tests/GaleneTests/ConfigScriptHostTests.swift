@@ -79,25 +79,25 @@ final class ConfigScriptHostTests: XCTestCase {
     }
 
     func testNativeEffectsValidateArgumentShapePathsAndByteBounds() async throws {
-        let wordLimit = Int(OMNI_CONFIG_ARG_BYTE_LIMIT)
+        let wordLimit = Int(GALENE_CONFIG_ARG_BYTE_LIMIT)
         let word = "string.rep('x', \(wordLimit))"
-        let wordsAtLimit = Int(OMNI_CONFIG_ARGV_BYTE_LIMIT) / wordLimit
+        let wordsAtLimit = Int(GALENE_CONFIG_ARGV_BYTE_LIMIT) / wordLimit
         let valid = [
-            "wm.act.openApp(string.rep('a', \(OMNI_CONFIG_BUNDLE_BYTE_LIMIT)))",
-            "wm.act.notify(string.rep('a', \(OMNI_CONFIG_NOTICE_BYTE_LIMIT)))",
-            "wm.act.launch(table.create(\(OMNI_CONFIG_ARGC_LIMIT), 'x'))",
+            "wm.act.openApp(string.rep('a', \(GALENE_CONFIG_BUNDLE_BYTE_LIMIT)))",
+            "wm.act.notify(string.rep('a', \(GALENE_CONFIG_NOTICE_BYTE_LIMIT)))",
+            "wm.act.launch(table.create(\(GALENE_CONFIG_ARGC_LIMIT), 'x'))",
             "wm.act.launch(table.create(\(wordsAtLimit), \(word)))"
         ]
         _ = try await evaluate((["local wm = omniwm"] + valid).joined(separator: "\n"))
         let invalid = [
             "wm.act.openApp('')", "wm.act.openApp('Not an app ID')", "wm.act.notify('')",
-            "wm.act.openApp(string.rep('a', \(OMNI_CONFIG_BUNDLE_BYTE_LIMIT + 1)))",
-            "wm.act.notify(string.rep('a', \(OMNI_CONFIG_NOTICE_BYTE_LIMIT + 1)))", "wm.act.notify(string.char(255))",
+            "wm.act.openApp(string.rep('a', \(GALENE_CONFIG_BUNDLE_BYTE_LIMIT + 1)))",
+            "wm.act.notify(string.rep('a', \(GALENE_CONFIG_NOTICE_BYTE_LIMIT + 1)))", "wm.act.notify(string.char(255))",
             "wm.act.launch('one string')", "wm.act.launch({})", "wm.act.launch({ '' })",
             "wm.act.launch({ 'relative/program' })",
             "wm.act.launch({ [1] = 'program', [3] = 'hole' })", "wm.act.launch({ 'program', named = 'extra' })",
             "wm.act.launch({ 'program', true })", "wm.act.launch({ 'program', string.char(0) })",
-            "wm.act.launch(table.create(\(OMNI_CONFIG_ARGC_LIMIT + 1), 'x'))",
+            "wm.act.launch(table.create(\(GALENE_CONFIG_ARGC_LIMIT + 1), 'x'))",
             "wm.act.launch({ 'program', string.rep('x', \(wordLimit + 1)) })",
             "wm.act.launch(table.create(\(wordsAtLimit + 1), \(word)))"
         ]
@@ -136,7 +136,7 @@ final class ConfigScriptHostTests: XCTestCase {
         var source: [String] = []
         var expected: [HotkeyCommand] = []
         let scratchpads = IPCScratchpadSlots.range
-        let workspaces = [1, Int(OMNI_CONFIG_MAX_SAFE_INTEGER)]
+        let workspaces = [1, Int(GALENE_CONFIG_MAX_SAFE_INTEGER)]
         let chords = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
         for group in ConfigScriptCommandParser.inventory() {
             for descriptor in group.forms {
@@ -170,7 +170,7 @@ final class ConfigScriptHostTests: XCTestCase {
     }
 
     func testInvalidNumericSelectorsAreRejectedAtTheirCallSites() async throws {
-        let bound = OMNI_CONFIG_MAX_SAFE_INTEGER
+        let bound = GALENE_CONFIG_MAX_SAFE_INTEGER
         let unsafeNumbers = ["0", "-1", "1 / 2", "0 / 0", "math.huge", "-math.huge", "\(bound) + 1"]
         let badSelectors = unsafeNumbers.map { ("switchWorkspace(\($0))", "positive safe integer") }
         let pastScratchpads = IPCScratchpadSlots.range.upperBound + 1
@@ -280,7 +280,7 @@ final class ConfigScriptHostTests: XCTestCase {
     }
 
     func testTruncatedMessagesEndOnScalars() async throws {
-        let unexpected = String(repeating: "🧪", count: Int(OMNI_CONFIG_ERROR_CAPACITY))
+        let unexpected = String(repeating: "🧪", count: Int(GALENE_CONFIG_ERROR_CAPACITY))
         for code in ["omniwm.cmd['\(unexpected)']()", "error('\(unexpected)')"] {
             let error = try await rejection(code)
             XCTAssertTrue(error.message.contains("🧪"))
@@ -289,7 +289,7 @@ final class ConfigScriptHostTests: XCTestCase {
     }
 
     func testHostCapsBoundActionAndBindingCountsBeforeNativeStaging() {
-        let limit = Int(OMNI_CONFIG_DECLARATION_LIMIT)
+        let limit = Int(GALENE_CONFIG_DECLARATION_LIMIT)
         let loops = [
             "omniwm.cmd.openSettings()",
             "omniwm.keymap.set('Option+J', action)",
@@ -299,28 +299,28 @@ final class ConfigScriptHostTests: XCTestCase {
             for count in [limit, limit + 1] {
                 let firstAction = statement.contains("keymap") ? "local action = omniwm.cmd.openSettings()" : ""
                 let script = "\(firstAction)\nfor i = 1, \(count) do \(statement) end"
-                var callbacks = omni_config_callbacks(
+                var callbacks = galene_config_callbacks(
                     resolve: { _, _, _, _, _, actionID, _, _ in
                         actionID?.pointee = 0
-                        return omni_config_live_vm_count() > 0
+                        return galene_config_live_vm_count() > 0
                     },
                     bind: { _, _, _, _, _, _, _ in true }, read_module: nil, rule: nil,
                     bind_function: nil, dispatch: nil, log: nil,
                     named_function: { _, event, _, _, _, _, _, _ in event },
                     effect: nil, window: nil, mark: nil, workspace: nil, rule_apply: nil,
                     dwindle: nil, mode: nil,
-                    store: omni_config_store_callbacks(), launch_capture: nil, batch: nil, placement: nil
+                    store: galene_config_store_callbacks(), launch_capture: nil, batch: nil, placement: nil
                 )
-                var stats = omni_config_stats()
+                var stats = galene_config_stats()
                 var message = [CChar](repeating: 0, count: 256)
                 let status = script.withCString { pointer in
-                    omni_config_evaluate(
-                        "@init.luau", omni_config_span(data: pointer, length: script.utf8.count),
+                    galene_config_evaluate(
+                        "@init.luau", galene_config_span(data: pointer, length: script.utf8.count),
                         ConfigScriptLoader.heapLimit, ConfigScriptLoader.cpuBudget, &callbacks, nil,
                         &stats, &message, message.count
                     )
                 }
-                XCTAssertEqual(status == OMNI_OK, count == limit, "\(statement), \(count)")
+                XCTAssertEqual(status == GALENE_OK, count == limit, "\(statement), \(count)")
             }
         }
     }
@@ -333,8 +333,8 @@ func assertConfigVMEntries(
     line: UInt = #line
 ) {
     #if DEBUG || OMNIWM_LIVE_CHECKS
-        XCTAssertEqual(omni_config_vm_entry_count() - start, expected, file: file, line: line)
+        XCTAssertEqual(galene_config_vm_entry_count() - start, expected, file: file, line: line)
     #else
-        XCTAssertEqual(omni_config_vm_entry_count(), 0, file: file, line: line)
+        XCTAssertEqual(galene_config_vm_entry_count(), 0, file: file, line: line)
     #endif
 }

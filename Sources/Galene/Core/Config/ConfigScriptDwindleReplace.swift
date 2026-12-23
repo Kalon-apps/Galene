@@ -8,7 +8,7 @@ struct ConfigScriptDwindleReplace: Equatable, Sendable {
     let session: ConfigScriptSession?
     let request: DwindleTreeRequest
 
-    init(tree: omni_config_dwindle_tree) throws(ConfigScriptError) {
+    init(tree: galene_config_dwindle_tree) throws(ConfigScriptError) {
         guard let workspaceId = UUID(uuidString: Self.string(tree.workspace_id)) else {
             throw ConfigScriptError(line: nil, message: "Expected the workspaceId of ctx.dwindle.")
         }
@@ -35,8 +35,8 @@ struct ConfigScriptDwindleReplace: Equatable, Sendable {
         nodes.reserveCapacity(tree.node_count)
         for index in 0 ..< tree.node_count {
             let node = tree.nodes[index]
-            if node.kind == OMNI_CONFIG_DWINDLE_SPLIT {
-                let orientation: DwindleOrientation = node.orientation == OMNI_CONFIG_DWINDLE_VERTICAL
+            if node.kind == GALENE_CONFIG_DWINDLE_SPLIT {
+                let orientation: DwindleOrientation = node.orientation == GALENE_CONFIG_DWINDLE_VERTICAL
                     ? .vertical : .horizontal
                 nodes.append(.split(orientation, ratio: node.ratio))
             } else {
@@ -52,15 +52,15 @@ struct ConfigScriptDwindleReplace: Equatable, Sendable {
     }
 
     private static let directions: [UInt8: Direction] = [
-        UInt8(OMNI_CONFIG_DWINDLE_LEFT): .left, UInt8(OMNI_CONFIG_DWINDLE_RIGHT): .right,
-        UInt8(OMNI_CONFIG_DWINDLE_UP): .up, UInt8(OMNI_CONFIG_DWINDLE_DOWN): .down
+        UInt8(GALENE_CONFIG_DWINDLE_LEFT): .left, UInt8(GALENE_CONFIG_DWINDLE_RIGHT): .right,
+        UInt8(GALENE_CONFIG_DWINDLE_UP): .up, UInt8(GALENE_CONFIG_DWINDLE_DOWN): .down
     ]
 
-    private static func bytes(_ span: omni_config_span) -> UnsafeRawBufferPointer {
+    private static func bytes(_ span: galene_config_span) -> UnsafeRawBufferPointer {
         UnsafeRawBufferPointer(start: span.data, count: span.length)
     }
 
-    private static func string(_ span: omni_config_span) -> String {
+    private static func string(_ span: galene_config_span) -> String {
         String(decoding: bytes(span), as: UTF8.self)
     }
 }

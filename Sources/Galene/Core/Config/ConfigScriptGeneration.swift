@@ -128,19 +128,19 @@ actor ConfigScriptGeneration {
     private func evaluate(
         _ source: Data, declarations: inout ConfigScriptStage
     ) throws -> ConfigScriptEvaluation {
-        var stats = omni_config_stats()
+        var stats = galene_config_stats()
         var callbacks = ConfigScriptStage.callbacks
-        var error = [CChar](repeating: 0, count: Int(OMNI_CONFIG_ERROR_CAPACITY))
+        var error = [CChar](repeating: 0, count: Int(GALENE_CONFIG_ERROR_CAPACITY))
         let status = source.withUnsafeBytes { bytes in
-            let span = omni_config_span(data: bytes.bindMemory(to: CChar.self).baseAddress, length: bytes.count)
+            let span = galene_config_span(data: bytes.bindMemory(to: CChar.self).baseAddress, length: bytes.count)
             return withUnsafeMutablePointer(to: &declarations) { context in
-                omni_config_load(
+                galene_config_load(
                     "@init.luau", span, ConfigScriptLoader.heapLimit, ConfigScriptLoader.cpuBudget,
                     &callbacks, context, &stats, &error, error.count, &resident
                 )
             }
         }
-        guard status == OMNI_OK else {
+        guard status == GALENE_OK else {
             throw ConfigScriptError(
                 line: stats.location.line > 0 ? Int(stats.location.line) : nil,
                 message: error.withUnsafeBufferPointer { String(cString: $0.baseAddress!) },
@@ -173,16 +173,16 @@ actor ConfigScriptGeneration {
     }
 
     isolated deinit {
-        omni_config_destroy(resident)
+        galene_config_destroy(resident)
     }
 
     func releaseTimer(_ timer: ConfigScriptTimer) {
-        if let resident { omni_config_release_timer(resident, timer.reference) }
+        if let resident { galene_config_release_timer(resident, timer.reference) }
         releaseIdleVM()
     }
 
     func releaseLaunch(reference: UInt32) {
-        if let resident { omni_config_release_launch(resident, reference) }
+        if let resident { galene_config_release_launch(resident, reference) }
         releaseIdleVM()
     }
 
@@ -193,7 +193,7 @@ actor ConfigScriptGeneration {
             let index = remaining.trailingZeroBitCount
             remaining &= remaining - 1
             if case let .launchCapture(request) = effects[index].operation {
-                omni_config_release_launch(resident, request.reference)
+                galene_config_release_launch(resident, request.reference)
             }
         }
         releaseIdleVM()
@@ -203,8 +203,8 @@ actor ConfigScriptGeneration {
         guard timerWorkers.jobs.isEmpty,
               functions.isEmpty || timersRetired.load(ordering: .acquiring), let current = resident
         else { return }
-        if omni_config_has_launches(current), !timersRetired.load(ordering: .acquiring) { return }
-        omni_config_destroy(current)
+        if galene_config_has_launches(current), !timersRetired.load(ordering: .acquiring) { return }
+        galene_config_destroy(current)
         resident = nil
         timerWorkers.runtime = nil
         timerWorkers.now = nil
@@ -263,27 +263,27 @@ actor ConfigScriptGeneration {
 
     func invoke(
         reference: UInt32, input: borrowing ConfigScriptInvocationInput, snapshot: ConfigScriptSnapshot? = nil,
-        launchResult: UnsafePointer<omni_config_launch_result>? = nil
+        launchResult: UnsafePointer<galene_config_launch_result>? = nil
     ) throws(ConfigScriptError) -> ConfigScriptInvocation {
         guard !Task.isCancelled, let resident, launchResult == nil || timerGenerationActive else { throw Self.retired }
-        var stats = omni_config_stats()
+        var stats = galene_config_stats()
         var diagnostic: ConfigScriptError?
-        withUnsafeTemporaryAllocation(of: CChar.self, capacity: Int(OMNI_CONFIG_ERROR_CAPACITY)) { buffer in
+        withUnsafeTemporaryAllocation(of: CChar.self, capacity: Int(GALENE_CONFIG_ERROR_CAPACITY)) { buffer in
             let status = input.withTrigger(snapshot: snapshot) { trigger in
                 withUnsafeMutablePointer(to: &stage) { state in
                     if let launchResult {
-                        return omni_config_invoke_launch_result(
+                        return galene_config_invoke_launch_result(
                             resident, reference, trigger, launchResult, Self.callbackBudget, state, &stats,
                             buffer.baseAddress, buffer.count
                         )
                     }
-                    return omni_config_invoke(
+                    return galene_config_invoke(
                         resident, reference, trigger, Self.callbackBudget, state, &stats,
                         buffer.baseAddress, buffer.count
                     )
                 }
             }
-            if status != OMNI_OK {
+            if status != GALENE_OK {
                 diagnostic = ConfigScriptError(
                     line: stats.location.line > 0 ? Int(stats.location.line) : nil,
                     message: String(cString: buffer.baseAddress!),
@@ -330,7 +330,7 @@ actor ConfigScriptGeneration {
     func stopTimers() {
         timersRetired.store(true, ordering: .releasing)
         timerWorkers.stop()
-        if let resident { omni_config_clear_launches(resident) }
+        if let resident { galene_config_clear_launches(resident) }
         releaseIdleVM()
     }
 
@@ -339,7 +339,7 @@ actor ConfigScriptGeneration {
     ) throws(ConfigScriptError) {
         var commit = false
         defer {
-            if created != 0 { omni_config_finish_timers(resident, created, commit) }
+            if created != 0 { galene_config_finish_timers(resident, created, commit) }
             if commit { commitTimerEdits(in: resident, created: created, rearmed: rearmed) }
         }
         if storeUsed { try finishStore(committing: successful && canRunTimers) }
@@ -356,7 +356,7 @@ actor ConfigScriptGeneration {
             let bit = UInt32(1) << slot
             slots &= slots - 1
             let arm: ConfigScriptTimerWorkers.Arm? = if let committedAt, rearmed & bit != 0 {
-                timerWorkers.newArm(deadline: committedAt.advanced(by: .seconds(omni_config_timer_rearm(
+                timerWorkers.newArm(deadline: committedAt.advanced(by: .seconds(galene_config_timer_rearm(
                     resident,
                     slot
                 ))))
@@ -390,12 +390,12 @@ actor ConfigScriptGeneration {
 
 extension ConfigScriptGeneration {
     private func finishCapturedInvocation(
-        _ stats: omni_config_stats, in resident: OpaquePointer, diagnostic: ConfigScriptError?
+        _ stats: galene_config_stats, in resident: OpaquePointer, diagnostic: ConfigScriptError?
     ) throws(ConfigScriptError) -> ConfigScriptInvocation {
         if stats.cancelled_timers != 0 { timerWorkers.cancel(mask: stats.cancelled_timers) }
         var commitLaunches = false
         defer {
-            omni_config_finish_launches(resident, commitLaunches)
+            galene_config_finish_launches(resident, commitLaunches)
             stage.dispatched = []
             stage.launchCaptureMask = 0
         }

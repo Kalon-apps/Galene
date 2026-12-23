@@ -69,9 +69,9 @@ struct ConfigScriptWindowRequest: Equatable, Sendable {
     }
 
     init(
-        words: UnsafeBufferPointer<omni_config_span>,
+        words: UnsafeBufferPointer<galene_config_span>,
         selector: UInt64 = 0,
-        destination: UnsafeBufferPointer<omni_config_field>? = nil
+        destination: UnsafeBufferPointer<galene_config_field>? = nil
     ) throws(ConfigScriptError) {
         guard (2 ... 3).contains(words.count), let name = Self.actionName(Self.bytes(words[0])) else {
             throw Self.invalid
@@ -115,7 +115,7 @@ struct ConfigScriptWindowRequest: Equatable, Sendable {
     private static let invalid = ConfigScriptError(line: nil, message: "Invalid window action or arguments.")
     private static let actionNames = ConfigScriptWindowActionName.allCases
 
-    private static func bytes(_ span: omni_config_span) -> UnsafeRawBufferPointer {
+    private static func bytes(_ span: galene_config_span) -> UnsafeRawBufferPointer {
         UnsafeRawBufferPointer(start: span.data, count: span.length)
     }
 

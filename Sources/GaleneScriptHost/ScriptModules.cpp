@@ -9,9 +9,9 @@
 #include <cstdlib>
 #include <cstring>
 
-namespace omni_detail {
+namespace galene_detail {
 
-static omni_config_location scriptLocation(lua_State *L, ModuleRuntime &vm, lua_Debug &frame) {
+static galene_config_location scriptLocation(lua_State *L, ModuleRuntime &vm, lua_Debug &frame) {
     for (int level = 0; lua_getinfo(L, level, "sl", &frame); level++) {
         if (frame.currentline <= 0 || frame.source == nullptr) {
             continue;
@@ -22,10 +22,10 @@ static omni_config_location scriptLocation(lua_State *L, ModuleRuntime &vm, lua_
             }
         }
     }
-    return vm.invoking ? vm.location : omni_config_location{vm.chain.back(), 0};
+    return vm.invoking ? vm.location : galene_config_location{vm.chain.back(), 0};
 }
 
-omni_config_location declarationSite(lua_State *L, ModuleRuntime &vm) {
+galene_config_location declarationSite(lua_State *L, ModuleRuntime &vm) {
     lua_Debug frame{};
     return scriptLocation(L, vm, frame);
 }
@@ -49,7 +49,7 @@ void trimUTF8End(char *bytes, size_t capacity) {
     }
 }
 
-[[noreturn]] void reject(lua_State *L, ModuleRuntime &vm, omni_config_location location, const char *reason) {
+[[noreturn]] void reject(lua_State *L, ModuleRuntime &vm, galene_config_location location, const char *reason) {
     if (!vm.rejected) {
         vm.rejected = true;
         vm.location = location;
@@ -61,18 +61,18 @@ void trimUTF8End(char *bytes, size_t capacity) {
     luaL_error(L, "%s", vm.failure);
 }
 
-void chargeTokenBytes(lua_State *L, ModuleRuntime &vm, size_t length, omni_config_location location) {
-    if (length > OMNI_CONFIG_BYTE_LIMIT - vm.tokenBytes) {
+void chargeTokenBytes(lua_State *L, ModuleRuntime &vm, size_t length, galene_config_location location) {
+    if (length > GALENE_CONFIG_BYTE_LIMIT - vm.tokenBytes) {
         reject(L, vm, location, "config declarations exceeded their byte limit");
     }
     vm.tokenBytes += length;
 }
 
-omni_config_span token(lua_State *L, ModuleRuntime &vm, int index, omni_config_location location) {
+galene_config_span token(lua_State *L, ModuleRuntime &vm, int index, galene_config_location location) {
     if (lua_type(L, index) != LUA_TSTRING) {
         reject(L, vm, location, "expected a string token");
     }
-    omni_config_span span;
+    galene_config_span span;
     span.data = lua_tolstring(L, index, &span.length);
     chargeTokenBytes(L, vm, span.length, location);
     return span;
@@ -118,7 +118,7 @@ static void compileError(const char *bytes, size_t size, int &line, char *error,
     }
 }
 
-omni_status loadChunk(lua_State *L, const char *name, omni_config_span source, int &line,
+galene_status loadChunk(lua_State *L, const char *name, galene_config_span source, int &line,
     char *error, size_t capacity) {
     lua_CompileOptions options = scriptCompileOptions();
     size_t size = 0;
@@ -126,17 +126,17 @@ omni_status loadChunk(lua_State *L, const char *name, omni_config_span source, i
         luau_compile(source.data ? source.data : "", source.length, &options, &size), std::free);
     if (!bytecode || size == 0) {
         copyMessage("compiler allocation failed", error, capacity);
-        return OMNI_ERR_MEMORY;
+        return GALENE_ERR_MEMORY;
     }
     if (bytecode.get()[0] == 0) {
         compileError(bytecode.get() + 1, size - 1, line, error, capacity);
-        return OMNI_ERR_COMPILE;
+        return GALENE_ERR_COMPILE;
     }
     if (luau_load(L, name, bytecode.get(), size, 0) != 0) {
         copyValueMessage(L, -1, error, capacity);
-        return OMNI_ERR_MEMORY;
+        return GALENE_ERR_MEMORY;
     }
-    return OMNI_OK;
+    return GALENE_OK;
 }
 
 int requireConfigModule(lua_State *L) {
@@ -149,12 +149,12 @@ int requireConfigModule(lua_State *L) {
     if (lua_gettop(L) != 1 || !vm.readModule) {
         reject(L, vm, site, "require expects one relative module path");
     }
-    omni_config_span spec = token(L, vm, 1, site);
-    omni_config_module module{};
+    galene_config_span spec = token(L, vm, 1, site);
+    galene_config_module module{};
     if (!vm.readModule(vm.context, site.source_id, spec, &module, vm.failure, sizeof vm.failure)) {
         reject(L, vm, site, vm.failure[0] ? vm.failure : "unavailable module");
     }
-    if (module.id > OMNI_CONFIG_MODULE_LIMIT || module.id > vm.modules.size()
+    if (module.id > GALENE_CONFIG_MODULE_LIMIT || module.id > vm.modules.size()
         || !module.name.data || (!module.source.data && module.source.length)) {
         reject(L, vm, site, "invalid module source");
     }
@@ -180,9 +180,9 @@ int requireConfigModule(lua_State *L) {
     lua_xpush(vm.main, moduleThread, LUA_GLOBALSINDEX);
     lua_replace(moduleThread, LUA_GLOBALSINDEX);
     luaL_sandboxthread(moduleThread);
-    omni_config_location moduleSite{module.id, 0};
+    galene_config_location moduleSite{module.id, 0};
     if (loadChunk(moduleThread, vm.modules[module.id].chunk.c_str(), module.source, moduleSite.line,
-        vm.failure, sizeof vm.failure) != OMNI_OK) {
+        vm.failure, sizeof vm.failure) != GALENE_OK) {
         reject(L, vm, moduleSite, vm.failure);
     }
     lua_xmove(moduleThread, L, 1);
@@ -204,22 +204,22 @@ int requireConfigModule(lua_State *L) {
     return 1;
 }
 
-omni_status finishModuleCall(ModuleRuntime &vm, lua_State *L, int result, char *error, size_t capacity) {
+galene_status finishModuleCall(ModuleRuntime &vm, lua_State *L, int result, char *error, size_t capacity) {
     if (vm.latched) {
         if (!vm.rejected) {
             vm.location = declarationSite(L, vm);
         }
         copyMessage("script exceeded its CPU budget", error, capacity);
-        return OMNI_ERR_TIMEOUT;
+        return GALENE_ERR_TIMEOUT;
     }
     if (vm.rejected) {
         copyMessage(vm.failure, error, capacity);
-        return OMNI_ERR_RUNTIME;
+        return GALENE_ERR_RUNTIME;
     }
     if (vm.chain.size() != 1 && result == LUA_OK) {
         vm.location = {vm.chain.back(), 0};
         copyMessage("module load did not complete", error, capacity);
-        return OMNI_ERR_RUNTIME;
+        return GALENE_ERR_RUNTIME;
     }
     lua_Debug frame{};
     if (result != LUA_OK) {

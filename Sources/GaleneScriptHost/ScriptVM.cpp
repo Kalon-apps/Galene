@@ -14,7 +14,7 @@
 
 namespace {
 
-using omni_detail::ScriptRuntime;
+using galene_detail::ScriptRuntime;
 
 constexpr uint64_t unboundedBudget = UINT64_MAX / 2;
 constexpr uint64_t maximumArm = 3600ull * 1000000000ull;
@@ -70,7 +70,7 @@ void budgetHook(lua_State *L, int gc) {
     if (!vm->pending.exchange(false, std::memory_order_acq_rel)) {
         return;
     }
-    uint64_t used = omni_detail::threadCPU() - vm->callStartCPU;
+    uint64_t used = galene_detail::threadCPU() - vm->callStartCPU;
     if (used > vm->budget) {
         vm->latched = true;
         raiseBudget(L);
@@ -121,7 +121,7 @@ void *allocate(void *ud, void *ptr, size_t oldSize, size_t newSize) {
 
 }
 
-namespace omni_detail {
+namespace galene_detail {
 
 lua_State *openRuntime(ScriptRuntime &vm, size_t limit, void *userdata, bool trackPeak) {
     enableLuauFlags();
@@ -223,30 +223,30 @@ CallScope::~CallScope() {
     __atomic_store_n(&lua_callbacks(vm->main)->interrupt, nullptr, __ATOMIC_RELAXED);
 }
 
-omni_status enforceBudget(ScriptRuntime *vm, omni_status status, char *error, size_t capacity) {
-    if (status != OMNI_OK || vm->lastCallCPU <= vm->budget) {
+galene_status enforceBudget(ScriptRuntime *vm, galene_status status, char *error, size_t capacity) {
+    if (status != GALENE_OK || vm->lastCallCPU <= vm->budget) {
         return status;
     }
     copyMessage("script exceeded its CPU budget", error, capacity);
-    return OMNI_ERR_TIMEOUT;
+    return GALENE_ERR_TIMEOUT;
 }
 
-omni_status finish(ScriptRuntime *vm, lua_State *L, int status, char *error, size_t capacity) {
+galene_status finish(ScriptRuntime *vm, lua_State *L, int status, char *error, size_t capacity) {
     if (vm->latched) {
         copyValueMessage(L, -1, error, capacity);
         lua_settop(L, 0);
-        return OMNI_ERR_TIMEOUT;
+        return GALENE_ERR_TIMEOUT;
     }
     if (status == LUA_OK) {
-        return OMNI_OK;
+        return GALENE_OK;
     }
     copyValueMessage(L, -1, error, capacity);
     lua_settop(L, 0);
     if (status == LUA_ERRMEM) {
         lua_gc(vm->main, LUA_GCCOLLECT, 0);
-        return OMNI_ERR_MEMORY;
+        return GALENE_ERR_MEMORY;
     }
-    return OMNI_ERR_RUNTIME;
+    return GALENE_ERR_RUNTIME;
 }
 
 }

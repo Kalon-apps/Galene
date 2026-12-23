@@ -58,11 +58,11 @@ enum ConfigScriptRuleField: String, CaseIterable {
     }
 
     static func decode(
-        _ fields: UnsafeBufferPointer<omni_config_field>,
-        passThrough chords: UnsafeBufferPointer<omni_config_span>?,
+        _ fields: UnsafeBufferPointer<galene_config_field>,
+        passThrough chords: UnsafeBufferPointer<galene_config_span>?,
         ordinal: UInt32
     ) throws(ConfigScriptError) -> AppRule {
-        var values: [Self: omni_config_field] = [:]
+        var values: [Self: galene_config_field] = [:]
         values.reserveCapacity(fields.count)
         for field in fields {
             let name = try string(field.name)
@@ -109,7 +109,7 @@ enum ConfigScriptRuleField: String, CaseIterable {
     }
 
     private static func decodePassThrough(
-        _ chords: UnsafeBufferPointer<omni_config_span>?
+        _ chords: UnsafeBufferPointer<galene_config_span>?
     ) throws(ConfigScriptError) -> AppRuleShortcutPassThrough {
         guard let chords else { return .unspecified }
         guard chords.count <= AppRuleShortcutPassThrough.maximumCount else {
@@ -127,15 +127,15 @@ enum ConfigScriptRuleField: String, CaseIterable {
         }
     }
 
-    private func accepts(_ field: omni_config_field) -> Bool {
+    private func accepts(_ field: galene_config_field) -> Bool {
         switch kind {
         case .string,
              .uuid,
              .layout,
-             .borderPlacement: field.kind == OMNI_CONFIG_STRING
-        case .boolean: field.kind == OMNI_CONFIG_BOOLEAN
-        case .number: field.kind == OMNI_CONFIG_NUMBER
-        case .integer: field.kind == OMNI_CONFIG_NUMBER && Int(exactly: field.number_value) != nil
+             .borderPlacement: field.kind == GALENE_CONFIG_STRING
+        case .boolean: field.kind == GALENE_CONFIG_BOOLEAN
+        case .number: field.kind == GALENE_CONFIG_NUMBER
+        case .integer: field.kind == GALENE_CONFIG_NUMBER && Int(exactly: field.number_value) != nil
         case .chordList: false
         }
     }
@@ -154,7 +154,7 @@ enum ConfigScriptRuleField: String, CaseIterable {
         ))
     }
 
-    private static func string(_ span: omni_config_span) throws(ConfigScriptError) -> String {
+    private static func string(_ span: galene_config_span) throws(ConfigScriptError) -> String {
         let bytes = UnsafeRawBufferPointer(start: span.data, count: span.length)
         guard let value = String(bytes: bytes, encoding: .utf8) else {
             throw invalid("Rule names and string values must be valid UTF-8.")

@@ -50,7 +50,7 @@ extension ConfigScriptEventKind {
 
 extension ConfigScriptEventFilter {
     static func decode(
-        _ pointer: UnsafePointer<omni_config_event_filter>?, for kind: ConfigScriptEventKind
+        _ pointer: UnsafePointer<galene_config_event_filter>?, for kind: ConfigScriptEventKind
     ) throws(ConfigScriptError) -> Self? {
         guard let fields = pointer?.pointee else { return nil }
         let allowed = kind.filterFields
@@ -62,7 +62,7 @@ extension ConfigScriptEventFilter {
     }
 
     private static func bytes(
-        _ values: omni_config_filter_values, _ key: String, allowed: Bool, kind: ConfigScriptEventKind
+        _ values: galene_config_filter_values, _ key: String, allowed: Bool, kind: ConfigScriptEventKind
     ) throws(ConfigScriptError) -> [[UInt8]] {
         let words = UnsafeBufferPointer(start: values.words, count: values.count)
         if !allowed, !words.isEmpty {

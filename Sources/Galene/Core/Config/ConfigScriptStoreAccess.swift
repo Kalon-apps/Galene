@@ -11,7 +11,7 @@ struct ConfigScriptStoreAccess {
         self.store = store
     }
 
-    mutating func get(_ span: omni_config_span, into read: inout omni_config_store_read) throws(ConfigScriptError) {
+    mutating func get(_ span: galene_config_span, into read: inout galene_config_store_read) throws(ConfigScriptError) {
         let key = try ConfigScriptStore.key(span)
         try load()
         guard let value = staged?.snapshot.values[key] else { return }
@@ -21,14 +21,14 @@ struct ConfigScriptStoreAccess {
     }
 
     mutating func set(
-        _ span: omni_config_span, to value: omni_config_span, at site: omni_config_location
+        _ span: galene_config_span, to value: galene_config_span, at site: galene_config_location
     ) throws(ConfigScriptError) {
         let key = try ConfigScriptStore.key(span)
         try load()
         try staged?.set(key, to: value, at: site)
     }
 
-    mutating func clear(_ span: omni_config_span?, at site: omni_config_location) throws(ConfigScriptError) {
+    mutating func clear(_ span: galene_config_span?, at site: galene_config_location) throws(ConfigScriptError) {
         guard let span else {
             try load(replacingCorruptAt: site)
             staged?.clearAll(at: site)
@@ -39,7 +39,7 @@ struct ConfigScriptStoreAccess {
         staged?.clear(key, at: site)
     }
 
-    private mutating func load(replacingCorruptAt site: omni_config_location? = nil) throws(ConfigScriptError) {
+    private mutating func load(replacingCorruptAt site: galene_config_location? = nil) throws(ConfigScriptError) {
         guard staged == nil else { return }
         switch store.committed() {
         case let .success(snapshot):
@@ -53,8 +53,8 @@ struct ConfigScriptStoreAccess {
 }
 
 extension ConfigScriptStage {
-    static var storeCallbacks: omni_config_store_callbacks {
-        omni_config_store_callbacks(
+    static var storeCallbacks: galene_config_store_callbacks {
+        galene_config_store_callbacks(
             get: { context, key, read, error, capacity in
                 guard let read else { return false }
                 return Self.withStore(context, error: error, capacity: capacity) { access throws(ConfigScriptError) in

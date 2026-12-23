@@ -342,7 +342,7 @@ export type GaleneSettings = {
         commandTab: ("disabled" | "remembered" | "activeWorkspace" | "visibleWorkspaces" | "allWorkspaces")?,
         enabled: boolean?,
         optionTab: ("disabled" | "remembered" | "activeWorkspace" | "visibleWorkspaces" | "allWorkspaces")?,
-        order: ("omniLayout" | "lastUsed")?,
+        order: ("galeneLayout" | "lastUsed")?,
         scope: ("allWorkspaces" | "visibleWorkspaces" | "activeWorkspace")?,
         showFooter: boolean?,
     }?,

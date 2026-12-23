@@ -64,15 +64,15 @@ final class SettingsLuauDocumentTests: XCTestCase {
     }
 
     func testConversionPastTheCPUBudgetReportsTheBudget() {
-        let source = "return { value = string.rep('x', \(OMNI_NATIVE_BUDGET_INTERVAL)) }"
-        omni_native_budget_expire_next_check()
+        let source = "return { value = string.rep('x', \(GALENE_NATIVE_BUDGET_INTERVAL)) }"
+        galene_native_budget_expire_next_check()
         XCTAssertThrowsError(try SettingsLuauDocument(Data(source.utf8))) { error in
             XCTAssertTrue(
                 error.localizedDescription.hasSuffix("settings exceeded the CPU budget"),
                 error.localizedDescription
             )
         }
-        XCTAssertFalse(omni_native_budget_cancel_expiry())
+        XCTAssertFalse(galene_native_budget_cancel_expiry())
     }
 
     func testRunningOutOfMemoryStillReportsMemory() {

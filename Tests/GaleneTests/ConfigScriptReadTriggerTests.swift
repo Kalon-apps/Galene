@@ -73,7 +73,7 @@ final class ConfigScriptReadTriggerTests: XCTestCase {
             "end, {reads = {'windows', 'workspaces', 'monitors'}})"
         ])
         fixture.apply(load)
-        let before = omni_config_vm_entry_count()
+        let before = galene_config_vm_entry_count()
         XCTAssertEqual(fixture.press(try fixture.command), .executed)
         XCTAssertTrue(manager.setWindowMode(.floating, for: token))
         await fixture.script.callbackQueue?.waitUntilParked()
@@ -106,7 +106,7 @@ final class ConfigScriptReadTriggerTests: XCTestCase {
             "    assert(order == 2 and not e.truncated and not e.workspaceWindows and not e.workspaces)",
             "end)"
         ])
-        let before = omni_config_vm_entry_count()
+        let before = galene_config_vm_entry_count()
         fixture.apply(load)
         await fixture.script.callbackQueue?.waitUntilParked()
         assertConfigVMEntries(UInt64(try XCTUnwrap(load.result.get()).events.count), since: before)
@@ -126,7 +126,7 @@ final class ConfigScriptReadTriggerTests: XCTestCase {
         wm.configScript = script
         defer { wm.stopConfigScript() }
         let load = try await fixture.load([
-            "omniwm.timer({afterSeconds = \(OMNI_CONFIG_TIMER_MINIMUM_SECONDS)}, function(ctx)",
+            "omniwm.timer({afterSeconds = \(GALENE_CONFIG_TIMER_MINIMUM_SECONDS)}, function(ctx)",
             "    assert(ctx.workspace == '\(fixture.destination)' and ctx.layout == 'niri')",
             "    assert(#ctx.workspaceWindows == 1 and ctx.workspaceWindows[1].workspace == ctx.workspace)",
             "    assert(ctx.truncated.workspaceWindows == false and not ctx.windows and not ctx.monitors)",

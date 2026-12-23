@@ -48,12 +48,12 @@ final class ConfigScriptNativePressTests: XCTestCase {
             let args = input.arguments.map { "'\($0)'" }.joined(separator: ", ")
             return "omniwm.keymap.set('Left Option+\(key)', omniwm.cmd.\(input.member)(\(args)), { modeKey = '\(key)' })"
         }.joined(separator: "\n")
-        let beforeLoad = omni_config_vm_entry_count()
+        let beforeLoad = galene_config_vm_entry_count()
         let mask = settings.hyperKeyModifiers.carbonMask
         let evaluated = try await ConfigScriptLoader().evaluate(Data(source.utf8), hyperMask: mask)
-        let afterLoad = omni_config_vm_entry_count()
+        let afterLoad = galene_config_vm_entry_count()
         XCTAssertEqual(afterLoad - beforeLoad, 1)
-        XCTAssertEqual(omni_config_live_vm_count(), 0)
+        XCTAssertEqual(galene_config_live_vm_count(), 0)
 
         let controller = WMController(
             settings: settings,
@@ -96,20 +96,20 @@ final class ConfigScriptNativePressTests: XCTestCase {
                 delivered = nil
                 center.keyboardModeInput.state = path.state
                 let userActions = controller.userActionCount
-                let beforePress = omni_config_vm_entry_count()
+                let beforePress = galene_config_vm_entry_count()
                 XCTAssertTrue(center.dispatchCommandKeyDown(keyCode: keyCode, rawFlags: path.flags))
                 XCTAssertEqual(try XCTUnwrap(delivered).command, input.expected)
                 XCTAssertEqual(controller.userActionCount - userActions, controller.isEnabled ? 1 : 0)
-                XCTAssertEqual(omni_config_vm_entry_count() - beforePress, 0)
+                XCTAssertEqual(galene_config_vm_entry_count() - beforePress, 0)
                 XCTAssertTrue(center.releaseSuppressedKey(keyCode))
                 matches += 1
             }
         }
         XCTAssertEqual(matches, paths.count * inputs.count)
-        XCTAssertEqual(omni_config_vm_entry_count() - afterLoad, 0)
+        XCTAssertEqual(galene_config_vm_entry_count() - afterLoad, 0)
         print(
             "Config Luau entries during load=\(afterLoad - beforeLoad), matched presses=\(matches), "
-                + "entries during presses=\(omni_config_vm_entry_count() - afterLoad)"
+                + "entries during presses=\(galene_config_vm_entry_count() - afterLoad)"
         )
     }
 }

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 
 enum WindowSwitcherOrder: String, Codable, CaseIterable {
-    case omniLayout
+    case galeneLayout
     case lastUsed
 
     func orderedItems(_ items: [WindowSwitcherItem], recent: [WindowToken]) -> [WindowSwitcherItem] {

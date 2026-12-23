@@ -16,11 +16,11 @@
 
 namespace {
 
-using namespace omni_detail;
+using namespace galene_detail;
 
 constexpr int actionTag = 1;
 constexpr uint32_t timerCallbackBase = uint32_t{1} << 31;
-static_assert(OMNI_CONFIG_DECLARATION_LIMIT < timerCallbackBase);
+static_assert(GALENE_CONFIG_DECLARATION_LIMIT < timerCallbackBase);
 constexpr size_t maximumRuleFields = 14;
 constexpr size_t maximumDestinationFields = 8;
 std::atomic<uint64_t> liveVMs{0};
@@ -28,7 +28,7 @@ std::atomic<uint64_t> vmEntries{0};
 
 struct Callback {
     int ref;
-    omni_config_location declaration;
+    galene_config_location declaration;
     bool event;
     bool timer;
     uint32_t reads;
@@ -41,7 +41,7 @@ struct ReleasableCallbackSlots {
     struct Slot {
         uint32_t identity;
         int ref;
-        omni_config_location declaration;
+        galene_config_location declaration;
         Payload payload;
     };
 
@@ -67,7 +67,7 @@ struct ReleasableCallbackSlots {
         return slot && slot->identity == identity ? slot : nullptr;
     }
 
-    void reserve(lua_State *L, int function, uint32_t identity, omni_config_location declaration, Payload payload) {
+    void reserve(lua_State *L, int function, uint32_t identity, galene_config_location declaration, Payload payload) {
         uint32_t position = index(identity);
         slots[position] = {identity, lua_ref(L, function), declaration, payload};
         occupied |= uint32_t{1} << position;
@@ -87,11 +87,11 @@ private:
     uint32_t occupied = 0;
 };
 
-using TimerCallbacks = ReleasableCallbackSlots<omni_config_timer, OMNI_CONFIG_TIMER_LIMIT>;
+using TimerCallbacks = ReleasableCallbackSlots<galene_config_timer, GALENE_CONFIG_TIMER_LIMIT>;
 
 class LaunchCallbacks {
     static constexpr uint32_t slotLimit =
-        OMNI_CONFIG_LAUNCH_JOB_LIMIT + (OMNI_CONFIG_TIMER_LIMIT + 1) * OMNI_CONFIG_COMMAND_LIMIT;
+        GALENE_CONFIG_LAUNCH_JOB_LIMIT + (GALENE_CONFIG_TIMER_LIMIT + 1) * GALENE_CONFIG_COMMAND_LIMIT;
 
     struct Slot {
         uint32_t identity;
@@ -119,7 +119,7 @@ public:
             &slots[position].function : nullptr;
     }
 
-    uint32_t reserve(lua_State *L, omni_config_location site, uint32_t reads) {
+    uint32_t reserve(lua_State *L, galene_config_location site, uint32_t reads) {
         if (count == slotLimit || nextIdentity > UINT32_MAX - slotLimit) {
             return 0;
         }
@@ -129,7 +129,7 @@ public:
         }
         if (position == slots.size()) {
             if (position == slots.capacity()) {
-                const size_t initialSlots = OMNI_CONFIG_LAUNCH_JOB_LIMIT;
+                const size_t initialSlots = GALENE_CONFIG_LAUNCH_JOB_LIMIT;
                 slots.reserve(std::min<size_t>(slotLimit, std::max(initialSlots, slots.capacity() * 2)));
             }
             slots.push_back({});
@@ -175,7 +175,7 @@ public:
 };
 
 struct ConfigVM : ModuleRuntime {
-    omni_config_callbacks callbacks;
+    galene_config_callbacks callbacks;
     std::vector<Callback> functions;
     TimerCallbacks timerCallbacks;
     LaunchCallbacks launchCallbacks;
@@ -183,7 +183,7 @@ struct ConfigVM : ModuleRuntime {
     uint32_t pendingTimers = 0;
     uint32_t cancelledTimers = 0;
     uint32_t rearmedTimers = 0;
-    std::array<double, OMNI_CONFIG_TIMER_LIMIT> timerRearmSeconds{};
+    std::array<double, GALENE_CONFIG_TIMER_LIMIT> timerRearmSeconds{};
     unsigned commands = 0;
     unsigned storeWrites = 0;
     bool storeUsed = false;
@@ -195,11 +195,11 @@ struct ConfigVM : ModuleRuntime {
     unsigned rules = 0;
     unsigned placements = 0;
 
-    ConfigVM(const omni_config_callbacks &callbacks, void *context)
+    ConfigVM(const galene_config_callbacks &callbacks, void *context)
         : ModuleRuntime(callbacks.read_module, context, trackConfigMetrics ? &vmEntries : nullptr), callbacks(callbacks) {}
 
     bool declaredFunctionsAreFull() const {
-        return functions.size() + __builtin_popcount(timerCallbacks.occupiedMask()) >= OMNI_CONFIG_DECLARATION_LIMIT;
+        return functions.size() + __builtin_popcount(timerCallbacks.occupiedMask()) >= GALENE_CONFIG_DECLARATION_LIMIT;
     }
 
     void releaseTimer(uint32_t position) {
@@ -253,36 +253,36 @@ struct CommandGroup {
 
 static_assert(commandGroups.size() <= UINT16_MAX + size_t{1});
 
-uint64_t integerSelector(lua_State *L, ConfigVM &vm, int index, omni_config_location site) {
+uint64_t integerSelector(lua_State *L, ConfigVM &vm, int index, galene_config_location site) {
     const double number = lua_tonumber(L, index);
-    if (!(number >= 1 && number <= OMNI_CONFIG_MAX_SAFE_INTEGER) || std::trunc(number) != number) {
+    if (!(number >= 1 && number <= GALENE_CONFIG_MAX_SAFE_INTEGER) || std::trunc(number) != number) {
         reject(L, vm, site, "expected a positive safe integer selector");
     }
     chargeTokenBytes(L, vm, sizeof(number), site);
     return static_cast<uint64_t>(number);
 }
 
-omni_config_word numberWord(lua_State *L, ConfigVM &vm, int index, omni_config_location site, bool numbers) {
+galene_config_word numberWord(lua_State *L, ConfigVM &vm, int index, galene_config_location site, bool numbers) {
     if (!numbers) {
-        return omni_config_word{{}, integerSelector(L, vm, index, site)};
+        return galene_config_word{{}, integerSelector(L, vm, index, site)};
     }
     const double number = lua_tonumber(L, index);
     if (!std::isfinite(number)) {
         reject(L, vm, site, "expected a finite number");
     }
     chargeTokenBytes(L, vm, sizeof(number), site);
-    return omni_config_word{{}, 0, number, true};
+    return galene_config_word{{}, 0, number, true};
 }
 
 int command(lua_State *L) {
     ConfigVM &vm = declarations(L);
     auto site = declarationSite(L, vm);
-    std::array<omni_config_word, LUA_MINSTACK> words;
+    std::array<galene_config_word, LUA_MINSTACK> words;
     const int count = lua_gettop(L);
     if (static_cast<size_t>(count) >= words.size()) {
         reject(L, vm, site, "invalid number of command words");
     }
-    if (vm.actions == OMNI_CONFIG_DECLARATION_LIMIT) {
+    if (vm.actions == GALENE_CONFIG_DECLARATION_LIMIT) {
         reject(L, vm, site, "config action limit exceeded");
     }
     const auto group = static_cast<uint16_t>(lua_tointeger(L, lua_upvalueindex(1)));
@@ -291,7 +291,7 @@ int command(lua_State *L) {
         const int index = i + 1;
         words[i] = lua_type(L, index) == LUA_TNUMBER
             ? numberWord(L, vm, index, site, commandGroups[group].numbers)
-            : omni_config_word{token(L, vm, index, site), 0};
+            : galene_config_word{token(L, vm, index, site), 0};
     }
     auto *action = static_cast<uint32_t *>(lua_newuserdatatagged(L, sizeof(uint32_t), actionTag));
     if (!vm.callbacks.resolve(vm.context, group, words.data(), count, site, action, vm.failure, sizeof vm.failure)) {
@@ -346,36 +346,36 @@ constexpr std::array readNames{
     marksRead.data(), appsRead.data(), rulesRead.data(), workspaceBarRead.data(), inactiveDimmingRead.data()
 };
 constexpr std::array readBits{
-    OMNI_CONFIG_READ_WORKSPACE_WINDOWS, OMNI_CONFIG_READ_WINDOWS, OMNI_CONFIG_READ_WORKSPACES, OMNI_CONFIG_READ_MONITORS,
-    OMNI_CONFIG_READ_PLACEMENT, OMNI_CONFIG_READ_FOCUS_TARGET, OMNI_CONFIG_READ_DWINDLE, OMNI_CONFIG_READ_MARKS,
-    OMNI_CONFIG_READ_APPS, OMNI_CONFIG_READ_RULES, OMNI_CONFIG_READ_WORKSPACE_BAR, OMNI_CONFIG_READ_INACTIVE_DIMMING
+    GALENE_CONFIG_READ_WORKSPACE_WINDOWS, GALENE_CONFIG_READ_WINDOWS, GALENE_CONFIG_READ_WORKSPACES, GALENE_CONFIG_READ_MONITORS,
+    GALENE_CONFIG_READ_PLACEMENT, GALENE_CONFIG_READ_FOCUS_TARGET, GALENE_CONFIG_READ_DWINDLE, GALENE_CONFIG_READ_MARKS,
+    GALENE_CONFIG_READ_APPS, GALENE_CONFIG_READ_RULES, GALENE_CONFIG_READ_WORKSPACE_BAR, GALENE_CONFIG_READ_INACTIVE_DIMMING
 };
 static_assert(readNames.size() == readBits.size());
 constexpr std::string_view framesRead = "frames";
 constexpr std::string_view columnsRead = "columns";
 constexpr std::string_view detailsRead = "details";
-constexpr uint32_t snapshotSections = OMNI_CONFIG_READ_LISTS | OMNI_CONFIG_READ_DWINDLE |
-    OMNI_CONFIG_READ_MARKS | OMNI_CONFIG_READ_APPS | OMNI_CONFIG_READ_RULES | OMNI_CONFIG_READ_WORKSPACE_BAR |
-    OMNI_CONFIG_READ_INACTIVE_DIMMING;
+constexpr uint32_t snapshotSections = GALENE_CONFIG_READ_LISTS | GALENE_CONFIG_READ_DWINDLE |
+    GALENE_CONFIG_READ_MARKS | GALENE_CONFIG_READ_APPS | GALENE_CONFIG_READ_RULES | GALENE_CONFIG_READ_WORKSPACE_BAR |
+    GALENE_CONFIG_READ_INACTIVE_DIMMING;
 constexpr std::array dwindleDirections{"left", "right", "up", "down"};
-static_assert(OMNI_CONFIG_DWINDLE_DOWN == dwindleDirections.size());
-constexpr uint16_t framedLists = OMNI_CONFIG_READ_WORKSPACE_WINDOWS | OMNI_CONFIG_READ_WINDOWS | OMNI_CONFIG_READ_MONITORS;
-constexpr uint16_t columnedLists = OMNI_CONFIG_READ_WORKSPACE_WINDOWS | OMNI_CONFIG_READ_WINDOWS;
-constexpr uint32_t detailedLists = OMNI_CONFIG_READ_WORKSPACE_WINDOWS | OMNI_CONFIG_READ_WINDOWS |
-    OMNI_CONFIG_READ_WORKSPACES | OMNI_CONFIG_READ_MONITORS;
-constexpr uint32_t detailsMask = detailedLists << OMNI_CONFIG_READ_DETAIL_SHIFT;
-static_assert(detailsMask == (OMNI_CONFIG_READ_WORKSPACE_WINDOW_DETAILS | OMNI_CONFIG_READ_WINDOW_DETAILS |
-    OMNI_CONFIG_READ_WORKSPACE_DETAILS | OMNI_CONFIG_READ_MONITOR_DETAILS));
-static_assert((framedLists << OMNI_CONFIG_READ_FRAME_SHIFT) ==
-    (OMNI_CONFIG_READ_WORKSPACE_WINDOW_FRAMES | OMNI_CONFIG_READ_WINDOW_FRAMES | OMNI_CONFIG_READ_MONITOR_FRAMES));
-static_assert((columnedLists << OMNI_CONFIG_READ_COLUMN_SHIFT) ==
-    (OMNI_CONFIG_READ_WORKSPACE_WINDOW_COLUMNS | OMNI_CONFIG_READ_WINDOW_COLUMNS));
-static_assert(((OMNI_CONFIG_READ_LISTS << OMNI_CONFIG_READ_FRAME_SHIFT) &
-    (OMNI_CONFIG_READ_WORKSPACE_WINDOW_COLUMNS | OMNI_CONFIG_READ_WINDOW_COLUMNS)) == 0);
-static_assert(OMNI_CONFIG_READ_LISTS == (OMNI_CONFIG_READ_WORKSPACE_WINDOWS | OMNI_CONFIG_READ_WINDOWS |
-    OMNI_CONFIG_READ_WORKSPACES | OMNI_CONFIG_READ_MONITORS | OMNI_CONFIG_READ_PLACEMENT | OMNI_CONFIG_READ_FOCUS_TARGET));
+static_assert(GALENE_CONFIG_DWINDLE_DOWN == dwindleDirections.size());
+constexpr uint16_t framedLists = GALENE_CONFIG_READ_WORKSPACE_WINDOWS | GALENE_CONFIG_READ_WINDOWS | GALENE_CONFIG_READ_MONITORS;
+constexpr uint16_t columnedLists = GALENE_CONFIG_READ_WORKSPACE_WINDOWS | GALENE_CONFIG_READ_WINDOWS;
+constexpr uint32_t detailedLists = GALENE_CONFIG_READ_WORKSPACE_WINDOWS | GALENE_CONFIG_READ_WINDOWS |
+    GALENE_CONFIG_READ_WORKSPACES | GALENE_CONFIG_READ_MONITORS;
+constexpr uint32_t detailsMask = detailedLists << GALENE_CONFIG_READ_DETAIL_SHIFT;
+static_assert(detailsMask == (GALENE_CONFIG_READ_WORKSPACE_WINDOW_DETAILS | GALENE_CONFIG_READ_WINDOW_DETAILS |
+    GALENE_CONFIG_READ_WORKSPACE_DETAILS | GALENE_CONFIG_READ_MONITOR_DETAILS));
+static_assert((framedLists << GALENE_CONFIG_READ_FRAME_SHIFT) ==
+    (GALENE_CONFIG_READ_WORKSPACE_WINDOW_FRAMES | GALENE_CONFIG_READ_WINDOW_FRAMES | GALENE_CONFIG_READ_MONITOR_FRAMES));
+static_assert((columnedLists << GALENE_CONFIG_READ_COLUMN_SHIFT) ==
+    (GALENE_CONFIG_READ_WORKSPACE_WINDOW_COLUMNS | GALENE_CONFIG_READ_WINDOW_COLUMNS));
+static_assert(((GALENE_CONFIG_READ_LISTS << GALENE_CONFIG_READ_FRAME_SHIFT) &
+    (GALENE_CONFIG_READ_WORKSPACE_WINDOW_COLUMNS | GALENE_CONFIG_READ_WINDOW_COLUMNS)) == 0);
+static_assert(GALENE_CONFIG_READ_LISTS == (GALENE_CONFIG_READ_WORKSPACE_WINDOWS | GALENE_CONFIG_READ_WINDOWS |
+    GALENE_CONFIG_READ_WORKSPACES | GALENE_CONFIG_READ_MONITORS | GALENE_CONFIG_READ_PLACEMENT | GALENE_CONFIG_READ_FOCUS_TARGET));
 
-uint32_t readMask(lua_State *L, ConfigVM &vm, omni_config_location site) {
+uint32_t readMask(lua_State *L, ConfigVM &vm, galene_config_location site) {
     if (!lua_istable(L, -1)) {
         reject(L, vm, site, "reads expects an array of lookup names");
     }
@@ -427,43 +427,43 @@ uint32_t readMask(lua_State *L, ConfigVM &vm, omni_config_location site) {
         if (!framed) {
             reject(L, vm, site, "frames needs workspaceWindows, windows or monitors in the same reads");
         }
-        mask |= framed << OMNI_CONFIG_READ_FRAME_SHIFT;
+        mask |= framed << GALENE_CONFIG_READ_FRAME_SHIFT;
     }
     if (columns) {
         const uint16_t columned = lists & columnedLists;
         if (!columned) {
             reject(L, vm, site, "columns needs workspaceWindows or windows in the same reads");
         }
-        mask |= columned << OMNI_CONFIG_READ_COLUMN_SHIFT;
+        mask |= columned << GALENE_CONFIG_READ_COLUMN_SHIFT;
     }
     if (details) {
         const auto detailed = lists & detailedLists;
         if (!detailed) {
             reject(L, vm, site, "details needs workspaceWindows, windows, workspaces or monitors in the same reads");
         }
-        mask |= detailed << OMNI_CONFIG_READ_DETAIL_SHIFT;
+        mask |= detailed << GALENE_CONFIG_READ_DETAIL_SHIFT;
     }
     return mask;
 }
 
 struct EventFilterStorage {
-    std::vector<omni_config_span> bundleId, workspace, monitor;
+    std::vector<galene_config_span> bundleId, workspace, monitor;
 
-    static omni_config_filter_values view(const std::vector<omni_config_span> &values) {
+    static galene_config_filter_values view(const std::vector<galene_config_span> &values) {
         return {values.data(), values.size()};
     }
 };
 
-omni_config_span filterWord(lua_State *L, ConfigVM &vm, omni_config_location site) {
+galene_config_span filterWord(lua_State *L, ConfigVM &vm, galene_config_location site) {
     if (lua_type(L, -1) != LUA_TSTRING) {
         reject(L, vm, site, "event filter values must be strings");
     }
     return token(L, vm, -1, site);
 }
 
-void readFilterValues(lua_State *L, ConfigVM &vm, omni_config_location site, std::vector<omni_config_span> &values) {
+void readFilterValues(lua_State *L, ConfigVM &vm, galene_config_location site, std::vector<galene_config_span> &values) {
     if (lua_type(L, -1) == LUA_TSTRING) {
-        chargeTokenBytes(L, vm, sizeof(omni_config_span), site);
+        chargeTokenBytes(L, vm, sizeof(galene_config_span), site);
         values.push_back(filterWord(L, vm, site));
         return;
     }
@@ -475,10 +475,10 @@ void readFilterValues(lua_State *L, ConfigVM &vm, omni_config_location site, std
     if (length == 0) {
         reject(L, vm, site, "an event filter list must not be empty");
     }
-    if (length > (OMNI_CONFIG_BYTE_LIMIT - vm.tokenBytes) / sizeof(omni_config_span)) {
+    if (length > (GALENE_CONFIG_BYTE_LIMIT - vm.tokenBytes) / sizeof(galene_config_span)) {
         reject(L, vm, site, "config declarations exceeded their byte limit");
     }
-    chargeTokenBytes(L, vm, length * sizeof(omni_config_span), site);
+    chargeTokenBytes(L, vm, length * sizeof(galene_config_span), site);
     values.resize(length);
     size_t used = 0;
     lua_pushnil(L);
@@ -496,7 +496,7 @@ void readFilterValues(lua_State *L, ConfigVM &vm, omni_config_location site, std
     }
 }
 
-void readEventFilter(lua_State *L, ConfigVM &vm, omni_config_location site, EventFilterStorage &filter) {
+void readEventFilter(lua_State *L, ConfigVM &vm, galene_config_location site, EventFilterStorage &filter) {
     if (!lua_istable(L, -1)) {
         reject(L, vm, site, "an event filter must be a table");
     }
@@ -518,9 +518,9 @@ void readEventFilter(lua_State *L, ConfigVM &vm, omni_config_location site, Even
     }
 }
 
-omni_config_binding_options callbackOptions(lua_State *L, ConfigVM &vm, omni_config_location site,
+galene_config_binding_options callbackOptions(lua_State *L, ConfigVM &vm, galene_config_location site,
     bool binding, bool function, EventFilterStorage *filter = nullptr) {
-    omni_config_binding_options options{};
+    galene_config_binding_options options{};
     if (lua_isnoneornil(L, 3)) {
         return options;
     }
@@ -567,7 +567,7 @@ omni_config_binding_options callbackOptions(lua_State *L, ConfigVM &vm, omni_con
     return options;
 }
 
-uint32_t registerFunction(lua_State *L, ConfigVM &vm, omni_config_location site, uint32_t reads, bool event = false) {
+uint32_t registerFunction(lua_State *L, ConfigVM &vm, galene_config_location site, uint32_t reads, bool event = false) {
     if (vm.declaredFunctionsAreFull()) {
         reject(L, vm, site, "config function limit exceeded");
     }
@@ -576,12 +576,12 @@ uint32_t registerFunction(lua_State *L, ConfigVM &vm, omni_config_location site,
     return id;
 }
 
-double timerInterval(lua_State *L, ConfigVM &vm, int index, omni_config_location site) {
+double timerInterval(lua_State *L, ConfigVM &vm, int index, galene_config_location site) {
     double seconds = lua_tonumber(L, index);
-    if (!std::isfinite(seconds) || seconds < OMNI_CONFIG_TIMER_MINIMUM_SECONDS ||
+    if (!std::isfinite(seconds) || seconds < GALENE_CONFIG_TIMER_MINIMUM_SECONDS ||
         seconds > static_cast<double>(INT64_MAX / 1000000000)) {
         std::snprintf(vm.failure, sizeof vm.failure, "timer interval must be at least %u second and fit in signed nanoseconds",
-            OMNI_CONFIG_TIMER_MINIMUM_SECONDS);
+            GALENE_CONFIG_TIMER_MINIMUM_SECONDS);
         reject(L, vm, site, vm.failure);
     }
     return seconds;
@@ -614,7 +614,7 @@ int rearmTimer(lua_State *L) {
     bool live = vm.timerCallbacks.find(identity) && !(vm.cancelledTimers & bit);
     if (live) {
         if (vm.invoking) {
-            if (vm.commands == OMNI_CONFIG_COMMAND_LIMIT) {
+            if (vm.commands == GALENE_CONFIG_COMMAND_LIMIT) {
                 reject(L, vm, site, "callback command limit exceeded");
             }
             ++vm.commands;
@@ -632,11 +632,11 @@ int addTimer(lua_State *L) {
     if (lua_gettop(L) < 2 || lua_gettop(L) > 3 || !lua_istable(L, 1) || !lua_isfunction(L, 2)) {
         reject(L, vm, site, "omniwm.timer expects an interval table and a function");
     }
-    if (vm.invoking && vm.commands == OMNI_CONFIG_COMMAND_LIMIT) {
+    if (vm.invoking && vm.commands == GALENE_CONFIG_COMMAND_LIMIT) {
         reject(L, vm, site, "callback command limit exceeded");
     }
     uint32_t position = vm.timerCallbacks.vacant();
-    if (position == OMNI_CONFIG_TIMER_LIMIT) {
+    if (position == GALENE_CONFIG_TIMER_LIMIT) {
         reject(L, vm, site, "timer limit exceeded");
     }
     if (!vm.nextTimerIdentity) {
@@ -666,7 +666,7 @@ int addTimer(lua_State *L) {
     }
     uint32_t identity = vm.nextTimerIdentity | position;
     vm.timerCallbacks.reserve(L, 2, identity, site, {identity, repeats, seconds, options.reads, 0});
-    vm.nextTimerIdentity += OMNI_CONFIG_TIMER_LIMIT;
+    vm.nextTimerIdentity += GALENE_CONFIG_TIMER_LIMIT;
     vm.pendingTimers |= uint32_t{1} << position;
     if (vm.invoking) {
         ++vm.commands;
@@ -698,7 +698,7 @@ int namedFunction(lua_State *L) {
     EventFilterStorage filter;
     const auto options = callbackOptions(L, vm, site, false, true, event ? &filter : nullptr);
     uint32_t id = registerFunction(L, vm, site, options.reads, event);
-    const omni_config_event_filter fields{
+    const galene_config_event_filter fields{
         EventFilterStorage::view(filter.bundleId), EventFilterStorage::view(filter.workspace),
         EventFilterStorage::view(filter.monitor)
     };
@@ -720,10 +720,10 @@ int bindKey(lua_State *L) {
     if (count < 2 || count > 3 || (!lua_isnoneornil(L, 3) && !lua_istable(L, 3))) {
         reject(L, vm, site, "keymap.set expects a chord, a command or function, and an optional table");
     }
-    if (vm.bindings == OMNI_CONFIG_DECLARATION_LIMIT) {
+    if (vm.bindings == GALENE_CONFIG_DECLARATION_LIMIT) {
         reject(L, vm, site, "config binding limit exceeded");
     }
-    omni_config_span chord = token(L, vm, 1, site);
+    galene_config_span chord = token(L, vm, 1, site);
     const auto *action = static_cast<const uint32_t *>(lua_touserdatatagged(L, 2, actionTag));
     const bool function = lua_isfunction(L, 2) && vm.callbacks.bind_function;
     if (action == nullptr && !function) {
@@ -752,7 +752,7 @@ int declareMode(lua_State *L) {
         (!lua_isnoneornil(L, 2) && !lua_istable(L, 2))) {
         reject(L, vm, site, "keymap.mode expects a mode name and an optional table");
     }
-    if (vm.actions == OMNI_CONFIG_DECLARATION_LIMIT) {
+    if (vm.actions == GALENE_CONFIG_DECLARATION_LIMIT) {
         reject(L, vm, site, "config action limit exceeded");
     }
     const auto name = token(L, vm, 1, site);
@@ -785,11 +785,11 @@ struct FieldMessages {
 };
 
 struct RulePassThrough {
-    std::array<omni_config_span, OMNI_CONFIG_RULE_PASS_THROUGH_LIMIT> chords;
+    std::array<galene_config_span, GALENE_CONFIG_RULE_PASS_THROUGH_LIMIT> chords;
     size_t length = 0;
     bool present = false;
 
-    void read(lua_State *L, ConfigVM &vm, omni_config_location site) {
+    void read(lua_State *L, ConfigVM &vm, galene_config_location site) {
         constexpr const char *badShape = "rule passThrough expects a dense list of keyboard chord strings";
         if (!lua_istable(L, -1)) {
             reject(L, vm, site, badShape);
@@ -799,7 +799,7 @@ struct RulePassThrough {
         if (length > chords.size()) {
             reject(L, vm, site, "too many keyboard chords in rule passThrough");
         }
-        chargeTokenBytes(L, vm, length * sizeof(omni_config_span), site);
+        chargeTokenBytes(L, vm, length * sizeof(galene_config_span), site);
         size_t used = 0;
         lua_pushnil(L);
         while (lua_next(L, table)) {
@@ -809,7 +809,7 @@ struct RulePassThrough {
                 reject(L, vm, site, badShape);
             }
             const auto value = token(L, vm, -1, site);
-            if (value.length > OMNI_CONFIG_RULE_CHORD_BYTE_LIMIT) {
+            if (value.length > GALENE_CONFIG_RULE_CHORD_BYTE_LIMIT) {
                 reject(L, vm, site, "a keyboard chord in rule passThrough is too long");
             }
             chords[static_cast<size_t>(index) - 1] = value;
@@ -824,7 +824,7 @@ struct RulePassThrough {
 };
 
 template <bool readsPassThrough = false>
-size_t readFields(lua_State *L, ConfigVM &vm, int index, omni_config_location site, omni_config_field *fields,
+size_t readFields(lua_State *L, ConfigVM &vm, int index, galene_config_location site, galene_config_field *fields,
     size_t capacity, FieldMessages messages, RulePassThrough *passThrough = nullptr) {
     size_t count = 0;
     lua_pushnil(L);
@@ -832,7 +832,7 @@ size_t readFields(lua_State *L, ConfigVM &vm, int index, omni_config_location si
         if (!readsPassThrough && count == capacity) {
             reject(L, vm, site, messages.tooMany);
         }
-        omni_config_field field{};
+        galene_config_field field{};
         field.name = token(L, vm, -2, site);
         if constexpr (readsPassThrough) {
             if (std::string_view(field.name.data, field.name.length) == "passThrough") {
@@ -846,15 +846,15 @@ size_t readFields(lua_State *L, ConfigVM &vm, int index, omni_config_location si
         }
         switch (lua_type(L, -1)) {
         case LUA_TSTRING:
-            field.kind = OMNI_CONFIG_STRING;
+            field.kind = GALENE_CONFIG_STRING;
             field.string_value = token(L, vm, -1, site);
             break;
         case LUA_TNUMBER:
-            field.kind = OMNI_CONFIG_NUMBER;
+            field.kind = GALENE_CONFIG_NUMBER;
             field.number_value = lua_tonumber(L, -1);
             break;
         case LUA_TBOOLEAN:
-            field.kind = OMNI_CONFIG_BOOLEAN;
+            field.kind = GALENE_CONFIG_BOOLEAN;
             field.bool_value = lua_toboolean(L, -1) != 0;
             break;
         default:
@@ -875,10 +875,10 @@ int addRule(lua_State *L) {
     if (!vm.callbacks.rule || lua_gettop(L) != 1 || !lua_istable(L, 1)) {
         reject(L, vm, site, "omniwm.rule expects one table of rule fields");
     }
-    if (vm.rules == OMNI_CONFIG_DECLARATION_LIMIT) {
+    if (vm.rules == GALENE_CONFIG_DECLARATION_LIMIT) {
         reject(L, vm, site, "config rule limit exceeded");
     }
-    std::array<omni_config_field, maximumRuleFields> fields;
+    std::array<galene_config_field, maximumRuleFields> fields;
     RulePassThrough passThrough;
     const size_t count = readFields<true>(L, vm, 1, site, fields.data(), fields.size(),
         {"too many fields in rule", "rule fields must be strings, numbers or booleans"}, &passThrough);
@@ -894,7 +894,7 @@ int addRule(lua_State *L) {
 struct PlacementParser {
     lua_State *L;
     ConfigVM &vm;
-    omni_config_location site;
+    galene_config_location site;
 
     template<typename Visit>
     void fields(int index, const char *requirement, Visit visit) {
@@ -910,11 +910,11 @@ struct PlacementParser {
         }
     }
 
-    omni_config_span name() {
+    galene_config_span name() {
         const auto value = token(L, vm, -1, site);
-        if (!value.length || value.length > OMNI_CONFIG_PLACEMENT_NAME_BYTE_LIMIT) {
+        if (!value.length || value.length > GALENE_CONFIG_PLACEMENT_NAME_BYTE_LIMIT) {
             std::snprintf(vm.failure, sizeof vm.failure, "placement names need 1 to %u UTF-8 bytes",
-                OMNI_CONFIG_PLACEMENT_NAME_BYTE_LIMIT);
+                GALENE_CONFIG_PLACEMENT_NAME_BYTE_LIMIT);
             reject(L, vm, site, vm.failure);
         }
         for (size_t offset = 0; offset < value.length;) {
@@ -927,7 +927,7 @@ struct PlacementParser {
         return value;
     }
 
-    void readMatch(omni_config_placement_policy &policy) {
+    void readMatch(galene_config_placement_policy &policy) {
         fields(-1, "placement match expects a table", [&](std::string_view key) {
             if (key == "bundleId") {
                 policy.match_bundle_id = name();
@@ -948,23 +948,23 @@ struct PlacementParser {
         return lua_toboolean(L, -1) != 0;
     }
 
-    omni_config_niri_placement_kind actionKind() {
+    galene_config_niri_placement_kind actionKind() {
         const auto value = token(L, vm, -1, site);
         const std::string_view kind(value.data, value.length);
         if (kind == "default") {
-            return OMNI_CONFIG_NIRI_PLACEMENT_DEFAULT;
+            return GALENE_CONFIG_NIRI_PLACEMENT_DEFAULT;
         }
         if (kind == "own-column") {
-            return OMNI_CONFIG_NIRI_PLACEMENT_OWN_COLUMN;
+            return GALENE_CONFIG_NIRI_PLACEMENT_OWN_COLUMN;
         }
         if (kind == "focused-tab") {
-            return OMNI_CONFIG_NIRI_PLACEMENT_FOCUSED_TAB;
+            return GALENE_CONFIG_NIRI_PLACEMENT_FOCUSED_TAB;
         }
         reject(L, vm, site, "unknown placement action kind; expected default, own-column or focused-tab");
     }
 
-    omni_config_niri_placement action() {
-        omni_config_niri_placement result{};
+    galene_config_niri_placement action() {
+        galene_config_niri_placement result{};
         bool hasKind = false;
         bool hasTabbed = false;
         fields(-1, "placement action expects a table", [&](std::string_view key) {
@@ -981,7 +981,7 @@ struct PlacementParser {
         if (!hasKind) {
             reject(L, vm, site, "placement action requires kind");
         }
-        if (hasTabbed && result.kind != OMNI_CONFIG_NIRI_PLACEMENT_OWN_COLUMN) {
+        if (hasTabbed && result.kind != GALENE_CONFIG_NIRI_PLACEMENT_OWN_COLUMN) {
             reject(L, vm, site, "placement tabbed is only available for own-column");
         }
         return result;
@@ -989,13 +989,13 @@ struct PlacementParser {
 
     int32_t count() {
         const double value = lua_type(L, -1) == LUA_TNUMBER ? lua_tonumber(L, -1) : 0;
-        if (!(value >= 1 && value <= OMNI_CONFIG_PLACEMENT_COLUMN_COUNT_LIMIT) || std::trunc(value) != value) {
+        if (!(value >= 1 && value <= GALENE_CONFIG_PLACEMENT_COLUMN_COUNT_LIMIT) || std::trunc(value) != value) {
             reject(L, vm, site, "placement count must be a positive signed 32-bit integer");
         }
         return static_cast<int32_t>(value);
     }
 
-    void readAtColumnCount(omni_config_placement_policy &policy) {
+    void readAtColumnCount(galene_config_placement_policy &policy) {
         bool hasAction = false;
         fields(-1, "placement atColumnCount expects a table", [&](std::string_view key) {
             if (key == "count") {
@@ -1012,7 +1012,7 @@ struct PlacementParser {
         }
     }
 
-    void readNiri(omni_config_placement_policy &policy) {
+    void readNiri(galene_config_placement_policy &policy) {
         fields(-1, "placement niri expects a table", [&](std::string_view key) {
             if (key == "otherwise") {
                 policy.otherwise = action();
@@ -1028,8 +1028,8 @@ struct PlacementParser {
         }
     }
 
-    omni_config_placement_policy read() {
-        omni_config_placement_policy policy{};
+    galene_config_placement_policy read() {
+        galene_config_placement_policy policy{};
         fields(1, "omniwm.placement expects one policy table", [&](std::string_view key) {
             if (key == "match") {
                 readMatch(policy);
@@ -1057,7 +1057,7 @@ int addPlacement(lua_State *L) {
     if (!vm.callbacks.placement || lua_gettop(L) != 1) {
         reject(L, vm, site, "omniwm.placement expects one policy table");
     }
-    if (vm.placements == OMNI_CONFIG_PLACEMENT_LIMIT) {
+    if (vm.placements == GALENE_CONFIG_PLACEMENT_LIMIT) {
         reject(L, vm, site, "config placement limit exceeded");
     }
     const auto policy = PlacementParser{L, vm, site}.read();
@@ -1071,18 +1071,18 @@ int addPlacement(lua_State *L) {
 constexpr std::string_view gatherAction = "gather";
 constexpr std::string_view gatherDefaultReach = "workspace";
 
-bool stageGather(lua_State *L, ConfigVM &vm, omni_config_location site, int top) {
-    static_assert(OMNI_CONFIG_GATHER_LIMIT == 64, "the gather message names the limit");
+bool stageGather(lua_State *L, ConfigVM &vm, galene_config_location site, int top) {
+    static_assert(GALENE_CONFIG_GATHER_LIMIT == 64, "the gather message names the limit");
     if (top > 4) {
         reject(L, vm, site, "gather expects a list of window IDs and an optional reach");
     }
     const int length = lua_objlen(L, 3);
-    if (length < 1 || length > static_cast<int>(OMNI_CONFIG_GATHER_LIMIT)) {
+    if (length < 1 || length > static_cast<int>(GALENE_CONFIG_GATHER_LIMIT)) {
         reject(L, vm, site, "gather expects between 1 and 64 window IDs");
     }
-    std::array<omni_config_span, OMNI_CONFIG_GATHER_LIMIT + 2> words;
+    std::array<galene_config_span, GALENE_CONFIG_GATHER_LIMIT + 2> words;
     words[0] = token(L, vm, 2, site);
-    words[1] = lua_isnoneornil(L, 4) ? omni_config_span{gatherDefaultReach.data(), gatherDefaultReach.size()}
+    words[1] = lua_isnoneornil(L, 4) ? galene_config_span{gatherDefaultReach.data(), gatherDefaultReach.size()}
                                      : token(L, vm, 4, site);
     int count = 0;
     lua_pushnil(L);
@@ -1102,11 +1102,11 @@ bool stageGather(lua_State *L, ConfigVM &vm, omni_config_location site, int top)
         vm.failure, sizeof vm.failure);
 }
 
-constexpr size_t dwindleNodeLimit = 2 * OMNI_CONFIG_DWINDLE_MEMBER_LIMIT - 1;
+constexpr size_t dwindleNodeLimit = 2 * GALENE_CONFIG_DWINDLE_MEMBER_LIMIT - 1;
 constexpr std::array dwindleOrientations{"horizontal", "vertical"};
-static_assert(OMNI_CONFIG_DWINDLE_VERTICAL + 1 == dwindleOrientations.size());
+static_assert(GALENE_CONFIG_DWINDLE_VERTICAL + 1 == dwindleOrientations.size());
 
-void onlyFields(lua_State *L, ConfigVM &vm, omni_config_location site, int table,
+void onlyFields(lua_State *L, ConfigVM &vm, galene_config_location site, int table,
     std::initializer_list<std::string_view> names, const char *message) {
     lua_pushnil(L);
     while (lua_next(L, table)) {
@@ -1119,7 +1119,7 @@ void onlyFields(lua_State *L, ConfigVM &vm, omni_config_location site, int table
     }
 }
 
-int arrayLength(lua_State *L, ConfigVM &vm, omni_config_location site, int table, size_t limit,
+int arrayLength(lua_State *L, ConfigVM &vm, galene_config_location site, int table, size_t limit,
     const char *limitMessage, const char *message) {
     const int length = lua_objlen(L, table);
     if (static_cast<size_t>(length) > limit) {
@@ -1142,7 +1142,7 @@ int arrayLength(lua_State *L, ConfigVM &vm, omni_config_location site, int table
 }
 
 template <size_t Size>
-uint8_t wordIndex(lua_State *L, ConfigVM &vm, omni_config_location site, const std::array<const char *, Size> &words,
+uint8_t wordIndex(lua_State *L, ConfigVM &vm, galene_config_location site, const std::array<const char *, Size> &words,
     const char *message) {
     const auto word = token(L, vm, -1, site);
     const auto match = std::find(words.begin(), words.end(), std::string_view(word.data, word.length));
@@ -1152,8 +1152,8 @@ uint8_t wordIndex(lua_State *L, ConfigVM &vm, omni_config_location site, const s
     return static_cast<uint8_t>(match - words.begin());
 }
 
-void readDwindleNode(lua_State *L, ConfigVM &vm, omni_config_location site, omni_config_dwindle_node &node,
-    omni_config_span *members, size_t &memberCount) {
+void readDwindleNode(lua_State *L, ConfigVM &vm, galene_config_location site, galene_config_dwindle_node &node,
+    galene_config_span *members, size_t &memberCount) {
     const int table = lua_gettop(L);
     if (!lua_istable(L, table)) {
         reject(L, vm, site, "dwindle nodes must be tables");
@@ -1161,10 +1161,10 @@ void readDwindleNode(lua_State *L, ConfigVM &vm, omni_config_location site, omni
     lua_rawgetfield(L, table, "kind");
     const bool split = wordIndex(L, vm, site, std::array{"split", "leaf"}, "a dwindle node is a split or a leaf") == 0;
     lua_pop(L, 1);
-    node = omni_config_dwindle_node{};
+    node = galene_config_dwindle_node{};
     if (split) {
         onlyFields(L, vm, site, table, {"kind", "orientation", "ratio"}, "a split has kind, orientation and ratio");
-        node.kind = OMNI_CONFIG_DWINDLE_SPLIT;
+        node.kind = GALENE_CONFIG_DWINDLE_SPLIT;
         lua_rawgetfield(L, table, "orientation");
         node.orientation = wordIndex(L, vm, site, dwindleOrientations, "orientation is horizontal or vertical");
         lua_pop(L, 1);
@@ -1177,14 +1177,14 @@ void readDwindleNode(lua_State *L, ConfigVM &vm, omni_config_location site, omni
         return;
     }
     onlyFields(L, vm, site, table, {"kind", "members", "active"}, "a leaf has kind, members and active");
-    node.kind = OMNI_CONFIG_DWINDLE_LEAF;
+    node.kind = GALENE_CONFIG_DWINDLE_LEAF;
     lua_rawgetfield(L, table, "members");
     const int list = lua_gettop(L);
     if (!lua_istable(L, list)) {
         reject(L, vm, site, "a leaf's members are an array of window IDs");
     }
     constexpr const char *memberLimitMessage = "a dwindle tree has 1 to 256 windows per leaf and in all";
-    const int length = arrayLength(L, vm, site, list, OMNI_CONFIG_DWINDLE_MEMBER_LIMIT - memberCount,
+    const int length = arrayLength(L, vm, site, list, GALENE_CONFIG_DWINDLE_MEMBER_LIMIT - memberCount,
         memberLimitMessage, "a leaf's members are an array without holes");
     if (length < 1) {
         reject(L, vm, site, memberLimitMessage);
@@ -1206,8 +1206,8 @@ void readDwindleNode(lua_State *L, ConfigVM &vm, omni_config_location site, omni
     lua_pop(L, 1);
 }
 
-bool stageDwindleReplace(lua_State *L, ConfigVM &vm, omni_config_location site, int top) {
-    static_assert(OMNI_CONFIG_DWINDLE_MEMBER_LIMIT == 256, "the dwindle messages name the limit");
+bool stageDwindleReplace(lua_State *L, ConfigVM &vm, galene_config_location site, int top) {
+    static_assert(GALENE_CONFIG_DWINDLE_MEMBER_LIMIT == 256, "the dwindle messages name the limit");
     if (!vm.callbacks.dwindle || top != 3 || lua_type(L, 2) != LUA_TSTRING || !lua_istable(L, 3)) {
         reject(L, vm, site, "omniwm.dispatch expects 'dwindle', 'replace' and one tree");
     }
@@ -1220,7 +1220,7 @@ bool stageDwindleReplace(lua_State *L, ConfigVM &vm, omni_config_location site, 
     }
     onlyFields(L, vm, site, 3, {"workspaceId", "revision", "preselect", "nodes"},
         "a dwindle tree has workspaceId, revision, preselect and nodes");
-    omni_config_dwindle_tree tree{};
+    galene_config_dwindle_tree tree{};
     lua_rawgetfield(L, 3, "workspaceId");
     tree.workspace_id = token(L, vm, -1, site);
     lua_pop(L, 1);
@@ -1239,8 +1239,8 @@ bool stageDwindleReplace(lua_State *L, ConfigVM &vm, omni_config_location site, 
     }
     const int length = arrayLength(L, vm, site, list, dwindleNodeLimit, "a dwindle tree has at most 511 nodes",
         "a dwindle tree's nodes are an array without holes");
-    std::array<omni_config_dwindle_node, dwindleNodeLimit> nodes;
-    std::array<omni_config_span, OMNI_CONFIG_DWINDLE_MEMBER_LIMIT> members;
+    std::array<galene_config_dwindle_node, dwindleNodeLimit> nodes;
+    std::array<galene_config_span, GALENE_CONFIG_DWINDLE_MEMBER_LIMIT> members;
     size_t memberCount = 0;
     for (int index = 1; index <= length; index++) {
         lua_rawgeti(L, list, index);
@@ -1259,23 +1259,23 @@ bool stageDwindleReplace(lua_State *L, ConfigVM &vm, omni_config_location site, 
 
 constexpr size_t maximumWorkspaceOptions = 4;
 
-omni_config_field workspaceTarget(lua_State *L, ConfigVM &vm, omni_config_location site) {
-    omni_config_field target{};
+galene_config_field workspaceTarget(lua_State *L, ConfigVM &vm, galene_config_location site) {
+    galene_config_field target{};
     switch (lua_type(L, 3)) {
     case LUA_TSTRING:
-        target.kind = OMNI_CONFIG_STRING;
+        target.kind = GALENE_CONFIG_STRING;
         target.string_value = token(L, vm, 3, site);
         break;
     case LUA_TNUMBER:
-        target.kind = OMNI_CONFIG_NUMBER;
+        target.kind = GALENE_CONFIG_NUMBER;
         target.number_value = static_cast<double>(integerSelector(L, vm, 3, site));
         break;
     case LUA_TTABLE: {
-        std::array<omni_config_field, 2> fields;
+        std::array<galene_config_field, 2> fields;
         const size_t count = readFields(L, vm, 3, site, fields.data(), fields.size(),
             {"a workspace target table takes only id", "a workspace id must be a string"});
         if (count != 1 || std::string_view(fields[0].name.data, fields[0].name.length) != "id"
-            || fields[0].kind != OMNI_CONFIG_STRING) {
+            || fields[0].kind != GALENE_CONFIG_STRING) {
             reject(L, vm, site, "a workspace target table takes only id, a workspace ID string");
         }
         target = fields[0];
@@ -1287,21 +1287,21 @@ omni_config_field workspaceTarget(lua_State *L, ConfigVM &vm, omni_config_locati
     return target;
 }
 
-bool stageWorkspace(lua_State *L, ConfigVM &vm, omni_config_location site, int top) {
+bool stageWorkspace(lua_State *L, ConfigVM &vm, galene_config_location site, int top) {
     if (!vm.callbacks.workspace || top < 3 || top > 5) {
         reject(L, vm, site, "omniwm.dispatch expects 'workspace', an action, a workspace and any action arguments");
     }
-    omni_config_workspace_request request{};
+    galene_config_workspace_request request{};
     request.action = token(L, vm, 2, site);
     request.target = workspaceTarget(L, vm, site);
     if (top >= 4) {
         switch (lua_type(L, 4)) {
         case LUA_TSTRING:
-            request.argument.kind = OMNI_CONFIG_STRING;
+            request.argument.kind = GALENE_CONFIG_STRING;
             request.argument.string_value = token(L, vm, 4, site);
             break;
         case LUA_TNUMBER:
-            request.argument.kind = OMNI_CONFIG_NUMBER;
+            request.argument.kind = GALENE_CONFIG_NUMBER;
             request.argument.number_value = lua_tonumber(L, 4);
             chargeTokenBytes(L, vm, sizeof request.argument.number_value, site);
             break;
@@ -1310,7 +1310,7 @@ bool stageWorkspace(lua_State *L, ConfigVM &vm, omni_config_location site, int t
         }
         request.has_argument = true;
     }
-    std::array<omni_config_field, maximumWorkspaceOptions> options;
+    std::array<galene_config_field, maximumWorkspaceOptions> options;
     if (top == 5) {
         if (!lua_istable(L, 5)) {
             reject(L, vm, site, "workspace action options are a table");
@@ -1322,7 +1322,7 @@ bool stageWorkspace(lua_State *L, ConfigVM &vm, omni_config_location site, int t
     return vm.callbacks.workspace(vm.context, &request, site, vm.failure, sizeof vm.failure);
 }
 
-bool stageRuleApply(lua_State *L, ConfigVM &vm, omni_config_location site, int top) {
+bool stageRuleApply(lua_State *L, ConfigVM &vm, galene_config_location site, int top) {
     if (!vm.callbacks.rule_apply || top < 2 || top > 3) {
         reject(L, vm, site, "omniwm.dispatch expects 'rule', 'apply' and an optional target");
     }
@@ -1337,7 +1337,7 @@ bool stageRuleApply(lua_State *L, ConfigVM &vm, omni_config_location site, int t
     if (!lua_istable(L, 3)) {
         reject(L, vm, site, targetMessage);
     }
-    omni_config_field target;
+    galene_config_field target;
     const size_t count = readFields(L, vm, 3, site, &target, 1,
         {targetMessage, "a rule target needs a window ID string or a positive integer PID"});
     if (count != 1) {
@@ -1346,24 +1346,24 @@ bool stageRuleApply(lua_State *L, ConfigVM &vm, omni_config_location site, int t
     return vm.callbacks.rule_apply(vm.context, &target, site, vm.failure, sizeof vm.failure);
 }
 
-[[noreturn]] void rejectBatchRow(lua_State *L, ConfigVM &vm, omni_config_location site, int index,
+[[noreturn]] void rejectBatchRow(lua_State *L, ConfigVM &vm, galene_config_location site, int index,
     const char *reason) {
-    char message[OMNI_CONFIG_ERROR_CAPACITY];
+    char message[GALENE_CONFIG_ERROR_CAPACITY];
     std::snprintf(message, sizeof message, "batch row %d: %s", index, reason);
     reject(L, vm, site, message);
 }
 
-void chargeBatchTokenBytes(lua_State *L, ConfigVM &vm, omni_config_location site, int index, size_t count) {
-    if (count > OMNI_CONFIG_BYTE_LIMIT - vm.tokenBytes) {
+void chargeBatchTokenBytes(lua_State *L, ConfigVM &vm, galene_config_location site, int index, size_t count) {
+    if (count > GALENE_CONFIG_BYTE_LIMIT - vm.tokenBytes) {
         rejectBatchRow(L, vm, site, index, "the command byte limit is exceeded");
     }
     chargeTokenBytes(L, vm, count, site);
 }
 
-omni_config_span batchString(lua_State *L, ConfigVM &vm, omni_config_location site, int table, int index,
+galene_config_span batchString(lua_State *L, ConfigVM &vm, galene_config_location site, int table, int index,
     const char *field, bool optional = false) {
     lua_rawgetfield(L, table, field);
-    omni_config_span value{};
+    galene_config_span value{};
     if (lua_type(L, -1) == LUA_TSTRING) {
         value.data = lua_tolstring(L, -1, &value.length);
         chargeBatchTokenBytes(L, vm, site, index, value.length);
@@ -1376,7 +1376,7 @@ omni_config_span batchString(lua_State *L, ConfigVM &vm, omni_config_location si
     return value;
 }
 
-omni_config_batch_row readBatchRow(lua_State *L, ConfigVM &vm, omni_config_location site, int index) {
+galene_config_batch_row readBatchRow(lua_State *L, ConfigVM &vm, galene_config_location site, int index) {
     const int table = lua_gettop(L);
     if (!lua_istable(L, table)) {
         rejectBatchRow(L, vm, site, index, "expected a row table");
@@ -1398,17 +1398,17 @@ omni_config_batch_row readBatchRow(lua_State *L, ConfigVM &vm, omni_config_locat
         }
         lua_pop(L, 1);
     }
-    omni_config_batch_row row{};
+    galene_config_batch_row row{};
     row.window_id = batchString(L, vm, site, table, index, "id");
     row.from_workspace_id = batchString(L, vm, site, table, index, "fromWorkspaceId", true);
     if (moves) {
-        row.action = OMNI_CONFIG_BATCH_MOVE_TO_WORKSPACE;
+        row.action = GALENE_CONFIG_BATCH_MOVE_TO_WORKSPACE;
         row.workspace_id = batchString(L, vm, site, table, index, "workspaceId");
     } else {
-        row.action = OMNI_CONFIG_BATCH_PLACE_IN_OWN_COLUMN;
+        row.action = GALENE_CONFIG_BATCH_PLACE_IN_OWN_COLUMN;
         lua_rawgetfield(L, table, "slot");
         const double slot = lua_type(L, -1) == LUA_TNUMBER ? lua_tonumber(L, -1) : 0;
-        if (!(slot >= 1 && slot <= OMNI_CONFIG_MAX_SAFE_INTEGER) || std::trunc(slot) != slot) {
+        if (!(slot >= 1 && slot <= GALENE_CONFIG_MAX_SAFE_INTEGER) || std::trunc(slot) != slot) {
             rejectBatchRow(L, vm, site, index, "slot must be a positive safe integer");
         }
         chargeBatchTokenBytes(L, vm, site, index, sizeof slot);
@@ -1418,23 +1418,23 @@ omni_config_batch_row readBatchRow(lua_State *L, ConfigVM &vm, omni_config_locat
     return row;
 }
 
-[[clang::noinline]] int dispatchBatch(lua_State *L, ConfigVM &vm, omni_config_location site, int top) {
-    static_assert(OMNI_CONFIG_COMMAND_LIMIT == 64, "the batch message names the limit");
+[[clang::noinline]] int dispatchBatch(lua_State *L, ConfigVM &vm, galene_config_location site, int top) {
+    static_assert(GALENE_CONFIG_COMMAND_LIMIT == 64, "the batch message names the limit");
     if (!vm.callbacks.batch || top != 2 || !lua_istable(L, 2)) {
         reject(L, vm, site, "omniwm.dispatch expects 'batch' and a dense list of rows");
     }
     const int length = lua_objlen(L, 2);
-    if (static_cast<size_t>(length) > OMNI_CONFIG_COMMAND_LIMIT) {
+    if (static_cast<size_t>(length) > GALENE_CONFIG_COMMAND_LIMIT) {
         reject(L, vm, site, "batch has at most 64 rows");
     }
-    if (static_cast<size_t>(length) > OMNI_CONFIG_COMMAND_LIMIT - vm.commands) {
+    if (static_cast<size_t>(length) > GALENE_CONFIG_COMMAND_LIMIT - vm.commands) {
         reject(L, vm, site, "batch exceeds the callback command limit");
     }
     lua_pushnil(L);
     while (lua_next(L, 2)) {
         const double key = lua_type(L, -2) == LUA_TNUMBER ? lua_tonumber(L, -2) : 0;
         if (!(key >= 1 && key <= length && key == static_cast<int>(key))) {
-            if (key > length && key <= OMNI_CONFIG_COMMAND_LIMIT && std::trunc(key) == key) {
+            if (key > length && key <= GALENE_CONFIG_COMMAND_LIMIT && std::trunc(key) == key) {
                 rejectBatchRow(L, vm, site, static_cast<int>(key), "batch rows must use consecutive indices");
             }
             reject(L, vm, site, "batch rows must use consecutive indices starting at one");
@@ -1444,7 +1444,7 @@ omni_config_batch_row readBatchRow(lua_State *L, ConfigVM &vm, omni_config_locat
     if (length == 0) {
         return 0;
     }
-    std::array<omni_config_batch_row, OMNI_CONFIG_COMMAND_LIMIT> rows;
+    std::array<galene_config_batch_row, GALENE_CONFIG_COMMAND_LIMIT> rows;
     for (int index = 1; index <= length; ++index) {
         lua_rawgeti(L, 2, index);
         rows[index - 1] = readBatchRow(L, vm, site, index);
@@ -1465,14 +1465,14 @@ int dispatchAction(lua_State *L) {
     }
     const int top = lua_gettop(L);
     const bool named = lua_type(L, 1) == LUA_TSTRING;
-    if (vm.commands == OMNI_CONFIG_COMMAND_LIMIT) {
+    if (vm.commands == GALENE_CONFIG_COMMAND_LIMIT) {
         size_t length = 0;
         const char *name = named ? lua_tolstring(L, 1, &length) : nullptr;
         if (!name || std::string_view(name, length) != "batch") {
             reject(L, vm, site, "callback command limit exceeded");
         }
     }
-    const auto prefix = named ? token(L, vm, 1, site) : omni_config_span{};
+    const auto prefix = named ? token(L, vm, 1, site) : galene_config_span{};
     const std::string_view kind(prefix.data, prefix.length);
     if (named && kind == "batch") {
         return dispatchBatch(L, vm, site, top);
@@ -1500,7 +1500,7 @@ int dispatchAction(lua_State *L) {
     } else if (named) {
         const bool tableDestination = top == 4 && lua_istable(L, 4);
         const int count = top - 1 - (tableDestination ? 1 : 0);
-        std::array<omni_config_span, LUA_MINSTACK> words;
+        std::array<galene_config_span, LUA_MINSTACK> words;
         if (!vm.callbacks.window || kind != "window" || count < 2 || static_cast<size_t>(count) > words.size()) {
             reject(L, vm, site, "omniwm.dispatch expects 'window', an action, a window ID and any action arguments");
         }
@@ -1512,7 +1512,7 @@ int dispatchAction(lua_State *L) {
         if (std::string_view(words[0].data, words[0].length) == gatherAction) {
             reject(L, vm, site, "gather expects a list of window IDs");
         }
-        std::array<omni_config_field, maximumDestinationFields> destination;
+        std::array<galene_config_field, maximumDestinationFields> destination;
         const size_t fields = tableDestination
             ? readFields(L, vm, 4, site, destination.data(), destination.size(),
                 {"too many fields in a window table",
@@ -1535,12 +1535,12 @@ int dispatchAction(lua_State *L) {
     return 0;
 }
 
-size_t readArguments(lua_State *L, ConfigVM &vm, omni_config_location site, omni_config_span *words) {
+size_t readArguments(lua_State *L, ConfigVM &vm, galene_config_location site, galene_config_span *words) {
     if (!lua_istable(L, 1)) {
         reject(L, vm, site, "launch expects an array of strings");
     }
     const int length = lua_objlen(L, 1);
-    if (length < 1 || length > static_cast<int>(OMNI_CONFIG_ARGC_LIMIT)) {
+    if (length < 1 || length > static_cast<int>(GALENE_CONFIG_ARGC_LIMIT)) {
         reject(L, vm, site, "launch needs an executable and a bounded number of arguments");
     }
     int count = 0;
@@ -1552,7 +1552,7 @@ size_t readArguments(lua_State *L, ConfigVM &vm, omni_config_location site, omni
             reject(L, vm, site, "launch expects consecutive array indices starting at one");
         }
         auto value = token(L, vm, -1, site);
-        if (value.length > OMNI_CONFIG_ARG_BYTE_LIMIT || value.length > OMNI_CONFIG_ARGV_BYTE_LIMIT - bytes ||
+        if (value.length > GALENE_CONFIG_ARG_BYTE_LIMIT || value.length > GALENE_CONFIG_ARGV_BYTE_LIMIT - bytes ||
             std::memchr(value.data, 0, value.length)) {
             reject(L, vm, site, "launch arguments exceed the byte limit or contain a NUL");
         }
@@ -1571,14 +1571,14 @@ size_t readArguments(lua_State *L, ConfigVM &vm, omni_config_location site, omni
     return static_cast<size_t>(count);
 }
 
-int stageLaunchCapture(lua_State *L, ConfigVM &vm, omni_config_location site) {
+int stageLaunchCapture(lua_State *L, ConfigVM &vm, galene_config_location site) {
     if (!vm.callbacks.launch_capture || lua_gettop(L) > 3 || !lua_isfunction(L, 2)) {
         reject(L, vm, site, "omniwm.launch expects argv, a result callback, and optional reads");
     }
-    if (vm.commands == OMNI_CONFIG_COMMAND_LIMIT) {
+    if (vm.commands == GALENE_CONFIG_COMMAND_LIMIT) {
         reject(L, vm, site, "callback command limit exceeded");
     }
-    std::array<omni_config_span, OMNI_CONFIG_ARGC_LIMIT> words;
+    std::array<galene_config_span, GALENE_CONFIG_ARGC_LIMIT> words;
     const size_t count = readArguments(L, vm, site, words.data());
     const auto options = callbackOptions(L, vm, site, false, true);
     const uint32_t identity = vm.launchCallbacks.reserve(L, site, options.reads);
@@ -1593,18 +1593,18 @@ int stageLaunchCapture(lua_State *L, ConfigVM &vm, omni_config_location site) {
     return 0;
 }
 
-template<omni_config_effect_kind kind, bool build>
+template<galene_config_effect_kind kind, bool build>
 int nativeEffect(lua_State *L) {
     ConfigVM &vm = declarations(L);
     auto site = declarationSite(L, vm);
     if constexpr (!build) {
         if (!vm.invoking) {
-            constexpr const char *guide = kind == OMNI_CONFIG_OPEN_APP ? "during config load, use omniwm.act.openApp to build an action" :
-                kind == OMNI_CONFIG_RUN_PROGRAM ? "during config load, use omniwm.act.launch to build an action" :
+            constexpr const char *guide = kind == GALENE_CONFIG_OPEN_APP ? "during config load, use omniwm.act.openApp to build an action" :
+                kind == GALENE_CONFIG_RUN_PROGRAM ? "during config load, use omniwm.act.launch to build an action" :
                 "during config load, use omniwm.act.notify to build an action";
             reject(L, vm, site, guide);
         }
-        if constexpr (kind == OMNI_CONFIG_RUN_PROGRAM) {
+        if constexpr (kind == GALENE_CONFIG_RUN_PROGRAM) {
             if (lua_gettop(L) > 1) {
                 return stageLaunchCapture(L, vm, site);
             }
@@ -1613,18 +1613,18 @@ int nativeEffect(lua_State *L) {
     if (!vm.callbacks.effect || lua_gettop(L) != 1) {
         reject(L, vm, site, "expected one argument to the action");
     }
-    if (build ? vm.actions == OMNI_CONFIG_DECLARATION_LIMIT : vm.commands == OMNI_CONFIG_COMMAND_LIMIT) {
+    if (build ? vm.actions == GALENE_CONFIG_DECLARATION_LIMIT : vm.commands == GALENE_CONFIG_COMMAND_LIMIT) {
         reject(L, vm, site, build ? "config action limit exceeded" : "callback command limit exceeded");
     }
-    std::array<omni_config_span, kind == OMNI_CONFIG_RUN_PROGRAM ? OMNI_CONFIG_ARGC_LIMIT : 1> words;
+    std::array<galene_config_span, kind == GALENE_CONFIG_RUN_PROGRAM ? GALENE_CONFIG_ARGC_LIMIT : 1> words;
     size_t count = 1;
-    if constexpr (kind == OMNI_CONFIG_RUN_PROGRAM) {
+    if constexpr (kind == GALENE_CONFIG_RUN_PROGRAM) {
         count = readArguments(L, vm, site, words.data());
     } else {
-        constexpr size_t limit = kind == OMNI_CONFIG_OPEN_APP ? OMNI_CONFIG_BUNDLE_BYTE_LIMIT : OMNI_CONFIG_NOTICE_BYTE_LIMIT;
+        constexpr size_t limit = kind == GALENE_CONFIG_OPEN_APP ? GALENE_CONFIG_BUNDLE_BYTE_LIMIT : GALENE_CONFIG_NOTICE_BYTE_LIMIT;
         const auto word = token(L, vm, 1, site);
         if (!word.length || word.length > limit || std::memchr(word.data, 0, word.length)) {
-            reject(L, vm, site, kind == OMNI_CONFIG_OPEN_APP ? "invalid or overlong bundle ID" : "invalid or overlong notice text");
+            reject(L, vm, site, kind == GALENE_CONFIG_OPEN_APP ? "invalid or overlong bundle ID" : "invalid or overlong notice text");
         }
         words[0] = word;
     }
@@ -1644,11 +1644,11 @@ int nativeEffect(lua_State *L) {
 int writeConfigLog(lua_State *L) {
     ConfigVM &vm = declarations(L);
     auto site = declarationSite(L, vm);
-    if (!vm.callbacks.log || vm.logs >= OMNI_CONFIG_COMMAND_LIMIT) {
+    if (!vm.callbacks.log || vm.logs >= GALENE_CONFIG_COMMAND_LIMIT) {
         reject(L, vm, site, "config log limit exceeded");
     }
     vm.logs++;
-    std::array<char, OMNI_CONFIG_ERROR_CAPACITY> message;
+    std::array<char, GALENE_CONFIG_ERROR_CAPACITY> message;
     size_t size = 0;
     int count = lua_gettop(L);
     for (int i = 1; i <= count; i++) {
@@ -1671,44 +1671,44 @@ int writeConfigLog(lua_State *L) {
     return 0;
 }
 
-void requireStore(lua_State *L, ConfigVM &vm, omni_config_location site) {
+void requireStore(lua_State *L, ConfigVM &vm, galene_config_location site) {
     if (!vm.invoking || !vm.callbacks.store.get || !vm.callbacks.store.set || !vm.callbacks.store.clear) {
         reject(L, vm, site, "omniwm.store is only available in a callback");
     }
     vm.storeUsed = true;
 }
 
-void countStoreWrite(lua_State *L, ConfigVM &vm, omni_config_location site) {
-    if (vm.storeWrites == OMNI_CONFIG_STORE_WRITE_LIMIT) {
+void countStoreWrite(lua_State *L, ConfigVM &vm, galene_config_location site) {
+    if (vm.storeWrites == GALENE_CONFIG_STORE_WRITE_LIMIT) {
         std::snprintf(vm.failure, sizeof vm.failure, "a callback changes the store at most %u times",
-            OMNI_CONFIG_STORE_WRITE_LIMIT);
+            GALENE_CONFIG_STORE_WRITE_LIMIT);
         reject(L, vm, site, vm.failure);
     }
     vm.storeWrites++;
 }
 
-omni_config_span storeKey(lua_State *L, ConfigVM &vm, omni_config_location site) {
+galene_config_span storeKey(lua_State *L, ConfigVM &vm, galene_config_location site) {
     if (lua_type(L, 1) != LUA_TSTRING) {
         reject(L, vm, site, "store keys must be strings");
     }
-    omni_config_span key;
+    galene_config_span key;
     key.data = lua_tolstring(L, 1, &key.length);
     return key;
 }
 
-static_assert(OMNI_CONFIG_STORE_STRING_LIMIT <= UINT16_MAX && OMNI_CONFIG_STORE_KEY_LENGTH <= UINT16_MAX);
-static_assert(OMNI_CONFIG_STORE_LIST_LIMIT <= UINT8_MAX);
-static_assert(OMNI_CONFIG_STORE_WIRE_LIMIT >= 5 * OMNI_CONFIG_STORE_BYTE_LIMIT);
+static_assert(GALENE_CONFIG_STORE_STRING_LIMIT <= UINT16_MAX && GALENE_CONFIG_STORE_KEY_LENGTH <= UINT16_MAX);
+static_assert(GALENE_CONFIG_STORE_LIST_LIMIT <= UINT8_MAX);
+static_assert(GALENE_CONFIG_STORE_WIRE_LIMIT >= 5 * GALENE_CONFIG_STORE_BYTE_LIMIT);
 static_assert(sizeof(double) == sizeof(uint64_t) && std::numeric_limits<double>::is_iec559);
 
-constexpr int storeStackSlots = 2 * OMNI_CONFIG_STORE_DEPTH_LIMIT + 2;
+constexpr int storeStackSlots = 2 * GALENE_CONFIG_STORE_DEPTH_LIMIT + 2;
 
-void prepareStoreWire(lua_State *L, ConfigVM &vm, omni_config_location site) {
+void prepareStoreWire(lua_State *L, ConfigVM &vm, galene_config_location site) {
     if (!lua_checkstack(L, storeStackSlots)) {
         reject(L, vm, site, "store values exceed the Lua stack limit");
     }
     if (vm.storeBytes.empty()) {
-        vm.storeBytes.resize(OMNI_CONFIG_STORE_WIRE_LIMIT);
+        vm.storeBytes.resize(GALENE_CONFIG_STORE_WIRE_LIMIT);
     }
 }
 
@@ -1720,29 +1720,29 @@ void checkStoreInterrupt(lua_State *L) {
 
 class StoreWireWriter {
 public:
-    StoreWireWriter(lua_State *L, ConfigVM &vm, omni_config_location site) : L(L), vm(vm), site(site) {}
+    StoreWireWriter(lua_State *L, ConfigVM &vm, galene_config_location site) : L(L), vm(vm), site(site) {}
 
-    omni_config_span encode(int index) {
+    galene_config_span encode(int index) {
         writeValue(index, 0);
         return {vm.storeBytes.data(), size};
     }
 
 private:
     struct Shape {
-        uint8_t tag = OMNI_CONFIG_STORE_TABLE;
+        uint8_t tag = GALENE_CONFIG_STORE_TABLE;
         uint8_t count = 0;
     };
 
     lua_State *L;
     ConfigVM &vm;
-    omni_config_location site;
+    galene_config_location site;
     size_t size = 0;
-    std::array<const void *, OMNI_CONFIG_STORE_DEPTH_LIMIT> ancestors{};
+    std::array<const void *, GALENE_CONFIG_STORE_DEPTH_LIMIT> ancestors{};
 
     char *append(size_t length) {
         if (length > vm.storeBytes.size() - size) {
             std::snprintf(vm.failure, sizeof vm.failure, "store value exceeds the %u-byte wire limit",
-                OMNI_CONFIG_STORE_WIRE_LIMIT);
+                GALENE_CONFIG_STORE_WIRE_LIMIT);
             reject(L, vm, site, vm.failure);
         }
         char *bytes = vm.storeBytes.data() + size;
@@ -1761,14 +1761,14 @@ private:
     void writeText(int index, bool key) {
         size_t length = 0;
         const char *text = lua_tolstring(L, index, &length);
-        if (key && (length == 0 || length > OMNI_CONFIG_STORE_KEY_LENGTH)) {
+        if (key && (length == 0 || length > GALENE_CONFIG_STORE_KEY_LENGTH)) {
             std::snprintf(vm.failure, sizeof vm.failure, "Store keys need 1 to %u letters, digits, '.', '_' or '-'.",
-                OMNI_CONFIG_STORE_KEY_LENGTH);
+                GALENE_CONFIG_STORE_KEY_LENGTH);
             reject(L, vm, site, vm.failure);
         }
-        if (length > OMNI_CONFIG_STORE_STRING_LIMIT) {
+        if (length > GALENE_CONFIG_STORE_STRING_LIMIT) {
             std::snprintf(vm.failure, sizeof vm.failure, "store strings are at most %u bytes",
-                OMNI_CONFIG_STORE_STRING_LIMIT);
+                GALENE_CONFIG_STORE_STRING_LIMIT);
             reject(L, vm, site, vm.failure);
         }
         write(static_cast<uint16_t>(length));
@@ -1786,18 +1786,18 @@ private:
             next = lua_rawiter(L, index, next);
             checkStoreInterrupt(L);
             if (next < 0) { break; }
-            if (shape.count == OMNI_CONFIG_STORE_LIST_LIMIT) {
+            if (shape.count == GALENE_CONFIG_STORE_LIST_LIMIT) {
                 std::snprintf(vm.failure, sizeof vm.failure, "store lists and tables hold at most %u entries",
-                    OMNI_CONFIG_STORE_LIST_LIMIT);
+                    GALENE_CONFIG_STORE_LIST_LIMIT);
                 reject(L, vm, site, vm.failure);
             }
-            uint8_t tag = OMNI_CONFIG_STORE_TABLE;
+            uint8_t tag = GALENE_CONFIG_STORE_TABLE;
             switch (lua_type(L, -2)) {
             case LUA_TNUMBER: {
                 const double key = lua_tonumber(L, -2);
-                if (!(key >= 1 && key <= OMNI_CONFIG_STORE_LIST_LIMIT && key == std::trunc(key))) { rejectShape(); }
+                if (!(key >= 1 && key <= GALENE_CONFIG_STORE_LIST_LIMIT && key == std::trunc(key))) { rejectShape(); }
                 maximumIndex = std::max(maximumIndex, static_cast<int>(key));
-                tag = OMNI_CONFIG_STORE_LIST;
+                tag = GALENE_CONFIG_STORE_LIST;
                 break;
             }
             case LUA_TSTRING:
@@ -1810,14 +1810,14 @@ private:
             shape.count++;
             lua_pop(L, 2);
         }
-        if (shape.tag == OMNI_CONFIG_STORE_LIST && maximumIndex != shape.count) { rejectShape(); }
+        if (shape.tag == GALENE_CONFIG_STORE_LIST && maximumIndex != shape.count) { rejectShape(); }
         return shape;
     }
 
     void writeTable(int index, size_t depth) {
         if (depth == ancestors.size()) {
             std::snprintf(vm.failure, sizeof vm.failure, "store tables are at most %u levels deep",
-                OMNI_CONFIG_STORE_DEPTH_LIMIT);
+                GALENE_CONFIG_STORE_DEPTH_LIMIT);
             reject(L, vm, site, vm.failure);
         }
         index = lua_absindex(L, index);
@@ -1830,7 +1830,7 @@ private:
         const auto shape = shapeOf(index);
         write(shape.tag);
         write(shape.count);
-        if (shape.tag == OMNI_CONFIG_STORE_LIST) {
+        if (shape.tag == GALENE_CONFIG_STORE_LIST) {
             for (int child = 1; child <= shape.count; child++) {
                 lua_rawgeti(L, index, child);
                 writeValue(-1, depth + 1);
@@ -1849,19 +1849,19 @@ private:
         checkStoreInterrupt(L);
         switch (lua_type(L, index)) {
         case LUA_TBOOLEAN:
-            write(static_cast<uint8_t>(lua_toboolean(L, index) ? OMNI_CONFIG_STORE_TRUE : OMNI_CONFIG_STORE_FALSE));
+            write(static_cast<uint8_t>(lua_toboolean(L, index) ? GALENE_CONFIG_STORE_TRUE : GALENE_CONFIG_STORE_FALSE));
             return;
         case LUA_TNUMBER: {
             const double number = lua_tonumber(L, index);
             if (!std::isfinite(number)) { reject(L, vm, site, "store numbers must be finite"); }
             uint64_t bits;
             std::memcpy(&bits, &number, sizeof bits);
-            write(static_cast<uint8_t>(OMNI_CONFIG_STORE_NUMBER));
+            write(static_cast<uint8_t>(GALENE_CONFIG_STORE_NUMBER));
             write(bits);
             return;
         }
         case LUA_TSTRING:
-            write(static_cast<uint8_t>(OMNI_CONFIG_STORE_STRING));
+            write(static_cast<uint8_t>(GALENE_CONFIG_STORE_STRING));
             writeText(index, false);
             return;
         case LUA_TTABLE:
@@ -1898,7 +1898,7 @@ private:
     bool pushText(lua_State *L, bool key) {
         uint16_t length;
         if (!read(length) || length > remaining || (key && length == 0)
-            || length > (key ? OMNI_CONFIG_STORE_KEY_LENGTH : OMNI_CONFIG_STORE_STRING_LIMIT)) {
+            || length > (key ? GALENE_CONFIG_STORE_KEY_LENGTH : GALENE_CONFIG_STORE_STRING_LIMIT)) {
             return false;
         }
         lua_pushlstring(L, bytes, length);
@@ -1909,7 +1909,7 @@ private:
 
     bool pushTable(lua_State *L, size_t depth, bool list) {
         uint8_t count;
-        if (depth == OMNI_CONFIG_STORE_DEPTH_LIMIT || !read(count) || count > OMNI_CONFIG_STORE_LIST_LIMIT
+        if (depth == GALENE_CONFIG_STORE_DEPTH_LIMIT || !read(count) || count > GALENE_CONFIG_STORE_LIST_LIMIT
             || (list && !count)) {
             return false;
         }
@@ -1926,11 +1926,11 @@ private:
         uint8_t tag;
         if (!read(tag)) { return false; }
         switch (tag) {
-        case OMNI_CONFIG_STORE_FALSE:
-        case OMNI_CONFIG_STORE_TRUE:
-            lua_pushboolean(L, tag == OMNI_CONFIG_STORE_TRUE);
+        case GALENE_CONFIG_STORE_FALSE:
+        case GALENE_CONFIG_STORE_TRUE:
+            lua_pushboolean(L, tag == GALENE_CONFIG_STORE_TRUE);
             return true;
-        case OMNI_CONFIG_STORE_NUMBER: {
+        case GALENE_CONFIG_STORE_NUMBER: {
             uint64_t bits;
             if (!read(bits)) { return false; }
             double number;
@@ -1939,11 +1939,11 @@ private:
             lua_pushnumber(L, number);
             return true;
         }
-        case OMNI_CONFIG_STORE_STRING:
+        case GALENE_CONFIG_STORE_STRING:
             return pushText(L, false);
-        case OMNI_CONFIG_STORE_LIST:
-        case OMNI_CONFIG_STORE_TABLE:
-            return pushTable(L, depth, tag == OMNI_CONFIG_STORE_LIST);
+        case GALENE_CONFIG_STORE_LIST:
+        case GALENE_CONFIG_STORE_TABLE:
+            return pushTable(L, depth, tag == GALENE_CONFIG_STORE_LIST);
         default:
             return false;
         }
@@ -1959,7 +1959,7 @@ int storeGet(lua_State *L) {
     }
     const auto key = storeKey(L, vm, site);
     prepareStoreWire(L, vm, site);
-    omni_config_store_read read{vm.storeBytes.data(), vm.storeBytes.size(), 0};
+    galene_config_store_read read{vm.storeBytes.data(), vm.storeBytes.size(), 0};
     if (!vm.callbacks.store.get(vm.context, key, &read, vm.failure, sizeof vm.failure)) {
         reject(L, vm, site, vm.failure[0] ? vm.failure : "invalid store read");
     }
@@ -2003,7 +2003,7 @@ int storeClear(lua_State *L) {
     if (count > 1) {
         reject(L, vm, site, "omniwm.store.clear expects one key, or nothing to clear every key");
     }
-    const auto key = count == 1 ? storeKey(L, vm, site) : omni_config_span{};
+    const auto key = count == 1 ? storeKey(L, vm, site) : galene_config_span{};
     countStoreWrite(L, vm, site);
     if (!vm.callbacks.store.clear(vm.context, count == 1 ? &key : nullptr, site, vm.failure, sizeof vm.failure)) {
         reject(L, vm, site, vm.failure[0] ? vm.failure : "invalid store write");
@@ -2013,11 +2013,11 @@ int storeClear(lua_State *L) {
 
 template<bool build>
 void installEffectFunctions(lua_State *L) {
-    lua_pushcfunction(L, (nativeEffect<OMNI_CONFIG_OPEN_APP, build>), "openApp");
+    lua_pushcfunction(L, (nativeEffect<GALENE_CONFIG_OPEN_APP, build>), "openApp");
     lua_setfield(L, -2, "openApp");
-    lua_pushcfunction(L, (nativeEffect<OMNI_CONFIG_RUN_PROGRAM, build>), "launch");
+    lua_pushcfunction(L, (nativeEffect<GALENE_CONFIG_RUN_PROGRAM, build>), "launch");
     lua_setfield(L, -2, "launch");
-    lua_pushcfunction(L, (nativeEffect<OMNI_CONFIG_SHOW_NOTICE, build>), "notify");
+    lua_pushcfunction(L, (nativeEffect<GALENE_CONFIG_SHOW_NOTICE, build>), "notify");
     lua_setfield(L, -2, "notify");
 }
 
@@ -2073,9 +2073,9 @@ void installConfig(lua_State *L) {
     lua_setglobal(L, "omniwm");
 }
 
-omni_status resumeConfig(ConfigVM &vm, int arguments, uint64_t budget, char *error, size_t capacity) {
+galene_status resumeConfig(ConfigVM &vm, int arguments, uint64_t budget, char *error, size_t capacity) {
     lua_State *L = vm.thread;
-    omni_status status;
+    galene_status status;
     {
         CallScope scope(&vm, budget);
         vm.recordEntry();
@@ -2085,7 +2085,7 @@ omni_status resumeConfig(ConfigVM &vm, int arguments, uint64_t budget, char *err
     return enforceBudget(&vm, status, error, capacity);
 }
 
-void pushRect(lua_State *L, const omni_config_rect &rect) {
+void pushRect(lua_State *L, const galene_config_rect &rect) {
     lua_createtable(L, 0, 4);
     lua_pushnumber(L, rect.x);
     lua_rawsetfield(L, -2, "x");
@@ -2098,7 +2098,7 @@ void pushRect(lua_State *L, const omni_config_rect &rect) {
     lua_setreadonly(L, -1, true);
 }
 
-void setRect(lua_State *L, const char *key, const omni_config_rect &rect) {
+void setRect(lua_State *L, const char *key, const galene_config_rect &rect) {
     if (!rect.present) return;
     pushRect(L, rect);
     lua_rawsetfield(L, -2, key);
@@ -2142,8 +2142,8 @@ double readDouble(std::string_view &rows) {
 
 constexpr size_t rectBytes = sizeof(double[4]);
 
-omni_config_rect readRect(std::string_view &rows) {
-    omni_config_rect rect{};
+galene_config_rect readRect(std::string_view &rows) {
+    galene_config_rect rect{};
     rect.x = readDouble(rows);
     rect.y = readDouble(rows);
     rect.width = readDouble(rows);
@@ -2186,30 +2186,30 @@ void pushWindowDetails(lua_State *L, std::string_view &row, uint8_t flags) {
     pushNumberField(L, "pid", pid);
     pushNumberField(L, "windowNumber", readUnsigned<uint32_t>(row));
     readStringField(L, row, "app");
-    lua_pushstring(L, flags & OMNI_CONFIG_WINDOW_FLOATING ? "floating" : "tiling");
+    lua_pushstring(L, flags & GALENE_CONFIG_WINDOW_FLOATING ? "floating" : "tiling");
     lua_rawsetfield(L, -2, "mode");
     const auto detailFlags = readUnsigned<uint8_t>(row);
-    lua_pushstring(L, detailFlags & OMNI_CONFIG_DETAIL_NATIVE_FULLSCREEN ? "native-fullscreen" : "standard");
+    lua_pushstring(L, detailFlags & GALENE_CONFIG_DETAIL_NATIVE_FULLSCREEN ? "native-fullscreen" : "standard");
     lua_rawsetfield(L, -2, "layoutReason");
-    if (detailFlags & (OMNI_CONFIG_DETAIL_FORCE_TILE | OMNI_CONFIG_DETAIL_FORCE_FLOAT)) {
-        lua_pushstring(L, detailFlags & OMNI_CONFIG_DETAIL_FORCE_TILE ? "force-tile" : "force-float");
+    if (detailFlags & (GALENE_CONFIG_DETAIL_FORCE_TILE | GALENE_CONFIG_DETAIL_FORCE_FLOAT)) {
+        lua_pushstring(L, detailFlags & GALENE_CONFIG_DETAIL_FORCE_TILE ? "force-tile" : "force-float");
         lua_rawsetfield(L, -2, "manualOverride");
     }
     const char *hidden = nullptr;
-    switch (detailFlags >> OMNI_CONFIG_DETAIL_HIDDEN_SHIFT) {
+    switch (detailFlags >> GALENE_CONFIG_DETAIL_HIDDEN_SHIFT) {
         case 0: break;
-        case OMNI_CONFIG_DETAIL_WORKSPACE_INACTIVE: hidden = "workspace-inactive"; break;
-        case OMNI_CONFIG_DETAIL_TAB_INACTIVE: hidden = "tab-inactive"; break;
-        case OMNI_CONFIG_DETAIL_LAYOUT_TRANSIENT: hidden = "layout-transient"; break;
-        case OMNI_CONFIG_DETAIL_SCRATCHPAD: hidden = "scratchpad"; break;
+        case GALENE_CONFIG_DETAIL_WORKSPACE_INACTIVE: hidden = "workspace-inactive"; break;
+        case GALENE_CONFIG_DETAIL_TAB_INACTIVE: hidden = "tab-inactive"; break;
+        case GALENE_CONFIG_DETAIL_LAYOUT_TRANSIENT: hidden = "layout-transient"; break;
+        case GALENE_CONFIG_DETAIL_SCRATCHPAD: hidden = "scratchpad"; break;
         default: throw InvalidSnapshot{};
     }
     if (hidden) {
         lua_pushstring(L, hidden);
         lua_rawsetfield(L, -2, "hiddenReason");
     }
-    pushDetailFlag(L, "visible", detailFlags & OMNI_CONFIG_DETAIL_VISIBLE);
-    pushDetailFlag(L, "appHidden", detailFlags & OMNI_CONFIG_DETAIL_APP_HIDDEN);
+    pushDetailFlag(L, "visible", detailFlags & GALENE_CONFIG_DETAIL_VISIBLE);
+    pushDetailFlag(L, "appHidden", detailFlags & GALENE_CONFIG_DETAIL_APP_HIDDEN);
     const auto slot = readUnsigned<uint32_t>(row);
     pushDetailFlag(L, "scratchpad", slot != UINT32_MAX);
     if (slot != UINT32_MAX) {
@@ -2228,24 +2228,24 @@ void pushWindowDetails(lua_State *L, std::string_view &row, uint8_t flags) {
 }
 
 constexpr std::array columnViewports{"before", "intersecting", "after"};
-static_assert(OMNI_CONFIG_COLUMN_VIEWPORT_AFTER + 1 == columnViewports.size());
-constexpr uint8_t workspaceDetailFlags = OMNI_CONFIG_WORKSPACE_DETAIL_FOCUSED | OMNI_CONFIG_WORKSPACE_DETAIL_VISIBLE |
-    OMNI_CONFIG_WORKSPACE_DETAIL_CURRENT | OMNI_CONFIG_WORKSPACE_DETAIL_DWINDLE | OMNI_CONFIG_WORKSPACE_DETAIL_COLUMNS;
-constexpr uint8_t monitorDetailFlags = OMNI_CONFIG_MONITOR_DETAIL_MAIN | OMNI_CONFIG_MONITOR_DETAIL_CURRENT |
-    OMNI_CONFIG_MONITOR_DETAIL_HAS_NOTCH | OMNI_CONFIG_MONITOR_DETAIL_NOTCH | OMNI_CONFIG_MONITOR_DETAIL_VERTICAL |
-    OMNI_CONFIG_MONITOR_DETAIL_FULLSCREEN_OUTER_GAPS;
+static_assert(GALENE_CONFIG_COLUMN_VIEWPORT_AFTER + 1 == columnViewports.size());
+constexpr uint8_t workspaceDetailFlags = GALENE_CONFIG_WORKSPACE_DETAIL_FOCUSED | GALENE_CONFIG_WORKSPACE_DETAIL_VISIBLE |
+    GALENE_CONFIG_WORKSPACE_DETAIL_CURRENT | GALENE_CONFIG_WORKSPACE_DETAIL_DWINDLE | GALENE_CONFIG_WORKSPACE_DETAIL_COLUMNS;
+constexpr uint8_t monitorDetailFlags = GALENE_CONFIG_MONITOR_DETAIL_MAIN | GALENE_CONFIG_MONITOR_DETAIL_CURRENT |
+    GALENE_CONFIG_MONITOR_DETAIL_HAS_NOTCH | GALENE_CONFIG_MONITOR_DETAIL_NOTCH | GALENE_CONFIG_MONITOR_DETAIL_VERTICAL |
+    GALENE_CONFIG_MONITOR_DETAIL_FULLSCREEN_OUTER_GAPS;
 
 void pushWorkspaceColumns(lua_State *L, std::string_view &row) {
     const auto count = readUnsigned<uint16_t>(row);
     lua_createtable(L, count, 0);
     for (int column = 1; column <= count; ++column) {
         const auto bits = readUnsigned<uint8_t>(row);
-        const auto viewport = bits >> OMNI_CONFIG_COLUMN_VIEWPORT_SHIFT;
+        const auto viewport = bits >> GALENE_CONFIG_COLUMN_VIEWPORT_SHIFT;
         if (viewport >= columnViewports.size()) {
             throw InvalidSnapshot{};
         }
         lua_createtable(L, 0, 2);
-        lua_pushstring(L, bits & OMNI_CONFIG_COLUMN_TABBED ? "tabbed" : "normal");
+        lua_pushstring(L, bits & GALENE_CONFIG_COLUMN_TABBED ? "tabbed" : "normal");
         lua_rawsetfield(L, -2, "mode");
         lua_pushstring(L, columnViewports[viewport]);
         lua_rawsetfield(L, -2, "viewport");
@@ -2259,23 +2259,23 @@ void pushWorkspaceColumns(lua_State *L, std::string_view &row) {
 void pushWorkspaceDetails(lua_State *L, std::string_view &row) {
     readStringField(L, row, "displayName");
     const auto number = readUnsigned<uint64_t>(row);
-    if (number > OMNI_CONFIG_MAX_SAFE_INTEGER) {
+    if (number > GALENE_CONFIG_MAX_SAFE_INTEGER) {
         throw InvalidSnapshot{};
     }
     if (number != 0) {
         pushNumberField(L, "number", static_cast<double>(number));
     }
     const auto flags = readUnsigned<uint8_t>(row);
-    const bool dwindle = flags & OMNI_CONFIG_WORKSPACE_DETAIL_DWINDLE;
-    const bool columns = flags & OMNI_CONFIG_WORKSPACE_DETAIL_COLUMNS;
+    const bool dwindle = flags & GALENE_CONFIG_WORKSPACE_DETAIL_DWINDLE;
+    const bool columns = flags & GALENE_CONFIG_WORKSPACE_DETAIL_COLUMNS;
     if ((flags & ~workspaceDetailFlags) || (dwindle && columns)) {
         throw InvalidSnapshot{};
     }
     lua_pushstring(L, dwindle ? "dwindle" : "niri");
     lua_rawsetfield(L, -2, "layout");
-    pushDetailFlag(L, "focused", flags & OMNI_CONFIG_WORKSPACE_DETAIL_FOCUSED);
-    pushDetailFlag(L, "visible", flags & OMNI_CONFIG_WORKSPACE_DETAIL_VISIBLE);
-    pushDetailFlag(L, "current", flags & OMNI_CONFIG_WORKSPACE_DETAIL_CURRENT);
+    pushDetailFlag(L, "focused", flags & GALENE_CONFIG_WORKSPACE_DETAIL_FOCUSED);
+    pushDetailFlag(L, "visible", flags & GALENE_CONFIG_WORKSPACE_DETAIL_VISIBLE);
+    pushDetailFlag(L, "current", flags & GALENE_CONFIG_WORKSPACE_DETAIL_CURRENT);
     lua_createtable(L, 0, 4);
     for (const char *name : {"total", "tiled", "floating", "scratchpad"}) {
         pushNumberField(L, name, readUnsigned<uint32_t>(row));
@@ -2306,14 +2306,14 @@ void pushMonitorDetails(lua_State *L, std::string_view &row) {
     if (flags & ~monitorDetailFlags) {
         throw InvalidSnapshot{};
     }
-    pushDetailFlag(L, "main", flags & OMNI_CONFIG_MONITOR_DETAIL_MAIN);
-    pushDetailFlag(L, "current", flags & OMNI_CONFIG_MONITOR_DETAIL_CURRENT);
-    pushDetailFlag(L, "hasNotch", flags & OMNI_CONFIG_MONITOR_DETAIL_HAS_NOTCH);
-    lua_pushstring(L, flags & OMNI_CONFIG_MONITOR_DETAIL_VERTICAL ? "vertical" : "horizontal");
+    pushDetailFlag(L, "main", flags & GALENE_CONFIG_MONITOR_DETAIL_MAIN);
+    pushDetailFlag(L, "current", flags & GALENE_CONFIG_MONITOR_DETAIL_CURRENT);
+    pushDetailFlag(L, "hasNotch", flags & GALENE_CONFIG_MONITOR_DETAIL_HAS_NOTCH);
+    lua_pushstring(L, flags & GALENE_CONFIG_MONITOR_DETAIL_VERTICAL ? "vertical" : "horizontal");
     lua_rawsetfield(L, -2, "orientation");
-    pushDetailFlag(L, "fullscreenUsesOuterGaps", flags & OMNI_CONFIG_MONITOR_DETAIL_FULLSCREEN_OUTER_GAPS);
+    pushDetailFlag(L, "fullscreenUsesOuterGaps", flags & GALENE_CONFIG_MONITOR_DETAIL_FULLSCREEN_OUTER_GAPS);
     readStringField(L, row, "uuid");
-    if (flags & OMNI_CONFIG_MONITOR_DETAIL_NOTCH) {
+    if (flags & GALENE_CONFIG_MONITOR_DETAIL_NOTCH) {
         lua_createtable(L, 0, 2);
         pushNumberField(L, "left", readDouble(row));
         pushNumberField(L, "right", readDouble(row));
@@ -2325,7 +2325,7 @@ void pushMonitorDetails(lua_State *L, std::string_view &row) {
     pushNumberField(L, "menuBarHeight", readDouble(row));
     pushEdges(L, row, "reservedInsets");
     const auto bars = readUnsigned<uint8_t>(row);
-    if (bars > OMNI_CONFIG_MONITOR_BAR_FRAME_LIMIT) {
+    if (bars > GALENE_CONFIG_MONITOR_BAR_FRAME_LIMIT) {
         throw InvalidSnapshot{};
     }
     lua_createtable(L, bars, 0);
@@ -2356,8 +2356,8 @@ constexpr int workspaceDetailFields = 10;
 constexpr int monitorDetailFields = 12;
 
 void pushLookupRow(lua_State *L, std::string_view &rows, uint8_t kind, RowLayout layout) {
-    const bool window = kind == OMNI_CONFIG_READ_WORKSPACE_WINDOWS || kind == OMNI_CONFIG_READ_WINDOWS;
-    const bool workspace = kind == OMNI_CONFIG_READ_WORKSPACES;
+    const bool window = kind == GALENE_CONFIG_READ_WORKSPACE_WINDOWS || kind == GALENE_CONFIG_READ_WINDOWS;
+    const bool workspace = kind == GALENE_CONFIG_READ_WORKSPACES;
     const int fields = window ? 8 + (layout.pushesFrames && layout.pushesColumns)
         : workspace ? 3 : 2 + 3 * layout.pushesFrames;
     const int details = window ? windowDetailFields : workspace ? workspaceDetailFields : monitorDetailFields;
@@ -2369,13 +2369,13 @@ void pushLookupRow(lua_State *L, std::string_view &rows, uint8_t kind, RowLayout
         readStringField(L, rows, "workspace");
         readStringField(L, rows, "monitor");
         const auto flags = readUnsigned<uint8_t>(rows);
-        lua_pushboolean(L, flags & OMNI_CONFIG_WINDOW_FLOATING);
+        lua_pushboolean(L, flags & GALENE_CONFIG_WINDOW_FLOATING);
         lua_rawsetfield(L, -2, "floating");
-        if (flags & OMNI_CONFIG_WINDOW_FULLSCREEN) {
-            lua_pushstring(L, flags & OMNI_CONFIG_WINDOW_NATIVE_FULLSCREEN ? "native" : "omniwm");
+        if (flags & GALENE_CONFIG_WINDOW_FULLSCREEN) {
+            lua_pushstring(L, flags & GALENE_CONFIG_WINDOW_NATIVE_FULLSCREEN ? "native" : "omniwm");
             lua_rawsetfield(L, -2, "fullscreen");
         }
-        lua_pushboolean(L, flags & OMNI_CONFIG_WINDOW_MINIMIZED);
+        lua_pushboolean(L, flags & GALENE_CONFIG_WINDOW_MINIMIZED);
         lua_rawsetfield(L, -2, "minimized");
         if (layout.columned) {
             const auto column = readUnsigned<uint16_t>(rows);
@@ -2384,7 +2384,7 @@ void pushLookupRow(lua_State *L, std::string_view &rows, uint8_t kind, RowLayout
                 lua_rawsetfield(L, -2, "column");
             }
         }
-        if (layout.framed && readUnsigned<uint8_t>(rows) == OMNI_CONFIG_FRAME_PRESENT) {
+        if (layout.framed && readUnsigned<uint8_t>(rows) == GALENE_CONFIG_FRAME_PRESENT) {
             readRectField(L, rows, "frame", layout.pushesFrames);
         }
         pushRowDetails(rows, layout, [&](std::string_view &detail) { pushWindowDetails(L, detail, flags); });
@@ -2410,7 +2410,7 @@ void pushPlacement(lua_State *L, std::string_view &rows) {
     readStringField(L, rows, "workspace");
     readStringField(L, rows, "display");
     const auto flags = readUnsigned<uint8_t>(rows);
-    if (flags & OMNI_CONFIG_PLACEMENT_COLUMN) {
+    if (flags & GALENE_CONFIG_PLACEMENT_COLUMN) {
         lua_pushnumber(L, readUnsigned<uint16_t>(rows));
         lua_rawsetfield(L, -2, "column");
         lua_pushnumber(L, readUnsigned<uint16_t>(rows));
@@ -2424,7 +2424,7 @@ void pushPlacement(lua_State *L, std::string_view &rows) {
         }
         lua_setreadonly(L, -1, true);
         lua_rawsetfield(L, -2, "members");
-        lua_pushboolean(L, flags & OMNI_CONFIG_PLACEMENT_VERTICAL);
+        lua_pushboolean(L, flags & GALENE_CONFIG_PLACEMENT_VERTICAL);
         lua_rawsetfield(L, -2, "vertical");
     }
     lua_setreadonly(L, -1, true);
@@ -2433,7 +2433,7 @@ void pushPlacement(lua_State *L, std::string_view &rows) {
 void pushFocusTarget(lua_State *L, std::string_view &rows) {
     lua_createtable(L, 0, 2);
     readStringField(L, rows, "id");
-    lua_pushboolean(L, readUnsigned<uint8_t>(rows) & OMNI_CONFIG_FOCUS_TARGET_NATIVE_FULLSCREEN);
+    lua_pushboolean(L, readUnsigned<uint8_t>(rows) & GALENE_CONFIG_FOCUS_TARGET_NATIVE_FULLSCREEN);
     lua_rawsetfield(L, -2, "nativeFullscreen");
     lua_setreadonly(L, -1, true);
 }
@@ -2441,18 +2441,18 @@ void pushFocusTarget(lua_State *L, std::string_view &rows) {
 void pushDwindleNode(lua_State *L, std::string_view &rows) {
     const auto tag = readUnsigned<uint8_t>(rows);
     lua_createtable(L, 0, 3);
-    if (tag == OMNI_CONFIG_DWINDLE_SPLIT) {
+    if (tag == GALENE_CONFIG_DWINDLE_SPLIT) {
         lua_pushstring(L, "split");
         lua_rawsetfield(L, -2, "kind");
         const auto orientation = readUnsigned<uint8_t>(rows);
-        if (orientation > OMNI_CONFIG_DWINDLE_VERTICAL) {
+        if (orientation > GALENE_CONFIG_DWINDLE_VERTICAL) {
             throw InvalidSnapshot{};
         }
-        lua_pushstring(L, orientation == OMNI_CONFIG_DWINDLE_VERTICAL ? "vertical" : "horizontal");
+        lua_pushstring(L, orientation == GALENE_CONFIG_DWINDLE_VERTICAL ? "vertical" : "horizontal");
         lua_rawsetfield(L, -2, "orientation");
         lua_pushnumber(L, readDouble(rows));
         lua_rawsetfield(L, -2, "ratio");
-    } else if (tag == OMNI_CONFIG_DWINDLE_LEAF) {
+    } else if (tag == GALENE_CONFIG_DWINDLE_LEAF) {
         lua_pushstring(L, "leaf");
         lua_rawsetfield(L, -2, "kind");
         const auto active = readUnsigned<uint16_t>(rows);
@@ -2538,10 +2538,10 @@ void pushRuleRow(lua_State *L, std::string_view &row) {
         "borderPlacement"
     };
     constexpr std::array numbers{
-        std::pair{OMNI_CONFIG_RULE_INITIAL_SPAN, "initialContainerPrimarySpan"},
-        std::pair{OMNI_CONFIG_RULE_MIN_WIDTH, "minWidth"},
-        std::pair{OMNI_CONFIG_RULE_MIN_HEIGHT, "minHeight"},
-        std::pair{OMNI_CONFIG_RULE_SCRATCHPAD, "scratchpad"}
+        std::pair{GALENE_CONFIG_RULE_INITIAL_SPAN, "initialContainerPrimarySpan"},
+        std::pair{GALENE_CONFIG_RULE_MIN_WIDTH, "minWidth"},
+        std::pair{GALENE_CONFIG_RULE_MIN_HEIGHT, "minHeight"},
+        std::pair{GALENE_CONFIG_RULE_SCRATCHPAD, "scratchpad"}
     };
     lua_createtable(L, 0, 21);
     readStringField(L, row, "id");
@@ -2551,18 +2551,18 @@ void pushRuleRow(lua_State *L, std::string_view &row) {
     }
     const auto flags = readUnsigned<uint8_t>(row);
     const auto exemption = readUnsigned<uint8_t>(row);
-    if ((flags & OMNI_CONFIG_RULE_ASSIGN_ALL) && !(flags & OMNI_CONFIG_RULE_ASSIGN_ALL_PRESENT)) {
+    if ((flags & GALENE_CONFIG_RULE_ASSIGN_ALL) && !(flags & GALENE_CONFIG_RULE_ASSIGN_ALL_PRESENT)) {
         throw InvalidSnapshot{};
     }
-    if ((exemption & ~(OMNI_CONFIG_RULE_EXEMPT_PRESENT | OMNI_CONFIG_RULE_EXEMPT)) ||
-        ((exemption & OMNI_CONFIG_RULE_EXEMPT) && !(exemption & OMNI_CONFIG_RULE_EXEMPT_PRESENT))) {
+    if ((exemption & ~(GALENE_CONFIG_RULE_EXEMPT_PRESENT | GALENE_CONFIG_RULE_EXEMPT)) ||
+        ((exemption & GALENE_CONFIG_RULE_EXEMPT) && !(exemption & GALENE_CONFIG_RULE_EXEMPT_PRESENT))) {
         throw InvalidSnapshot{};
     }
-    if (flags & OMNI_CONFIG_RULE_ASSIGN_ALL_PRESENT) {
-        pushDetailFlag(L, "assignToWorkspaceForAllWindows", flags & OMNI_CONFIG_RULE_ASSIGN_ALL);
+    if (flags & GALENE_CONFIG_RULE_ASSIGN_ALL_PRESENT) {
+        pushDetailFlag(L, "assignToWorkspaceForAllWindows", flags & GALENE_CONFIG_RULE_ASSIGN_ALL);
     }
-    if (exemption & OMNI_CONFIG_RULE_EXEMPT_PRESENT) {
-        pushDetailFlag(L, "exemptFromInactiveDimming", exemption & OMNI_CONFIG_RULE_EXEMPT);
+    if (exemption & GALENE_CONFIG_RULE_EXEMPT_PRESENT) {
+        pushDetailFlag(L, "exemptFromInactiveDimming", exemption & GALENE_CONFIG_RULE_EXEMPT);
     }
     for (const auto &[bit, name] : numbers) {
         if (flags & bit) {
@@ -2570,12 +2570,12 @@ void pushRuleRow(lua_State *L, std::string_view &row) {
         }
     }
     pushNumberField(L, "specificity", readUnsigned<uint8_t>(row));
-    pushDetailFlag(L, "isValid", flags & OMNI_CONFIG_RULE_VALID);
+    pushDetailFlag(L, "isValid", flags & GALENE_CONFIG_RULE_VALID);
     readStringField(L, row, "invalidRegexMessage");
     readRuleStringList(L, row, "validationMessages", readUnsigned<uint8_t>(row));
-    if (flags & OMNI_CONFIG_RULE_PASS_THROUGH) {
+    if (flags & GALENE_CONFIG_RULE_PASS_THROUGH) {
         const auto count = readUnsigned<uint8_t>(row);
-        if (count > OMNI_CONFIG_RULE_PASS_THROUGH_LIMIT) {
+        if (count > GALENE_CONFIG_RULE_PASS_THROUGH_LIMIT) {
             throw InvalidSnapshot{};
         }
         readRuleStringList(L, row, "passThrough", count);
@@ -2605,7 +2605,7 @@ void pushBarPill(lua_State *L, std::string_view &row) {
     readStringField(L, row, "id");
     readStringField(L, row, "bundleId");
     readStringField(L, row, "name");
-    pushBarFlag(L, row, OMNI_CONFIG_BAR_FOCUSED, {{OMNI_CONFIG_BAR_FOCUSED, "focused"}});
+    pushBarFlag(L, row, GALENE_CONFIG_BAR_FOCUSED, {{GALENE_CONFIG_BAR_FOCUSED, "focused"}});
     const auto count = readUnsigned<uint16_t>(row);
     if (count == 0) {
         throw InvalidSnapshot{};
@@ -2616,7 +2616,7 @@ void pushBarPill(lua_State *L, std::string_view &row) {
         lua_createtable(L, 0, 3);
         readStringField(L, row, "id");
         readStringField(L, row, "title");
-        pushBarFlag(L, row, OMNI_CONFIG_BAR_FOCUSED, {{OMNI_CONFIG_BAR_FOCUSED, "focused"}});
+        pushBarFlag(L, row, GALENE_CONFIG_BAR_FOCUSED, {{GALENE_CONFIG_BAR_FOCUSED, "focused"}});
         lua_setreadonly(L, -1, true);
         lua_rawseti(L, -2, window);
     }
@@ -2629,10 +2629,10 @@ void pushBarDisplay(lua_State *L, std::string_view &row) {
     lua_createtable(L, 0, 9);
     readStringField(L, row, "id");
     readStringField(L, row, "name");
-    constexpr uint32_t allowed = OMNI_CONFIG_BAR_ENABLED | OMNI_CONFIG_BAR_VISIBLE | OMNI_CONFIG_BAR_LABELS;
+    constexpr uint32_t allowed = GALENE_CONFIG_BAR_ENABLED | GALENE_CONFIG_BAR_VISIBLE | GALENE_CONFIG_BAR_LABELS;
     pushBarFlag(L, row, allowed, {
-        {OMNI_CONFIG_BAR_ENABLED, "enabled"}, {OMNI_CONFIG_BAR_VISIBLE, "visible"},
-        {OMNI_CONFIG_BAR_LABELS, "showLabels"}
+        {GALENE_CONFIG_BAR_ENABLED, "enabled"}, {GALENE_CONFIG_BAR_VISIBLE, "visible"},
+        {GALENE_CONFIG_BAR_LABELS, "showLabels"}
     });
     pushNumberField(L, "backgroundOpacity", readDouble(row));
     pushNumberField(L, "barHeight", readDouble(row));
@@ -2640,21 +2640,21 @@ void pushBarDisplay(lua_State *L, std::string_view &row) {
 
 void pushBarContainer(lua_State *L, std::string_view &row, uint8_t kind) {
     lua_createtable(L, 0, 6);
-    if (kind == OMNI_CONFIG_BAR_ROW_WORKSPACE) {
+    if (kind == GALENE_CONFIG_BAR_ROW_WORKSPACE) {
         readStringField(L, row, "id");
         readStringField(L, row, "rawName");
         readStringField(L, row, "displayName");
         if (const auto number = readUnsigned<uint64_t>(row)) {
-            if (number > OMNI_CONFIG_MAX_SAFE_INTEGER) {
+            if (number > GALENE_CONFIG_MAX_SAFE_INTEGER) {
                 throw InvalidSnapshot{};
             }
             pushNumberField(L, "number", static_cast<double>(number));
         }
-        pushBarFlag(L, row, OMNI_CONFIG_BAR_FOCUSED, {{OMNI_CONFIG_BAR_FOCUSED, "focused"}});
+        pushBarFlag(L, row, GALENE_CONFIG_BAR_FOCUSED, {{GALENE_CONFIG_BAR_FOCUSED, "focused"}});
     } else {
         pushNumberField(L, "index", readUnsigned<uint16_t>(row));
         readStringField(L, row, "label");
-        pushBarFlag(L, row, OMNI_CONFIG_BAR_VISIBLE, {{OMNI_CONFIG_BAR_VISIBLE, "visible"}});
+        pushBarFlag(L, row, GALENE_CONFIG_BAR_VISIBLE, {{GALENE_CONFIG_BAR_VISIBLE, "visible"}});
     }
 }
 
@@ -2663,7 +2663,7 @@ void pushWorkspaceBar(lua_State *L, std::string_view &rows, uint16_t count) {
         lua_pushnil(L);
         return;
     }
-    if (readUnsigned<uint8_t>(rows) != OMNI_CONFIG_BAR_ROW_HEADER) {
+    if (readUnsigned<uint8_t>(rows) != GALENE_CONFIG_BAR_ROW_HEADER) {
         throw InvalidSnapshot{};
     }
     lua_createtable(L, 0, 2);
@@ -2702,7 +2702,7 @@ void pushWorkspaceBar(lua_State *L, std::string_view &rows, uint16_t count) {
     for (uint16_t index = 1; index < count; ++index) {
         const auto kind = readUnsigned<uint8_t>(rows);
         switch (kind) {
-        case OMNI_CONFIG_BAR_ROW_DISPLAY:
+        case GALENE_CONFIG_BAR_ROW_DISPLAY:
             closeContainer();
             sealSlot(L, workspaces);
             sealSlot(L, scratchpads);
@@ -2716,8 +2716,8 @@ void pushWorkspaceBar(lua_State *L, std::string_view &rows, uint16_t count) {
             workspaceCount = 0;
             scratchpadCount = 0;
             break;
-        case OMNI_CONFIG_BAR_ROW_SCRATCHPAD:
-        case OMNI_CONFIG_BAR_ROW_WORKSPACE: {
+        case GALENE_CONFIG_BAR_ROW_SCRATCHPAD:
+        case GALENE_CONFIG_BAR_ROW_WORKSPACE: {
             if (lua_isnil(L, display)) {
                 throw InvalidSnapshot{};
             }
@@ -2725,13 +2725,13 @@ void pushWorkspaceBar(lua_State *L, std::string_view &rows, uint16_t count) {
             pushBarContainer(L, rows, kind);
             openArray("windows", pills);
             lua_pushvalue(L, -1);
-            const bool workspace = kind == OMNI_CONFIG_BAR_ROW_WORKSPACE;
+            const bool workspace = kind == GALENE_CONFIG_BAR_ROW_WORKSPACE;
             lua_rawseti(L, workspace ? workspaces : scratchpads, workspace ? ++workspaceCount : ++scratchpadCount);
             lua_replace(L, container);
             pillCount = 0;
             break;
         }
-        case OMNI_CONFIG_BAR_ROW_PILL:
+        case GALENE_CONFIG_BAR_ROW_PILL:
             if (lua_isnil(L, pills)) {
                 throw InvalidSnapshot{};
             }
@@ -2769,12 +2769,12 @@ void pushInactiveDimming(lua_State *L, std::string_view &rows, uint16_t count) {
         return;
     }
     const auto flags = readUnsigned<uint8_t>(rows);
-    if (count != 1 || (flags & ~(OMNI_CONFIG_DIMMING_ENABLED | OMNI_CONFIG_DIMMING_LIGHT))) {
+    if (count != 1 || (flags & ~(GALENE_CONFIG_DIMMING_ENABLED | GALENE_CONFIG_DIMMING_LIGHT))) {
         throw InvalidSnapshot{};
     }
     lua_createtable(L, 0, 3);
-    pushDetailFlag(L, "enabled", flags & OMNI_CONFIG_DIMMING_ENABLED);
-    lua_pushstring(L, flags & OMNI_CONFIG_DIMMING_LIGHT ? "light" : "dark");
+    pushDetailFlag(L, "enabled", flags & GALENE_CONFIG_DIMMING_ENABLED);
+    lua_pushstring(L, flags & GALENE_CONFIG_DIMMING_LIGHT ? "light" : "dark");
     lua_rawsetfield(L, -2, "direction");
     pushNumberField(L, "strength", readDouble(rows));
     lua_setreadonly(L, -1, true);
@@ -2787,18 +2787,18 @@ struct WholeList {
 };
 
 constexpr std::array wholeLists{
-    WholeList{OMNI_CONFIG_READ_MARKS, marksRead, pushWholeList<pushMarkRow>},
-    WholeList{OMNI_CONFIG_READ_APPS, appsRead, pushWholeList<pushAppRow>},
-    WholeList{OMNI_CONFIG_READ_RULES, rulesRead, pushWholeList<pushRuleRow>},
-    WholeList{OMNI_CONFIG_READ_WORKSPACE_BAR, workspaceBarRead, pushWorkspaceBar},
-    WholeList{OMNI_CONFIG_READ_INACTIVE_DIMMING, inactiveDimmingRead, pushInactiveDimming}
+    WholeList{GALENE_CONFIG_READ_MARKS, marksRead, pushWholeList<pushMarkRow>},
+    WholeList{GALENE_CONFIG_READ_APPS, appsRead, pushWholeList<pushAppRow>},
+    WholeList{GALENE_CONFIG_READ_RULES, rulesRead, pushWholeList<pushRuleRow>},
+    WholeList{GALENE_CONFIG_READ_WORKSPACE_BAR, workspaceBarRead, pushWorkspaceBar},
+    WholeList{GALENE_CONFIG_READ_INACTIVE_DIMMING, inactiveDimmingRead, pushInactiveDimming}
 };
-static_assert(OMNI_CONFIG_SECTION_APPS == OMNI_CONFIG_SECTION_MARKS + 1 &&
-    OMNI_CONFIG_SECTION_RULES == OMNI_CONFIG_SECTION_MARKS + 2 &&
-    OMNI_CONFIG_SECTION_WORKSPACE_BAR == OMNI_CONFIG_SECTION_MARKS + 3 &&
-    OMNI_CONFIG_SECTION_INACTIVE_DIMMING == OMNI_CONFIG_SECTION_MARKS + 4);
+static_assert(GALENE_CONFIG_SECTION_APPS == GALENE_CONFIG_SECTION_MARKS + 1 &&
+    GALENE_CONFIG_SECTION_RULES == GALENE_CONFIG_SECTION_MARKS + 2 &&
+    GALENE_CONFIG_SECTION_WORKSPACE_BAR == GALENE_CONFIG_SECTION_MARKS + 3 &&
+    GALENE_CONFIG_SECTION_INACTIVE_DIMMING == GALENE_CONFIG_SECTION_MARKS + 4);
 
-void pushLookups(lua_State *L, omni_config_span snapshot, uint32_t reads) {
+void pushLookups(lua_State *L, galene_config_span snapshot, uint32_t reads) {
     if (!snapshot.data) {
         throw InvalidSnapshot{};
     }
@@ -2817,15 +2817,15 @@ void pushLookups(lua_State *L, omni_config_span snapshot, uint32_t reads) {
         const auto count = readUnsigned<uint16_t>(input);
         const auto length = readUnsigned<uint32_t>(input);
         auto rows = takeBytes(input, length);
-        if (kind == OMNI_CONFIG_SECTION_DWINDLE) {
-            if (!(reads & OMNI_CONFIG_READ_DWINDLE)) {
+        if (kind == GALENE_CONFIG_SECTION_DWINDLE) {
+            if (!(reads & GALENE_CONFIG_READ_DWINDLE)) {
                 continue;
             }
-            reads &= ~OMNI_CONFIG_READ_DWINDLE;
-            if ((flags & ~OMNI_CONFIG_SECTION_TRUNCATED) || count > 1) {
+            reads &= ~GALENE_CONFIG_READ_DWINDLE;
+            if ((flags & ~GALENE_CONFIG_SECTION_TRUNCATED) || count > 1) {
                 throw InvalidSnapshot{};
             }
-            lua_pushboolean(L, flags & OMNI_CONFIG_SECTION_TRUNCATED);
+            lua_pushboolean(L, flags & GALENE_CONFIG_SECTION_TRUNCATED);
             lua_rawsetfield(L, -2, dwindleRead.data());
             if (count == 1) {
                 pushDwindle(L, rows);
@@ -2836,16 +2836,16 @@ void pushLookups(lua_State *L, omni_config_span snapshot, uint32_t reads) {
             }
             continue;
         }
-        if (kind >= OMNI_CONFIG_SECTION_MARKS && kind < OMNI_CONFIG_SECTION_MARKS + wholeLists.size()) {
-            const auto &list = wholeLists[kind - OMNI_CONFIG_SECTION_MARKS];
+        if (kind >= GALENE_CONFIG_SECTION_MARKS && kind < GALENE_CONFIG_SECTION_MARKS + wholeLists.size()) {
+            const auto &list = wholeLists[kind - GALENE_CONFIG_SECTION_MARKS];
             if (!(reads & list.bit)) {
                 continue;
             }
             reads &= ~list.bit;
-            if (flags & ~OMNI_CONFIG_SECTION_TRUNCATED) {
+            if (flags & ~GALENE_CONFIG_SECTION_TRUNCATED) {
                 throw InvalidSnapshot{};
             }
-            lua_pushboolean(L, flags & OMNI_CONFIG_SECTION_TRUNCATED);
+            lua_pushboolean(L, flags & GALENE_CONFIG_SECTION_TRUNCATED);
             lua_rawsetfield(L, -2, list.name.data());
             list.push(L, rows, count);
             lua_rawsetfield(L, context, list.name.data());
@@ -2863,12 +2863,12 @@ void pushLookups(lua_State *L, omni_config_span snapshot, uint32_t reads) {
         }
         reads &= ~kind;
         const RowLayout layout{
-            .framed = (flags & OMNI_CONFIG_SECTION_FRAMES) != 0,
-            .pushesFrames = (kind & framedLists) && (reads & (kind << OMNI_CONFIG_READ_FRAME_SHIFT)),
-            .columned = (flags & OMNI_CONFIG_SECTION_COLUMNS) != 0,
-            .pushesColumns = (kind & columnedLists) && (reads & (kind << OMNI_CONFIG_READ_COLUMN_SHIFT)),
-            .detailed = (flags & OMNI_CONFIG_SECTION_DETAILS) != 0,
-            .pushesDetails = (kind & detailedLists) && (requestedDetails & (kind << OMNI_CONFIG_READ_DETAIL_SHIFT)),
+            .framed = (flags & GALENE_CONFIG_SECTION_FRAMES) != 0,
+            .pushesFrames = (kind & framedLists) && (reads & (kind << GALENE_CONFIG_READ_FRAME_SHIFT)),
+            .columned = (flags & GALENE_CONFIG_SECTION_COLUMNS) != 0,
+            .pushesColumns = (kind & columnedLists) && (reads & (kind << GALENE_CONFIG_READ_COLUMN_SHIFT)),
+            .detailed = (flags & GALENE_CONFIG_SECTION_DETAILS) != 0,
+            .pushesDetails = (kind & detailedLists) && (requestedDetails & (kind << GALENE_CONFIG_READ_DETAIL_SHIFT)),
         };
         if ((layout.pushesFrames && !layout.framed) || (layout.pushesColumns && !layout.columned) ||
             (layout.columned && !(kind & columnedLists)) || (layout.pushesDetails && !layout.detailed) ||
@@ -2876,19 +2876,19 @@ void pushLookups(lua_State *L, omni_config_span snapshot, uint32_t reads) {
             throw InvalidSnapshot{};
         }
         const auto name = readNames[bit - readBits.begin()];
-        lua_pushboolean(L, flags & OMNI_CONFIG_SECTION_TRUNCATED);
+        lua_pushboolean(L, flags & GALENE_CONFIG_SECTION_TRUNCATED);
         lua_rawsetfield(L, -2, name);
         if (layout.pushesDetails) {
             lua_rawgetfield(L, -1, detailsRead.data());
-            pushDetailFlag(L, name, flags & OMNI_CONFIG_SECTION_DETAILS_TRUNCATED);
+            pushDetailFlag(L, name, flags & GALENE_CONFIG_SECTION_DETAILS_TRUNCATED);
             lua_pop(L, 1);
         }
-        if (kind == OMNI_CONFIG_READ_PLACEMENT || kind == OMNI_CONFIG_READ_FOCUS_TARGET) {
+        if (kind == GALENE_CONFIG_READ_PLACEMENT || kind == GALENE_CONFIG_READ_FOCUS_TARGET) {
             if (count > 1) {
                 throw InvalidSnapshot{};
             }
             if (count == 1) {
-                if (kind == OMNI_CONFIG_READ_PLACEMENT) {
+                if (kind == GALENE_CONFIG_READ_PLACEMENT) {
                     pushPlacement(L, rows);
                 } else {
                     pushFocusTarget(L, rows);
@@ -2920,16 +2920,16 @@ void pushLookups(lua_State *L, omni_config_span snapshot, uint32_t reads) {
     lua_rawsetfield(L, context, "truncated");
 }
 
-void pushContext(lua_State *L, const omni_config_trigger &trigger, bool event, uint32_t reads) {
+void pushContext(lua_State *L, const galene_config_trigger &trigger, bool event, uint32_t reads) {
     const auto *edge = trigger.edge;
     const char *flag = nullptr;
     int capacity = event ? (trigger.id.data != nullptr) + (trigger.name.data != nullptr)
         + (trigger.bundle_id.data != nullptr) : 4;
     if (edge) {
         switch (edge->kind) {
-        case OMNI_WINDOW_MINIMIZED: flag = "minimized"; break;
-        case OMNI_WINDOW_FULLSCREEN: flag = "fullscreen"; break;
-        case OMNI_WINDOW_FLOATING: flag = "floating"; break;
+        case GALENE_WINDOW_MINIMIZED: flag = "minimized"; break;
+        case GALENE_WINDOW_FULLSCREEN: flag = "fullscreen"; break;
+        case GALENE_WINDOW_FLOATING: flag = "floating"; break;
         default: break;
         }
         capacity += 1 + (edge->id.data != nullptr) + (edge->name.data != nullptr)
@@ -2938,7 +2938,7 @@ void pushContext(lua_State *L, const omni_config_trigger &trigger, bool event, u
             + edge->previous_visible_frame.present + (flag != nullptr);
     }
     lua_createtable(L, 0, capacity + (reads ? 1 + __builtin_popcount(reads & snapshotSections) : 0));
-    auto field = [L](const char *name, omni_config_span value) {
+    auto field = [L](const char *name, galene_config_span value) {
         if (value.data) {
             lua_pushlstring(L, value.data, value.length);
             lua_rawsetfield(L, -2, name);
@@ -2948,25 +2948,25 @@ void pushContext(lua_State *L, const omni_config_trigger &trigger, bool event, u
     field("bundleId", trigger.bundle_id);
     field(event ? "name" : "workspace", trigger.name);
     field("layout", trigger.layout);
-    if (edge && edge->kind == OMNI_EDGE_APPEARANCE) {
+    if (edge && edge->kind == GALENE_EDGE_APPEARANCE) {
         const char *theme = edge->flag ? "dark" : "light";
         lua_pushstring(L, theme);
         lua_rawsetfield(L, -2, "theme");
     } else if (edge) {
         lua_pushnumber(L, static_cast<double>(edge->missed));
         lua_rawsetfield(L, -2, "missed");
-        if (edge->kind == OMNI_WINDOW_TITLE) {
+        if (edge->kind == GALENE_WINDOW_TITLE) {
             field("title", edge->name);
         } else if (flag) {
             lua_pushboolean(L, edge->flag);
             lua_rawsetfield(L, -2, flag);
-        } else if (edge->kind == OMNI_EDGE_GEOMETRY) {
+        } else if (edge->kind == GALENE_EDGE_GEOMETRY) {
             setRect(L, "frame", edge->frame);
             setRect(L, "previousFrame", edge->previous_frame);
             setRect(L, "visibleFrame", edge->visible_frame);
             setRect(L, "previousVisibleFrame", edge->previous_visible_frame);
-        } else if (edge->kind == OMNI_EDGE_WORKSPACE || edge->kind == OMNI_EDGE_MONITOR) {
-            const bool workspace = edge->kind == OMNI_EDGE_WORKSPACE;
+        } else if (edge->kind == GALENE_EDGE_WORKSPACE || edge->kind == GALENE_EDGE_MONITOR) {
+            const bool workspace = edge->kind == GALENE_EDGE_WORKSPACE;
             field(workspace ? "workspaceId" : "monitorId", edge->id);
             field(workspace ? "workspaceName" : "monitorName", edge->name);
             field(workspace ? "previousWorkspaceId" : "previousMonitorId", edge->previous_id);
@@ -2979,9 +2979,9 @@ void pushContext(lua_State *L, const omni_config_trigger &trigger, bool event, u
     lua_setreadonly(L, -1, true);
 }
 
-void pushLaunchResult(lua_State *L, const omni_config_launch_result &result) {
+void pushLaunchResult(lua_State *L, const galene_config_launch_result &result) {
     lua_createtable(L, 0, 5 + result.has_code + result.has_signal + (result.error.data != nullptr));
-    auto field = [L](const char *name, omni_config_span value) {
+    auto field = [L](const char *name, galene_config_span value) {
         lua_pushlstring(L, value.data ? value.data : "", value.length);
         lua_rawsetfield(L, -2, name);
     };
@@ -3008,14 +3008,14 @@ void pushLaunchResult(lua_State *L, const omni_config_launch_result &result) {
 
 }
 
-struct omni_config_vm final : ConfigVM {
+struct galene_config_vm final : ConfigVM {
     using ConfigVM::ConfigVM;
 };
 
-omni_status omni_config_load(const char *chunk_name, omni_config_span source,
-    size_t heap_limit, uint64_t cpu_budget_ns, const omni_config_callbacks *callbacks,
-    void *context, omni_config_stats *stats, char *error, size_t error_capacity, omni_config_vm **resident) noexcept {
-    using namespace omni_detail;
+galene_status galene_config_load(const char *chunk_name, galene_config_span source,
+    size_t heap_limit, uint64_t cpu_budget_ns, const galene_config_callbacks *callbacks,
+    void *context, galene_config_stats *stats, char *error, size_t error_capacity, galene_config_vm **resident) noexcept {
+    using namespace galene_detail;
     if (resident) {
         *resident = nullptr;
     }
@@ -3027,16 +3027,16 @@ omni_status omni_config_load(const char *chunk_name, omni_config_span source,
     }
     if (!chunk_name || (!source.data && source.length) || !callbacks || !callbacks->resolve || !callbacks->bind || !cpu_budget_ns) {
         copyMessage("invalid config evaluator arguments", error, error_capacity);
-        return OMNI_ERR_INTERNAL;
+        return GALENE_ERR_INTERNAL;
     }
-    if (source.length > OMNI_CONFIG_BYTE_LIMIT) {
+    if (source.length > GALENE_CONFIG_BYTE_LIMIT) {
         copyMessage("config source exceeds 1 MiB", error, error_capacity);
-        return OMNI_ERR_COMPILE;
+        return GALENE_ERR_COMPILE;
     }
-    std::unique_ptr<omni_config_vm> owned;
-    omni_status status = OMNI_ERR_MEMORY;
+    std::unique_ptr<galene_config_vm> owned;
+    galene_status status = GALENE_ERR_MEMORY;
     try {
-        owned = std::make_unique<omni_config_vm>(*callbacks, context);
+        owned = std::make_unique<galene_config_vm>(*callbacks, context);
         auto &vm = *owned;
         if (openRuntime(vm, heap_limit, static_cast<ModuleRuntime *>(&vm), trackConfigMetrics)) {
             liveVMs.fetch_add(1, std::memory_order_relaxed);
@@ -3045,7 +3045,7 @@ omni_status omni_config_load(const char *chunk_name, omni_config_span source,
             vm.modules.push_back({chunk_name});
             vm.chain.push_back(0);
             status = loadChunk(vm.thread, chunk_name, source, vm.location.line, error, error_capacity);
-            if (status == OMNI_OK) {
+            if (status == GALENE_OK) {
                 status = resumeConfig(vm, 0, cpu_budget_ns, error, error_capacity);
             }
         } else {
@@ -3053,13 +3053,13 @@ omni_status omni_config_load(const char *chunk_name, omni_config_span source,
         }
     } catch (const std::bad_alloc &) {
         copyMessage("config allocation failed", error, error_capacity);
-        status = OMNI_ERR_MEMORY;
+        status = GALENE_ERR_MEMORY;
     } catch (...) {
         if (!owned || owned->timer == nullptr) {
             copyMessage("unable to initialize the config VM within its heap limit", error, error_capacity);
         } else {
             copyMessage("unexpected config evaluator error", error, error_capacity);
-            status = OMNI_ERR_INTERNAL;
+            status = GALENE_ERR_INTERNAL;
         }
     }
     trimUTF8End(error, error_capacity);
@@ -3071,7 +3071,7 @@ omni_status omni_config_load(const char *chunk_name, omni_config_span source,
         stats->location = owned->location;
         stats->module_executions = owned->moduleExecutions;
     }
-    if (status == OMNI_OK && resident) {
+    if (status == GALENE_OK && resident) {
         owned->finishLoadedTimers();
         if (!owned->functions.empty() || owned->timerCallbacks.occupiedMask()) {
             lua_settop(owned->thread, 0);
@@ -3082,61 +3082,61 @@ omni_status omni_config_load(const char *chunk_name, omni_config_span source,
     return status;
 }
 
-const omni_config_timer *omni_config_timer_at(const omni_config_vm *vm, uint32_t position) noexcept {
+const galene_config_timer *galene_config_timer_at(const galene_config_vm *vm, uint32_t position) noexcept {
     const auto *slot = vm ? vm->timerCallbacks.at(position) : nullptr;
     return slot && !(vm->cancelledTimers & (uint32_t{1} << position)) ? &slot->payload : nullptr;
 }
 
-double omni_config_timer_rearm(const omni_config_vm *vm, uint32_t position) noexcept {
-    if (!vm || vm->invoking || position >= OMNI_CONFIG_TIMER_LIMIT || !(vm->rearmedTimers & (uint32_t{1} << position))) {
+double galene_config_timer_rearm(const galene_config_vm *vm, uint32_t position) noexcept {
+    if (!vm || vm->invoking || position >= GALENE_CONFIG_TIMER_LIMIT || !(vm->rearmedTimers & (uint32_t{1} << position))) {
         return 0;
     }
     return vm->timerRearmSeconds[position];
 }
 
-void omni_config_finish_timers(omni_config_vm *vm, uint32_t mask, bool commit) noexcept {
+void galene_config_finish_timers(galene_config_vm *vm, uint32_t mask, bool commit) noexcept {
     if (vm && !vm->invoking) {
         vm->finishTimers(mask, commit);
     }
 }
 
-void omni_config_release_timer(omni_config_vm *vm, uint32_t callback_id) noexcept {
+void galene_config_release_timer(galene_config_vm *vm, uint32_t callback_id) noexcept {
     if (vm && !vm->invoking && vm->timerCallbacks.find(callback_id)) {
         vm->releaseTimer(TimerCallbacks::index(callback_id));
     }
 }
 
-bool omni_config_has_launches(const omni_config_vm *vm) noexcept {
+bool galene_config_has_launches(const galene_config_vm *vm) noexcept {
     return vm && !vm->launchCallbacks.empty();
 }
 
-void omni_config_finish_launches(omni_config_vm *vm, bool commit) noexcept {
+void galene_config_finish_launches(galene_config_vm *vm, bool commit) noexcept {
     if (vm && !vm->invoking) {
         vm->launchCallbacks.finish(vm->thread, commit);
     }
 }
 
-void omni_config_release_launch(omni_config_vm *vm, uint32_t callback_id) noexcept {
+void galene_config_release_launch(galene_config_vm *vm, uint32_t callback_id) noexcept {
     if (vm && !vm->invoking) {
         vm->launchCallbacks.release(vm->thread, callback_id);
     }
 }
 
-void omni_config_clear_launches(omni_config_vm *vm) noexcept {
+void galene_config_clear_launches(galene_config_vm *vm) noexcept {
     if (vm && !vm->invoking) {
         vm->launchCallbacks.clear(vm->thread);
     }
 }
 
-omni_status omni_config_evaluate(const char *chunk_name, omni_config_span source,
-    size_t heap_limit, uint64_t cpu_budget_ns, const omni_config_callbacks *callbacks,
-    void *context, omni_config_stats *stats, char *error, size_t error_capacity) noexcept {
-    return omni_config_load(chunk_name, source, heap_limit, cpu_budget_ns, callbacks, context, stats,
+galene_status galene_config_evaluate(const char *chunk_name, galene_config_span source,
+    size_t heap_limit, uint64_t cpu_budget_ns, const galene_config_callbacks *callbacks,
+    void *context, galene_config_stats *stats, char *error, size_t error_capacity) noexcept {
+    return galene_config_load(chunk_name, source, heap_limit, cpu_budget_ns, callbacks, context, stats,
         error, error_capacity, nullptr);
 }
 
-static omni_status invokeConfig(omni_config_vm *vm, uint32_t callback_id, omni_config_trigger trigger,
-    const omni_config_launch_result *launch_result, uint64_t cpu_budget_ns, void *context, omni_config_stats *stats,
+static galene_status invokeConfig(galene_config_vm *vm, uint32_t callback_id, galene_config_trigger trigger,
+    const galene_config_launch_result *launch_result, uint64_t cpu_budget_ns, void *context, galene_config_stats *stats,
     char *error, size_t error_capacity) noexcept {
     if (stats) {
         *stats = {};
@@ -3146,27 +3146,27 @@ static omni_status invokeConfig(omni_config_vm *vm, uint32_t callback_id, omni_c
     }
     if (!vm || !cpu_budget_ns || vm->invoking || vm->pendingTimers || vm->launchCallbacks.pending()) {
         copyMessage("invalid config callback", error, error_capacity);
-        return OMNI_ERR_INTERNAL;
+        return GALENE_ERR_INTERNAL;
     }
     Callback function;
     if (launch_result) {
         const auto *callback = vm->launchCallbacks.find(callback_id);
         if (!callback) {
             copyMessage("invalid launch result callback", error, error_capacity);
-            return OMNI_ERR_INTERNAL;
+            return GALENE_ERR_INTERNAL;
         }
         function = *callback;
     } else if (callback_id & timerCallbackBase) {
         const auto *timer = vm->timerCallbacks.find(callback_id);
         if (!timer || (vm->cancelledTimers & (uint32_t{1} << TimerCallbacks::index(callback_id)))) {
             copyMessage("invalid config callback", error, error_capacity);
-            return OMNI_ERR_INTERNAL;
+            return GALENE_ERR_INTERNAL;
         }
         function = {timer->ref, timer->declaration, false, true, timer->payload.reads};
     } else {
         if (callback_id >= vm->functions.size()) {
             copyMessage("invalid config callback", error, error_capacity);
-            return OMNI_ERR_INTERNAL;
+            return GALENE_ERR_INTERNAL;
         }
         function = vm->functions[callback_id];
     }
@@ -3185,7 +3185,7 @@ static omni_status invokeConfig(omni_config_vm *vm, uint32_t callback_id, omni_c
     vm->tokenBytes = 0;
     const uint64_t allocations = trackConfigMetrics ? vm->allocations : 0;
     uint32_t previouslyCancelled = vm->cancelledTimers;
-    omni_status status;
+    galene_status status;
     try {
         lua_getref(vm->thread, function.ref);
         if (launch_result) {
@@ -3204,15 +3204,15 @@ static omni_status invokeConfig(omni_config_vm *vm, uint32_t callback_id, omni_c
     } catch (const InvalidSnapshot &) {
         lua_settop(vm->thread, 0);
         copyMessage("incomplete lookup snapshot", error, error_capacity);
-        status = OMNI_ERR_INTERNAL;
+        status = GALENE_ERR_INTERNAL;
     } catch (...) {
         lua_settop(vm->thread, 0);
         copyMessage("unable to run the callback within its heap limit", error, error_capacity);
-        status = OMNI_ERR_MEMORY;
+        status = GALENE_ERR_MEMORY;
     }
     vm->context = nullptr;
     vm->invoking = false;
-    if (vm->launchCallbacks.pending() && (!stats || status != OMNI_OK)) {
+    if (vm->launchCallbacks.pending() && (!stats || status != GALENE_OK)) {
         vm->launchCallbacks.finish(vm->thread, false);
     }
     if (stats) {
@@ -3235,29 +3235,29 @@ static omni_status invokeConfig(omni_config_vm *vm, uint32_t callback_id, omni_c
     return status;
 }
 
-omni_status omni_config_invoke(omni_config_vm *vm, uint32_t callback_id, omni_config_trigger trigger,
-    uint64_t cpu_budget_ns, void *context, omni_config_stats *stats, char *error, size_t error_capacity) noexcept {
+galene_status galene_config_invoke(galene_config_vm *vm, uint32_t callback_id, galene_config_trigger trigger,
+    uint64_t cpu_budget_ns, void *context, galene_config_stats *stats, char *error, size_t error_capacity) noexcept {
     return invokeConfig(vm, callback_id, trigger, nullptr, cpu_budget_ns, context, stats, error, error_capacity);
 }
 
-omni_status omni_config_invoke_launch_result(omni_config_vm *vm, uint32_t callback_id, omni_config_trigger trigger,
-    const omni_config_launch_result *result, uint64_t cpu_budget_ns, void *context, omni_config_stats *stats,
+galene_status galene_config_invoke_launch_result(galene_config_vm *vm, uint32_t callback_id, galene_config_trigger trigger,
+    const galene_config_launch_result *result, uint64_t cpu_budget_ns, void *context, galene_config_stats *stats,
     char *error, size_t error_capacity) noexcept {
     if (!result) {
         copyMessage("missing launch result", error, error_capacity);
-        return OMNI_ERR_INTERNAL;
+        return GALENE_ERR_INTERNAL;
     }
     return invokeConfig(vm, callback_id, trigger, result, cpu_budget_ns, context, stats, error, error_capacity);
 }
 
-void omni_config_destroy(omni_config_vm *resident) noexcept {
+void galene_config_destroy(galene_config_vm *resident) noexcept {
     delete resident;
 }
 
-uint64_t omni_config_live_vm_count(void) noexcept {
+uint64_t galene_config_live_vm_count(void) noexcept {
     return liveVMs.load(std::memory_order_relaxed);
 }
 
-uint64_t omni_config_vm_entry_count(void) noexcept {
-    return omni_detail::trackConfigMetrics ? vmEntries.load(std::memory_order_relaxed) : 0;
+uint64_t galene_config_vm_entry_count(void) noexcept {
+    return galene_detail::trackConfigMetrics ? vmEntries.load(std::memory_order_relaxed) : 0;
 }

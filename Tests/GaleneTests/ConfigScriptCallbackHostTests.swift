@@ -40,7 +40,7 @@ final class ConfigScriptCallbackHostTests: XCTestCase {
         let id = UUID().uuidString
         let name = "Design"
         let payload = ConfigScriptEventPayload(id: id, name: name)
-        let before = omni_config_vm_entry_count()
+        let before = galene_config_vm_entry_count()
         let workspace = try await vm.invoke(function: first.function, event: payload)
         let empty = try await vm.invoke(function: first.function, event: ConfigScriptEventPayload())
         let other = try await vm.invoke(function: second.function, event: payload)
@@ -100,7 +100,7 @@ final class ConfigScriptCallbackHostTests: XCTestCase {
             "local saved = wm.act.openApp('com.apple.TextEdit')",
             "wm.command('Bounded', function(ctx)",
             "    if ctx.workspace then",
-            "        for i = 1, \(OMNI_CONFIG_COMMAND_LIMIT) do wm.notify(ctx.workspace) end",
+            "        for i = 1, \(GALENE_CONFIG_COMMAND_LIMIT) do wm.notify(ctx.workspace) end",
             "    end",
             "    wm.dispatch(saved)",
             "end)"
@@ -181,7 +181,7 @@ final class ConfigScriptCallbackHostTests: XCTestCase {
         let evaluation = try await load(source)
         let generation = try XCTUnwrap(evaluation.generation)
         let id = try function(XCTUnwrap(evaluation.bindings.first))
-        let before = omni_config_vm_entry_count()
+        let before = galene_config_vm_entry_count()
         let context = ConfigScriptContext(
             windowId: "opaque",
             bundleId: "com.apple.TextEdit",
@@ -202,20 +202,20 @@ final class ConfigScriptCallbackHostTests: XCTestCase {
         let next = try XCTUnwrap(replacement.generation)
         let nextID = try function(XCTUnwrap(replacement.bindings.first))
         XCTAssertNotEqual(id, nextID)
-        let beforeStale = omni_config_vm_entry_count()
+        let beforeStale = galene_config_vm_entry_count()
         do {
             _ = try await next.invoke(function: id, context: context)
             XCTFail("The replacement accepted a retired function ID")
         } catch {
             XCTAssertTrue(error.message.contains("retired"))
         }
-        XCTAssertEqual(omni_config_vm_entry_count(), beforeStale)
+        XCTAssertEqual(galene_config_vm_entry_count(), beforeStale)
         let plain = try await load(["omniwm.keymap.set('Control+Option+I', omniwm.cmd.focus('previous'))"])
         XCTAssertNil(plain.generation)
     }
 
     func testErrorTimeoutAndCommandOverflowDiscardOnlyTheirCall() async throws {
-        let overflowing = Int(OMNI_CONFIG_COMMAND_LIMIT) + 1
+        let overflowing = Int(GALENE_CONFIG_COMMAND_LIMIT) + 1
         let base = [
             "local wm = omniwm",
             "local act = wm.cmd.focus('previous')",
@@ -251,7 +251,7 @@ final class ConfigScriptCallbackHostTests: XCTestCase {
         let result = try await load(["omniwm.keymap.set('I', function() error('called after cancellation') end)"])
         let generation = try XCTUnwrap(result.generation)
         let id = try function(XCTUnwrap(result.bindings.first))
-        let before = omni_config_vm_entry_count()
+        let before = galene_config_vm_entry_count()
         let rejected = await withTaskGroup(of: Bool.self) { group in
             group.cancelAll()
             group.addTask {
@@ -265,7 +265,7 @@ final class ConfigScriptCallbackHostTests: XCTestCase {
             return await group.next()
         }
         XCTAssertEqual(rejected, true)
-        XCTAssertEqual(omni_config_vm_entry_count(), before)
+        XCTAssertEqual(galene_config_vm_entry_count(), before)
     }
 
     func testImportedFunctionReportsModuleAndLine() async throws {

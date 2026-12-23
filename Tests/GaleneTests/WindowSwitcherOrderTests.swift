@@ -8,7 +8,7 @@ final class WindowSwitcherOrderTests: XCTestCase {
     func testLayoutOrderIgnoresFocusRecency() {
         let items = (1 ... 3).map(makeItem)
         let tokens = items.map(\.handle.id)
-        let ordered = WindowSwitcherOrder.omniLayout.orderedItems(items, recent: tokens.reversed())
+        let ordered = WindowSwitcherOrder.galeneLayout.orderedItems(items, recent: tokens.reversed())
         XCTAssertEqual(ordered.map(\.handle.id), tokens)
     }
 

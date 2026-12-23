@@ -222,7 +222,7 @@ struct KeyboardModeIndicatorView: View {
             }
         }
         .padding(Self.cardPadding)
-        .omniGlassEffect(in: RoundedRectangle(cornerRadius: 12))
+        .galeneGlassEffect(in: RoundedRectangle(cornerRadius: 12))
     }
 
     private func guideColumn(

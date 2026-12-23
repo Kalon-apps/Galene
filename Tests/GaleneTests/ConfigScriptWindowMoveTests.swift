@@ -15,7 +15,7 @@ enum ConfigFieldValue {
 
 func withConfigFields<Result>(
     _ fields: [(String, ConfigFieldValue)],
-    _ body: (UnsafeBufferPointer<omni_config_field>) throws -> Result
+    _ body: (UnsafeBufferPointer<galene_config_field>) throws -> Result
 ) rethrows -> Result {
     var bytes: [CChar] = []
     var ranges: [(name: Range<Int>, text: Range<Int>?)] = []
@@ -30,21 +30,21 @@ func withConfigFields<Result>(
         ranges.append((nameRange, textRange))
     }
     return try bytes.withUnsafeBufferPointer { base in
-        func span(_ range: Range<Int>) -> omni_config_span {
-            omni_config_span(data: base.baseAddress.map { $0 + range.lowerBound }, length: range.count)
+        func span(_ range: Range<Int>) -> galene_config_span {
+            galene_config_span(data: base.baseAddress.map { $0 + range.lowerBound }, length: range.count)
         }
         let built = zip(fields, ranges).map { field, range in
-            var result = omni_config_field()
+            var result = galene_config_field()
             result.name = span(range.name)
             switch field.1 {
             case .text:
-                result.kind = OMNI_CONFIG_STRING
+                result.kind = GALENE_CONFIG_STRING
                 result.string_value = span(range.text ?? range.name.upperBound ..< range.name.upperBound)
             case let .number(value):
-                result.kind = OMNI_CONFIG_NUMBER
+                result.kind = GALENE_CONFIG_NUMBER
                 result.number_value = value
             case let .flag(value):
-                result.kind = OMNI_CONFIG_BOOLEAN
+                result.kind = GALENE_CONFIG_BOOLEAN
                 result.bool_value = value
             }
             return result
@@ -253,7 +253,7 @@ final class ConfigScriptWindowMoveTests: XCTestCase {
         let id = ConfigScriptWindowID.string(WindowToken(pid: getpid(), windowId: 1), session: .random())
         let display = ("display", ConfigFieldValue.text("2"))
         let notHex = String(UUID().uuidString.map { $0 == "-" ? $0 : "x" })
-        let maxColumn = OMNI_CONFIG_MAX_SAFE_INTEGER
+        let maxColumn = GALENE_CONFIG_MAX_SAFE_INTEGER
         let cases: [([String], [(String, ConfigFieldValue)], String)] = [
             (["move-to-workspace", id], [], "either display or neighbor"),
             (["move-to-workspace", id], [display, ("neighbor", .text("left"))], "either display or neighbor"),

@@ -67,7 +67,7 @@ final class ConfigScriptLaunchCaptureTests: XCTestCase {
             let child = try await control.waitForChild()
             try await fixture.park()
             let replacement = try await fixture.prepare("omniwm.command('Replacement', function() end)")
-            let before = omni_config_vm_entry_count()
+            let before = galene_config_vm_entry_count()
             if replace {
                 fixture.apply(replacement)
             } else {

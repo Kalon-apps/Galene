@@ -81,14 +81,14 @@ extension WMController {
                 split: { orientation, ratio in
                     nodes &+= 1
                     let vertical = orientation == .vertical
-                    return row.flag(UInt8(OMNI_CONFIG_DWINDLE_SPLIT))
-                        && row.flag(UInt8(vertical ? OMNI_CONFIG_DWINDLE_VERTICAL : OMNI_CONFIG_DWINDLE_HORIZONTAL))
+                    return row.flag(UInt8(GALENE_CONFIG_DWINDLE_SPLIT))
+                        && row.flag(UInt8(vertical ? GALENE_CONFIG_DWINDLE_VERTICAL : GALENE_CONFIG_DWINDLE_HORIZONTAL))
                         && row.ratio(ratio)
                 },
                 leaf: { tile, active in
                     nodes &+= 1
                     guard let size = UInt16(exactly: tile.count), let index = UInt16(exactly: active + 1),
-                          row.flag(UInt8(OMNI_CONFIG_DWINDLE_LEAF)), row.count(index), row.count(size)
+                          row.flag(UInt8(GALENE_CONFIG_DWINDLE_LEAF)), row.count(index), row.count(size)
                     else { return false }
                     for member in tile.indices where !row.windowID(tile[member].token, session: session) {
                         return false
@@ -111,10 +111,10 @@ extension WMController {
     private static func scriptDirection(_ direction: Direction?) -> UInt8 {
         switch direction {
         case nil: 0
-        case .left: UInt8(OMNI_CONFIG_DWINDLE_LEFT)
-        case .right: UInt8(OMNI_CONFIG_DWINDLE_RIGHT)
-        case .up: UInt8(OMNI_CONFIG_DWINDLE_UP)
-        case .down: UInt8(OMNI_CONFIG_DWINDLE_DOWN)
+        case .left: UInt8(GALENE_CONFIG_DWINDLE_LEFT)
+        case .right: UInt8(GALENE_CONFIG_DWINDLE_RIGHT)
+        case .up: UInt8(GALENE_CONFIG_DWINDLE_UP)
+        case .down: UInt8(GALENE_CONFIG_DWINDLE_DOWN)
         }
     }
 }

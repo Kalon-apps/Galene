@@ -14,7 +14,7 @@ extension ConfigScriptSnapshotWriter.CachedRows {
     static func savedRules(_ rules: borrowing [AppRule]) -> Self {
         guard !rules.isEmpty else { return .empty }
         var writer = ConfigScriptSnapshotWriter()
-        writer.start(tag: UInt8(OMNI_CONFIG_SECTION_RULES))
+        writer.start(tag: UInt8(GALENE_CONFIG_SECTION_RULES))
         let regexErrors = runtimeRegexErrors(in: rules)
         for (index, rule) in rules.enumerated() {
             let stored = writer.row { row in
@@ -47,8 +47,8 @@ extension ConfigScriptSnapshotWriter {
     fileprivate mutating func writeSavedRule(_ report: borrowing SavedAppRuleReport, position: UInt16) -> Bool {
         let rule = report.rule
         let hasPassThrough = rule.passThrough.isSpecified
-        var flags = report.isValid ? UInt8(OMNI_CONFIG_RULE_VALID) : 0
-        if hasPassThrough { flags |= UInt8(OMNI_CONFIG_RULE_PASS_THROUGH) }
+        var flags = report.isValid ? UInt8(GALENE_CONFIG_RULE_VALID) : 0
+        if hasPassThrough { flags |= UInt8(GALENE_CONFIG_RULE_PASS_THROUGH) }
         guard string(rule.id), count(position), string(rule.bundleId), string(rule.appNameSubstring),
               string(rule.titleSubstring), string(rule.titleRegex), string(rule.axRole), string(rule.axSubrole),
               string(rule.effectiveLayoutAction.rawValue), string(rule.assignToWorkspace),
@@ -68,22 +68,22 @@ extension ConfigScriptSnapshotWriter {
     private mutating func writeRuleFlagsAndNumbers(_ rule: borrowing AppRule, flags: UInt8) -> Bool {
         var flags = flags
         if let allWindows = rule.assignToWorkspaceForAllWindows {
-            flags |= UInt8(OMNI_CONFIG_RULE_ASSIGN_ALL_PRESENT)
-            if allWindows { flags |= UInt8(OMNI_CONFIG_RULE_ASSIGN_ALL) }
+            flags |= UInt8(GALENE_CONFIG_RULE_ASSIGN_ALL_PRESENT)
+            if allWindows { flags |= UInt8(GALENE_CONFIG_RULE_ASSIGN_ALL) }
         }
         let numbers: InlineArray<4, (UInt8, Double?)> = [
-            (UInt8(OMNI_CONFIG_RULE_INITIAL_SPAN), rule.initialContainerPrimarySpan),
-            (UInt8(OMNI_CONFIG_RULE_MIN_WIDTH), rule.minWidth),
-            (UInt8(OMNI_CONFIG_RULE_MIN_HEIGHT), rule.minHeight),
-            (UInt8(OMNI_CONFIG_RULE_SCRATCHPAD), rule.scratchpad.flatMap { Double(exactly: $0) })
+            (UInt8(GALENE_CONFIG_RULE_INITIAL_SPAN), rule.initialContainerPrimarySpan),
+            (UInt8(GALENE_CONFIG_RULE_MIN_WIDTH), rule.minWidth),
+            (UInt8(GALENE_CONFIG_RULE_MIN_HEIGHT), rule.minHeight),
+            (UInt8(GALENE_CONFIG_RULE_SCRATCHPAD), rule.scratchpad.flatMap { Double(exactly: $0) })
         ]
         for index in numbers.indices where numbers[index].1 != nil {
             flags |= numbers[index].0
         }
         var exemption: UInt8 = 0
         if let exempt = rule.exemptFromInactiveDimming {
-            exemption = UInt8(OMNI_CONFIG_RULE_EXEMPT_PRESENT)
-            if exempt { exemption |= UInt8(OMNI_CONFIG_RULE_EXEMPT) }
+            exemption = UInt8(GALENE_CONFIG_RULE_EXEMPT_PRESENT)
+            if exempt { exemption |= UInt8(GALENE_CONFIG_RULE_EXEMPT) }
         }
         guard flag(flags), flag(exemption) else { return false }
         for index in numbers.indices {

@@ -47,7 +47,7 @@ final class ConfigScriptGeometryQueueTests: XCTestCase {
         fixture.apply(try await fixture.load(source(accepted: accepted, expected: expected)))
         let observer = try XCTUnwrap(fixture.script.eventObservers)
         let queue = try XCTUnwrap(fixture.script.callbackQueue)
-        let before = omni_config_vm_entry_count()
+        let before = galene_config_vm_entry_count()
         for batch in batches {
             for sample in batch {
                 observer.publishNative(sample.kind, .init(

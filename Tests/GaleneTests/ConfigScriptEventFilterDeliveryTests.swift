@@ -39,7 +39,7 @@ final class ConfigScriptEventFilterDeliveryTests: XCTestCase {
         ]))
         let observer = try XCTUnwrap(fixture.script.eventObservers)
         let queue = try XCTUnwrap(fixture.script.callbackQueue)
-        let before = omni_config_vm_entry_count()
+        let before = galene_config_vm_entry_count()
         #if DEBUG
             let captures = ConfigScriptSnapshot.captures
         #endif
@@ -84,7 +84,7 @@ final class ConfigScriptEventFilterDeliveryTests: XCTestCase {
             "wm.command('Verify follow-up', function() assert(table.concat(visited, '|') == '\(visits.joined(separator: "|"))') end)"
         ]))
         let queue = try XCTUnwrap(fixture.script.callbackQueue)
-        let before = omni_config_vm_entry_count()
+        let before = galene_config_vm_entry_count()
         XCTAssertTrue(manager.setActiveWorkspace(destination, on: monitor.id))
         await queue.waitUntilParked()
         XCTAssertEqual(fixture.controller.activeWorkspace()?.id, origin)
@@ -115,7 +115,7 @@ final class ConfigScriptEventFilterDeliveryTests: XCTestCase {
         let queue = try XCTUnwrap(fixture.script.callbackQueue)
         let session = fixture.controller.scriptSession
         let token = WindowToken(pid: getpid(), windowId: Int(getpid()))
-        let before = omni_config_vm_entry_count()
+        let before = galene_config_vm_entry_count()
         for (title, bundle) in [(initialTitle, first), ("filtered title", missing)] {
             observer.publishTitle(
                 .init(token: token, session: session.identity, epoch: session.epoch, title: title, bundle: bundle),
@@ -171,7 +171,7 @@ final class ConfigScriptEventFilterDeliveryTests: XCTestCase {
         ]))
         let observer = try XCTUnwrap(fixture.script.eventObservers)
         let queue = try XCTUnwrap(fixture.script.callbackQueue)
-        let before = omni_config_vm_entry_count()
+        let before = galene_config_vm_entry_count()
         for batch in batches {
             for sample in batch {
                 observer.publishNative(sample.kind, .init(name: sample.name, bundleId: sample.bundle, edge: .missed))

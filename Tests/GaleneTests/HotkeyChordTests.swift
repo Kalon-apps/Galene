@@ -485,10 +485,10 @@ final class HotkeyChordTests: XCTestCase {
 
         let mappings = CapsLockHyperMapping.applying(to: [unrelated, existingCapsLock])
 
-        XCTAssertEqual(mappings, [unrelated, CapsLockHyperMapping.omniMapping])
+        XCTAssertEqual(mappings, [unrelated, CapsLockHyperMapping.galeneMapping])
     }
 
-    func testCapsLockHyperMappingRestoresOnlyOmniMapping() {
+    func testCapsLockHyperMappingRestoresOnlyGaleneMapping() {
         let unrelated = HIDKeyboardModifierMapping(source: 100, destination: 200)
         let originalCapsLock = HIDKeyboardModifierMapping(
             source: CapsLockHyperMapping.capsLockSource,
@@ -496,7 +496,7 @@ final class HotkeyChordTests: XCTestCase {
         )
 
         let mappings = CapsLockHyperMapping.restoring(
-            current: [unrelated, CapsLockHyperMapping.omniMapping],
+            current: [unrelated, CapsLockHyperMapping.galeneMapping],
             original: [originalCapsLock]
         )
 
@@ -510,7 +510,7 @@ final class HotkeyChordTests: XCTestCase {
         )
 
         let mappings = CapsLockHyperMapping.restoring(
-            current: [CapsLockHyperMapping.omniMapping, externalCapsLock],
+            current: [CapsLockHyperMapping.galeneMapping, externalCapsLock],
             original: []
         )
 
@@ -526,7 +526,7 @@ final class HotkeyChordTests: XCTestCase {
             )
             let remapper = store.makeRemapper()
             XCTAssertTrue(remapper.apply())
-            XCTAssertEqual(store.mappings, original + [CapsLockHyperMapping.omniMapping])
+            XCTAssertEqual(store.mappings, original + [CapsLockHyperMapping.galeneMapping])
             remapper.restore()
             XCTAssertEqual(store.mappings, original)
             XCTAssertEqual(store.writeCount, 2)
@@ -553,17 +553,17 @@ final class HotkeyChordTests: XCTestCase {
             remapper.restore()
             XCTAssertEqual(store.writeCount, 1)
 
-            store.value = CapsLockHyperMapping.propertyValue(for: [CapsLockHyperMapping.omniMapping])
+            store.value = CapsLockHyperMapping.propertyValue(for: [CapsLockHyperMapping.galeneMapping])
             remapper.restore()
             XCTAssertEqual(store.mappings, [])
             XCTAssertEqual(store.writeCount, 2)
         }
     }
 
-    func testCapsLockHyperRemapperRemovesLeftoverOmniMappingAfterUncleanExit() {
+    func testCapsLockHyperRemapperRemovesLeftoverGaleneMappingAfterUncleanExit() {
         let existing = HIDKeyboardModifierMapping(source: 0x70000006E, destination: 0x70000006E)
         let store = UserKeyMappingStoreStub(
-            value: CapsLockHyperMapping.propertyValue(for: [existing, CapsLockHyperMapping.omniMapping])
+            value: CapsLockHyperMapping.propertyValue(for: [existing, CapsLockHyperMapping.galeneMapping])
         )
         let remapper = store.makeRemapper()
 

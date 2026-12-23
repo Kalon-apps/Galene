@@ -24,7 +24,7 @@ struct ConfigScriptEventFeedback {
         let cause: ConfigScriptEventCause
     }
 
-    static let launchLimit = Int(OMNI_CONFIG_COMMAND_LIMIT)
+    static let launchLimit = Int(GALENE_CONFIG_COMMAND_LIMIT)
     static let launchQuietPeriod: Duration = .seconds(1)
     typealias LaunchBurst = (last: ContinuousClock.Instant, count: Int)
 

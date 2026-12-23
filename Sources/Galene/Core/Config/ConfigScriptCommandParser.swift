@@ -88,14 +88,14 @@ enum ConfigScriptCommandParser {
             self.maximumArgumentCount = maximumArgumentCount
         }
 
-        func matches(_ index: Int, _ word: omni_config_word) -> Bool {
+        func matches(_ index: Int, _ word: galene_config_word) -> Bool {
             word.selector == 0 && bytes[words[index]].elementsEqual(ConfigScriptCommandParser.bytes(word.text))
         }
     }
 
     private static let table = Table()
 
-    static func request(group: Int, _ words: UnsafeBufferPointer<omni_config_word>) -> IPCCommand? {
+    static func request(group: Int, _ words: UnsafeBufferPointer<galene_config_word>) -> IPCCommand? {
         guard table.groupEntries.indices.contains(group) else { return nil }
         candidates: for index in table.groupEntries[group] {
             let entry = table.entries[index]
@@ -117,7 +117,7 @@ enum ConfigScriptCommandParser {
         return nil
     }
 
-    private static func argument(_ word: omni_config_word, kind: IPCCommandArgumentKind) -> IPCCommandArgumentValue? {
+    private static func argument(_ word: galene_config_word, kind: IPCCommandArgumentKind) -> IPCCommandArgumentValue? {
         guard word.numeric == kind.acceptsConfigNumber else { return nil }
         if word.numeric { return .dimmingStrength(word.number) }
         guard word.selector != 0 else {
@@ -135,7 +135,7 @@ enum ConfigScriptCommandParser {
         return table.groupWords[group]
     }
 
-    static func text(group: Int, _ words: UnsafeBufferPointer<omni_config_word>) -> String {
+    static func text(group: Int, _ words: UnsafeBufferPointer<galene_config_word>) -> String {
         let firstWord = table.groupWords[group]
         guard !words.isEmpty else { return firstWord }
         var text = Array(firstWord.utf8)
@@ -152,7 +152,7 @@ enum ConfigScriptCommandParser {
         return String(decoding: text, as: UTF8.self)
     }
 
-    private static func bytes(_ span: omni_config_span) -> UnsafeRawBufferPointer {
+    private static func bytes(_ span: galene_config_span) -> UnsafeRawBufferPointer {
         UnsafeRawBufferPointer(start: span.data, count: span.length)
     }
 }

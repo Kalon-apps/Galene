@@ -187,7 +187,7 @@ extension ConfigScriptTimerRearmTests {
     }
 
     func testRearmSharesTheCallbackCommandBudget() async throws {
-        let limit = Int(OMNI_CONFIG_COMMAND_LIMIT)
+        let limit = Int(GALENE_CONFIG_COMMAND_LIMIT)
         let command = "Refused rearm"
         let original = "Original timer fired"
         let refused = "    handle.rearm(\(minimum * 2))"

@@ -10,7 +10,7 @@ struct ConfigScriptLaunchCapture: Equatable, Sendable {
 }
 
 extension ConfigScriptStage {
-    static var launchCaptureCallback: omni_config_launch_capture_callback {
+    static var launchCaptureCallback: galene_config_launch_capture_callback {
         { context, words, count, reference, reads, location, error, capacity in
             guard let context, let words else { return false }
             do throws(ConfigScriptError) {
@@ -30,7 +30,9 @@ extension ConfigScriptStage {
     }
 
     @inline(__always)
-    static func launchArguments(_ words: UnsafeBufferPointer<omni_config_span>) throws(ConfigScriptError) -> [String] {
+    static func launchArguments(
+        _ words: UnsafeBufferPointer<galene_config_span>
+    ) throws(ConfigScriptError) -> [String] {
         var argv: [String] = []
         argv.reserveCapacity(words.count)
         for word in words { argv.append(try Self.string(word)) }

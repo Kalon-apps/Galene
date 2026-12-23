@@ -9,30 +9,30 @@ enum ConfigScriptInvocationInput {
     case context(ConfigScriptContext)
     case event(ConfigScriptEventPayload, missed: UInt64)
 
-    func withTrigger<R>(snapshot: ConfigScriptSnapshot? = nil, _ body: (omni_config_trigger) -> R) -> R {
-        guard let snapshot else { return withTrigger(bytes: omni_config_span(), body) }
+    func withTrigger<R>(snapshot: ConfigScriptSnapshot? = nil, _ body: (galene_config_trigger) -> R) -> R {
+        guard let snapshot else { return withTrigger(bytes: galene_config_span(), body) }
         return snapshot.withUnsafeBytes { bytes in
             withTrigger(
-                bytes: omni_config_span(data: bytes.bindMemory(to: CChar.self).baseAddress, length: bytes.count),
+                bytes: galene_config_span(data: bytes.bindMemory(to: CChar.self).baseAddress, length: bytes.count),
                 body
             )
         }
     }
 
-    private func withTrigger<R>(bytes: omni_config_span, _ body: (omni_config_trigger) -> R) -> R {
+    private func withTrigger<R>(bytes: galene_config_span, _ body: (galene_config_trigger) -> R) -> R {
         switch self {
         case .timer:
-            var trigger = omni_config_trigger()
+            var trigger = galene_config_trigger()
             trigger.snapshot = bytes
             return body(trigger)
         case let .context(context):
             return withSpans(context.windowId, context.bundleId, context.workspace, context.layout) {
-                body(omni_config_trigger(id: $0, bundle_id: $1, name: $2, layout: $3, edge: nil, snapshot: bytes))
+                body(galene_config_trigger(id: $0, bundle_id: $1, name: $2, layout: $3, edge: nil, snapshot: bytes))
             }
         case let .event(payload, missed):
             return withSpans(payload.id, payload.bundleId, payload.name, nil) { id, bundle, name, layout in
                 guard let edge = payload.edge else {
-                    return body(omni_config_trigger(
+                    return body(galene_config_trigger(
                         id: id,
                         bundle_id: bundle,
                         name: name,
@@ -43,7 +43,7 @@ enum ConfigScriptInvocationInput {
                 }
                 return edge.withFields(missed: missed) { fields in
                     withUnsafePointer(to: fields) { pointer in
-                        body(omni_config_trigger(
+                        body(galene_config_trigger(
                             id: id,
                             bundle_id: bundle,
                             name: name,
@@ -60,7 +60,7 @@ enum ConfigScriptInvocationInput {
 
 private func withSpans<R>(
     _ first: String?, _ second: String?, _ third: String?, _ fourth: String?,
-    _ body: (omni_config_span, omni_config_span, omni_config_span, omni_config_span) -> R
+    _ body: (galene_config_span, galene_config_span, galene_config_span, galene_config_span) -> R
 ) -> R {
     withSpan(first) { first in
         withSpan(second) { second in
@@ -71,19 +71,19 @@ private func withSpans<R>(
     }
 }
 
-private func withSpan<R>(_ string: String?, _ body: (omni_config_span) -> R) -> R {
-    guard let string else { return body(omni_config_span()) }
+private func withSpan<R>(_ string: String?, _ body: (galene_config_span) -> R) -> R {
+    guard let string else { return body(galene_config_span()) }
     let count = string.utf8.count
-    return string.withCString { body(omni_config_span(data: $0, length: count)) }
+    return string.withCString { body(galene_config_span(data: $0, length: count)) }
 }
 
 extension ProgramCaptureResult {
-    fileprivate func withConfigResult<R>(_ body: (UnsafePointer<omni_config_launch_result>) -> R) -> R {
+    fileprivate func withConfigResult<R>(_ body: (UnsafePointer<galene_config_launch_result>) -> R) -> R {
         withSpan(status.rawValue) { status in
             withSpan(error) { error in
                 stdout.withUnsafeBytes { output in
                     stderr.withUnsafeBytes { errors in
-                        withUnsafePointer(to: omni_config_launch_result(
+                        withUnsafePointer(to: galene_config_launch_result(
                             status: status,
                             standard_output: Self.span(output),
                             standard_error: Self.span(errors),
@@ -101,8 +101,8 @@ extension ProgramCaptureResult {
         }
     }
 
-    private static func span(_ bytes: UnsafeRawBufferPointer) -> omni_config_span {
-        omni_config_span(data: bytes.bindMemory(to: CChar.self).baseAddress, length: bytes.count)
+    private static func span(_ bytes: UnsafeRawBufferPointer) -> galene_config_span {
+        galene_config_span(data: bytes.bindMemory(to: CChar.self).baseAddress, length: bytes.count)
     }
 }
 
@@ -127,37 +127,37 @@ extension ConfigScriptGeneration {
 }
 
 extension ConfigScriptEventPayload.Edge {
-    fileprivate func withFields<R>(missed: UInt64, _ body: (omni_config_edge) -> R) -> R {
-        var value = omni_config_edge()
+    fileprivate func withFields<R>(missed: UInt64, _ body: (galene_config_edge) -> R) -> R {
+        var value = galene_config_edge()
         value.missed = missed
         switch self {
         case let .title(title):
-            value.kind = OMNI_WINDOW_TITLE
+            value.kind = GALENE_WINDOW_TITLE
             return withSpan(title) {
                 value.name = $0
                 return body(value)
             }
         case let .minimized(flag):
-            value.kind = OMNI_WINDOW_MINIMIZED
+            value.kind = GALENE_WINDOW_MINIMIZED
             value.flag = flag
             return body(value)
         case let .fullscreen(flag):
-            value.kind = OMNI_WINDOW_FULLSCREEN
+            value.kind = GALENE_WINDOW_FULLSCREEN
             value.flag = flag
             return body(value)
         case let .floating(flag):
-            value.kind = OMNI_WINDOW_FLOATING
+            value.kind = GALENE_WINDOW_FLOATING
             value.flag = flag
             return body(value)
         case .missed:
-            value.kind = OMNI_EDGE_MISSED
+            value.kind = GALENE_EDGE_MISSED
             return body(value)
         case let .appearance(dark):
-            value.kind = OMNI_EDGE_APPEARANCE
+            value.kind = GALENE_EDGE_APPEARANCE
             value.flag = dark
             return body(value)
         case let .geometry(frame, previousFrame, visibleFrame, previousVisibleFrame):
-            value.kind = OMNI_EDGE_GEOMETRY
+            value.kind = GALENE_EDGE_GEOMETRY
             value.frame = Self.rect(frame)
             value.previous_frame = Self.rect(previousFrame)
             value.visible_frame = Self.rect(visibleFrame)
@@ -165,7 +165,7 @@ extension ConfigScriptEventPayload.Edge {
             return body(value)
         case let .workspace(id, name, previousId, previousName),
              let .monitor(id, name, previousId, previousName):
-            if case .workspace = self { value.kind = OMNI_EDGE_WORKSPACE } else { value.kind = OMNI_EDGE_MONITOR }
+            if case .workspace = self { value.kind = GALENE_EDGE_WORKSPACE } else { value.kind = GALENE_EDGE_MONITOR }
             return withSpans(id, name, previousId, previousName) {
                 value.id = $0
                 value.name = $1
@@ -176,9 +176,9 @@ extension ConfigScriptEventPayload.Edge {
         }
     }
 
-    private static func rect(_ rect: CGRect?) -> omni_config_rect {
-        guard let rect else { return omni_config_rect() }
-        return omni_config_rect(
+    private static func rect(_ rect: CGRect?) -> galene_config_rect {
+        guard let rect else { return galene_config_rect() }
+        return galene_config_rect(
             x: rect.origin.x, y: rect.origin.y, width: rect.width, height: rect.height, present: true
         )
     }

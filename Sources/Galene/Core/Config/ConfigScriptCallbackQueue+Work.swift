@@ -18,8 +18,8 @@ extension ConfigScriptCallbackQueue {
     }
 
     static let capacity = 8
-    static let edgeCapacity = Int(OMNI_CONFIG_COMMAND_LIMIT)
-    static let windowStateCapacity = Int(OMNI_CONFIG_COMMAND_LIMIT)
+    static let edgeCapacity = Int(GALENE_CONFIG_COMMAND_LIMIT)
+    static let windowStateCapacity = Int(GALENE_CONFIG_COMMAND_LIMIT)
 
     static func combined(
         _ current: ConfigScriptListenerMask?,

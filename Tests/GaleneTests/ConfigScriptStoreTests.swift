@@ -176,7 +176,7 @@ final class ConfigScriptStoreTests: XCTestCase {
     }
 
     func testWriteKeyAndTextLimitsRefuseTheCallThatCrossesThem() async throws {
-        let writes = Int(OMNI_CONFIG_STORE_WRITE_LIMIT)
+        let writes = Int(GALENE_CONFIG_STORE_WRITE_LIMIT)
         let overWrites = ["local before = 1", "for i = 1, \(writes + 1) do omniwm.store.set('k', i) end"]
         let writeError = try await refusal(overWrites)
         XCTAssertEqual(writeError.line, line(of: overWrites.count - 1))
@@ -421,7 +421,7 @@ final class ConfigScriptStoreTests: XCTestCase {
     func testEventTimerAndShortcutCallbacksShareTheStore() async throws {
         let source = """
         omniwm.on('config.reloaded', function() omniwm.store.set('event', true) end)
-        omniwm.timer({ afterSeconds = \(OMNI_CONFIG_TIMER_MINIMUM_SECONDS) }, function() omniwm.store.set('timer', omniwm.store.get('event') == true) end)
+        omniwm.timer({ afterSeconds = \(GALENE_CONFIG_TIMER_MINIMUM_SECONDS) }, function() omniwm.store.set('timer', omniwm.store.get('event') == true) end)
         omniwm.keymap.set('Control+Option+K', function() omniwm.notify(tostring(omniwm.store.get('timer'))) end)
         """
         let result = try await ConfigScriptLoader(store: ConfigScriptStore(fileURL: fileURL))
@@ -654,11 +654,11 @@ final class ConfigScriptStoreTests: XCTestCase {
         let value = ConfigScriptStoreValue.list(Array(repeating: branch, count: branches))
         var storage = [CChar](repeating: 0, count: capacity)
         try storage.withUnsafeMutableBufferPointer { bytes in
-            var read = omni_config_store_read(bytes: bytes.baseAddress, capacity: bytes.count, size: 0)
+            var read = galene_config_store_read(bytes: bytes.baseAddress, capacity: bytes.count, size: 0)
             XCTAssertTrue(value.write(to: &read))
             XCTAssertGreaterThan(read.size, capacity / 2)
-            let wire = omni_config_span(data: UnsafePointer(read.bytes), length: read.size)
-            let site = omni_config_location()
+            let wire = galene_config_span(data: UnsafePointer(read.bytes), length: read.size)
+            let site = galene_config_location()
             var stage = ConfigScriptStoreStage(snapshot: .init())
             try stage.set("first", to: wire, at: site)
             let before = stage.snapshot

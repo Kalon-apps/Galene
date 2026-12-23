@@ -13,12 +13,12 @@ struct ConfigScriptSources {
         let bytes: NSData
         let fingerprint: SettingsFileAccess.Fingerprint
 
-        func descriptor(id: UInt32) -> omni_config_module {
-            omni_config_module(id: id, name: Self.span(nameBytes), source: Self.span(bytes))
+        func descriptor(id: UInt32) -> galene_config_module {
+            galene_config_module(id: id, name: Self.span(nameBytes), source: Self.span(bytes))
         }
 
-        private static func span(_ data: NSData) -> omni_config_span {
-            omni_config_span(data: data.bytes.assumingMemoryBound(to: CChar.self), length: data.length)
+        private static func span(_ data: NSData) -> galene_config_span {
+            galene_config_span(data: data.bytes.assumingMemoryBound(to: CChar.self), length: data.length)
         }
     }
 
@@ -47,7 +47,7 @@ struct ConfigScriptSources {
     }
 
     mutating func resolve(
-        _ requester: UInt32, spec: omni_config_span, into result: UnsafeMutablePointer<omni_config_module>?,
+        _ requester: UInt32, spec: galene_config_span, into result: UnsafeMutablePointer<galene_config_module>?,
         error: UnsafeMutablePointer<CChar>?, capacity: Int
     ) -> Bool {
         guard let result else { return false }
@@ -79,8 +79,8 @@ struct ConfigScriptSources {
 
     mutating func module(
         requestedBy source: UInt32,
-        spec: omni_config_span
-    ) throws(ConfigScriptError) -> omni_config_module {
+        spec: galene_config_span
+    ) throws(ConfigScriptError) -> galene_config_module {
         guard let entry else { throw ConfigScriptError(line: nil, message: "require needs a file-backed config.") }
         let parent = source == 0 ? entry : modules[Int(source) - 1].logicalURL
         let url = try Self.moduleURL(spec: spec, importer: parent)
@@ -89,7 +89,7 @@ struct ConfigScriptSources {
             if let cached = logicalIDs[url] {
                 id = cached
             } else {
-                guard logicalIDs.count - 1 < Int(OMNI_CONFIG_MODULE_LIMIT) else {
+                guard logicalIDs.count - 1 < Int(GALENE_CONFIG_MODULE_LIMIT) else {
                     throw ConfigScriptError(line: nil, message: "Config module limit exceeded.")
                 }
                 versions[url] = ConfigScriptFileVersion(at: url)
@@ -97,7 +97,7 @@ struct ConfigScriptSources {
                 logicalIDs[url] = id
             }
             if id == 0 {
-                return omni_config_module(id: 0, name: spec, source: omni_config_span())
+                return galene_config_module(id: 0, name: spec, source: galene_config_span())
             }
             return modules[Int(id) - 1].descriptor(id: id)
         } catch let error as ConfigScriptError {
@@ -107,7 +107,7 @@ struct ConfigScriptSources {
         }
     }
 
-    private static func moduleURL(spec: omni_config_span, importer: URL) throws(ConfigScriptError) -> URL {
+    private static func moduleURL(spec: galene_config_span, importer: URL) throws(ConfigScriptError) -> URL {
         let bytes = UnsafeRawBufferPointer(start: spec.data, count: spec.length)
         guard let path = String(bytes: bytes, encoding: .utf8), !path.utf8.contains(0),
               path.hasPrefix("./") || path.hasPrefix("../"), !path.hasSuffix("/")

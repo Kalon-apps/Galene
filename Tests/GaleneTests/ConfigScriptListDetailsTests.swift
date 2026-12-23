@@ -206,7 +206,7 @@ final class ConfigScriptListDetailsTests: XCTestCase {
 
     func testWorkspaceNumbersStayExactInLuau() async throws {
         let display = NiriGatherFixture.monitor(displayId: 1)
-        let largest = OMNI_CONFIG_MAX_SAFE_INTEGER
+        let largest = GALENE_CONFIG_MAX_SAFE_INTEGER
         let names = [String(largest), String(largest + 1)]
         let base = try NiriGatherFixture(
             prefix: "list-detail-numbers", monitors: [display],

@@ -67,7 +67,7 @@ import XCTest
                         XCTAssertNil(controller.diagnostic)
                         XCTAssertEqual(registrations, count)
                         XCTAssertEqual(publications, phase == 0 ? 1 : 2)
-                        XCTAssertEqual(omni_config_live_vm_count(), 0)
+                        XCTAssertEqual(galene_config_live_vm_count(), 0)
                         samples[phase].append(Sample(
                             workerCPU: workerCPU,
                             mainCPU: mainCPU,
@@ -181,7 +181,7 @@ import XCTest
                     XCTAssertEqual(afterScan - beforeScan, change.rebuildsRules ? 1 : 0)
                     XCTAssertEqual(evaluation.moduleReads, moduleCount)
                     XCTAssertEqual(evaluation.moduleExecutions, moduleCount)
-                    XCTAssertEqual(omni_config_live_vm_count(), 0)
+                    XCTAssertEqual(galene_config_live_vm_count(), 0)
                     samples[index].append(Sample(
                         workerCPU: workerCPU,
                         mainCPU: mainCPU,

@@ -11,7 +11,7 @@ import XCTest
 @MainActor
 final class ConfigScriptTimerTests: XCTestCase {
     private var interval: Double {
-        Double(OMNI_CONFIG_TIMER_MINIMUM_SECONDS)
+        Double(GALENE_CONFIG_TIMER_MINIMUM_SECONDS)
     }
 
     private func controller(
@@ -30,7 +30,7 @@ final class ConfigScriptTimerTests: XCTestCase {
         let loader = ConfigScriptLoader()
         let function = "function() end"
         let active = "wm.timer({ afterSeconds = \(interval) }, \(function))"
-        let limit = Int(OMNI_CONFIG_TIMER_LIMIT)
+        let limit = Int(GALENE_CONFIG_TIMER_LIMIT)
         let invalid = [
             "wm.timer({}, \(function))",
             "wm.timer({afterSeconds = 1, everySeconds = 1}, \(function))",
@@ -72,7 +72,7 @@ final class ConfigScriptTimerTests: XCTestCase {
         let evaluation = try await loader.evaluate(Data(source.utf8), hyperMask: 0)
         let generation = try XCTUnwrap(evaluation.generation)
         let sleeper = ManualSleeper()
-        let before = omni_config_vm_entry_count()
+        let before = galene_config_vm_entry_count()
         let worker = Task {
             await generation.runTimers(evaluation.timers, sleep: { try await sleeper.sleep(for: $0) }, capture: { _ in
                 XCTFail("An undeclared read reached the main-actor snapshot builder")
@@ -100,17 +100,17 @@ final class ConfigScriptTimerTests: XCTestCase {
             "    omniwm.dispatch(omniwm.cmd.switchWorkspace('\(fixture.origin)'))",
             "end)"
         ]
-        let liveBeforeLoad = omni_config_live_vm_count()
+        let liveBeforeLoad = galene_config_live_vm_count()
         let load = try await fixture.load(lines)
         XCTAssertTrue(script.apply(load, hyperMask: fixture.controller.settings.hyperKeyModifiers.carbonMask))
         let worker = try XCTUnwrap(script.timerWorker)
-        let before = omni_config_vm_entry_count()
+        let before = galene_config_vm_entry_count()
         await sleeper.waitForPendingSleeps(1)
-        XCTAssertEqual(omni_config_live_vm_count(), liveBeforeLoad + 1)
+        XCTAssertEqual(galene_config_live_vm_count(), liveBeforeLoad + 1)
         XCTAssertEqual(fixture.controller.activeWorkspace()?.name, fixture.origin)
         sleeper.resumeNext()
         await worker.value
-        XCTAssertEqual(omni_config_live_vm_count(), liveBeforeLoad)
+        XCTAssertEqual(galene_config_live_vm_count(), liveBeforeLoad)
         XCTAssertEqual(fixture.controller.activeWorkspace()?.name, fixture.destination)
         assertConfigVMEntries(1, since: before)
         XCTAssertEqual(sleeper.requestedDurations, [.seconds(interval)])
@@ -193,7 +193,7 @@ final class ConfigScriptTimerTests: XCTestCase {
             XCTAssertTrue(script.apply(next, hyperMask: mask))
             let worker = try XCTUnwrap(script.timerWorker)
             await sleeper.waitForPendingSleeps(1)
-            let before = omni_config_vm_entry_count()
+            let before = galene_config_vm_entry_count()
             if removeFile {
                 XCTAssertTrue(script.apply(.init(versions: [:], result: .success(nil)), hyperMask: mask))
             } else {
@@ -201,7 +201,7 @@ final class ConfigScriptTimerTests: XCTestCase {
             }
             await worker.value
             XCTAssertEqual(sleeper.pendingCount, 0)
-            XCTAssertEqual(omni_config_vm_entry_count(), before)
+            XCTAssertEqual(galene_config_vm_entry_count(), before)
         }
     }
 
@@ -228,7 +228,7 @@ final class ConfigScriptTimerTests: XCTestCase {
         await script.callbackQueue?.waitUntilParked()
         await worker.value
         XCTAssertEqual(sleeper.pendingCount, 0)
-        let before = omni_config_vm_entry_count()
+        let before = galene_config_vm_entry_count()
         XCTAssertEqual(fixture.controller.enqueueConfigFunction(id), .executed)
         await script.callbackQueue?.waitUntilParked()
         assertConfigVMEntries(1, since: before)

@@ -200,19 +200,19 @@ final class ConfigScriptLayoutChangedTests: XCTestCase {
         try await fixture.applySilently(fixture.load(body))
         XCTAssertTrue(try fixture.summary().columnIndexByToken.isEmpty)
 
-        let beforeCommand = omni_config_vm_entry_count()
+        let beforeCommand = galene_config_vm_entry_count()
         XCTAssertEqual(fixture.controller.commandHandler.setWorkspaceLayout(.dwindle), .executed)
         try await fixture.finishScheduledLayout()
         XCTAssertNil(fixture.scene.niriColumns[fixture.workspace])
         assertConfigVMEntries(1, since: beforeCommand)
 
-        let beforeReload = omni_config_vm_entry_count()
+        let beforeReload = galene_config_vm_entry_count()
         try fixture.reloadLayout(.niri)
         try await fixture.finishScheduledLayout()
         XCTAssertTrue(try fixture.summary().columnIndexByToken.isEmpty)
         assertConfigVMEntries(1, since: beforeReload)
 
-        let beforeEquivalentReload = omni_config_vm_entry_count()
+        let beforeEquivalentReload = galene_config_vm_entry_count()
         try fixture.reloadLayout(.defaultLayout)
         try await fixture.finishScheduledLayout()
         assertConfigVMEntries(0, since: beforeEquivalentReload)
@@ -375,7 +375,7 @@ extension ConfigScriptLayoutChangedTests {
         func applySilently(
             _ load: ConfigScriptLoad, file: StaticString = #filePath, line: UInt = #line
         ) async throws {
-            let entries = omni_config_vm_entry_count()
+            let entries = galene_config_vm_entry_count()
             XCTAssertTrue(
                 script.apply(load, hyperMask: controller.settings.hyperKeyModifiers.carbonMask), file: file, line: line
             )
@@ -428,7 +428,7 @@ extension ConfigScriptLayoutChangedTests {
             expecting count: UInt64, schedule: Bool = true, diagnostic: String? = nil,
             file: StaticString = #filePath, line: UInt = #line
         ) async throws {
-            let before = omni_config_vm_entry_count()
+            let before = galene_config_vm_entry_count()
             let queue = try XCTUnwrap(script.callbackQueue, file: file, line: line)
             reconcile(schedule: schedule)
             XCTAssertEqual(queue.hasPendingWork, count > 0, file: file, line: line)

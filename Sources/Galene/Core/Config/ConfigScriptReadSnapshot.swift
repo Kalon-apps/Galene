@@ -282,10 +282,10 @@ extension WMController {
                     let fullscreen = native || (!floating && (layout == .niri
                             ? niri?.isWindowFullscreen(token, in: workspace.id) == true
                             : dwindle?.isWindowFullscreen(token) == true))
-                    let flags = (floating ? OMNI_CONFIG_WINDOW_FLOATING : 0) |
-                        (fullscreen ? OMNI_CONFIG_WINDOW_FULLSCREEN : 0) |
-                        (native ? OMNI_CONFIG_WINDOW_NATIVE_FULLSCREEN : 0) |
-                        (entry.observedState.isMinimized ? OMNI_CONFIG_WINDOW_MINIMIZED : 0)
+                    let flags = (floating ? GALENE_CONFIG_WINDOW_FLOATING : 0) |
+                        (fullscreen ? GALENE_CONFIG_WINDOW_FULLSCREEN : 0) |
+                        (native ? GALENE_CONFIG_WINDOW_NATIVE_FULLSCREEN : 0) |
+                        (entry.observedState.isMinimized ? GALENE_CONFIG_WINDOW_MINIMIZED : 0)
                     guard row.flag(UInt8(flags)) else { return false }
                     if row.columned { row.column(scratch.columns.number(of: token)) }
                     if row.framed { row.frame(shownMonitor != nil ? scriptFrame(of: entry) : nil) }
@@ -324,12 +324,12 @@ extension WMController {
         to output: inout ConfigScriptSnapshotWriter, scratch: inout ConfigScriptReadScratch
     ) {
         if reads.contains(.marks) {
-            output.start(tag: UInt8(OMNI_CONFIG_SECTION_MARKS))
+            output.start(tag: UInt8(GALENE_CONFIG_SECTION_MARKS))
             appendScriptMarks(windowMarkRegistry.marks, session: origin.session, to: &output)
             finishScriptList(&output)
         }
         if reads.contains(.dwindle) {
-            output.start(tag: UInt8(OMNI_CONFIG_SECTION_DWINDLE))
+            output.start(tag: UInt8(GALENE_CONFIG_SECTION_DWINDLE))
             if let workspaceId = origin.workspaceId {
                 appendScriptDwindle(in: workspaceId, session: origin.session, to: &output)
             }
@@ -345,23 +345,23 @@ extension WMController {
             let manager = workspaceManager
             if let workspaceId = origin.workspaceId, let target = manager.resolveWorkspaceFocusToken(in: workspaceId) {
                 let flags = manager.showsNativeFullscreenPlaceholder(for: target)
-                    ? OMNI_CONFIG_FOCUS_TARGET_NATIVE_FULLSCREEN : 0
+                    ? GALENE_CONFIG_FOCUS_TARGET_NATIVE_FULLSCREEN : 0
                 _ = output.row { $0.windowID(target, session: origin.session) && $0.flag(UInt8(flags)) }
             }
             finishScriptList(&output)
         }
         if reads.contains(.apps) {
-            output.start(tag: UInt8(OMNI_CONFIG_SECTION_APPS))
+            output.start(tag: UInt8(GALENE_CONFIG_SECTION_APPS))
             appendScriptApps(to: &output, scratch: &scratch.apps)
             finishScriptList(&output)
         }
         if reads.contains(.rules) {
-            output.start(tag: UInt8(OMNI_CONFIG_SECTION_RULES))
+            output.start(tag: UInt8(GALENE_CONFIG_SECTION_RULES))
             appendScriptRules(to: &output)
             finishScriptList(&output)
         }
         if reads.contains(.workspaceBar) {
-            output.start(tag: UInt8(OMNI_CONFIG_SECTION_WORKSPACE_BAR))
+            output.start(tag: UInt8(GALENE_CONFIG_SECTION_WORKSPACE_BAR))
             appendScriptWorkspaceBar(session: origin.session, to: &output, scratch: &scratch.bar)
             finishScriptList(&output)
         }
@@ -384,7 +384,7 @@ extension WMController {
         _ = output.row { row in
             guard row.string(name), row.string(display?.scriptIdentifier) else { return false }
             guard let strip else { return row.flag(0) }
-            let flags = OMNI_CONFIG_PLACEMENT_COLUMN | (strip.vertical ? OMNI_CONFIG_PLACEMENT_VERTICAL : 0)
+            let flags = GALENE_CONFIG_PLACEMENT_COLUMN | (strip.vertical ? GALENE_CONFIG_PLACEMENT_VERTICAL : 0)
             guard row.flag(UInt8(flags)), row.count(strip.column), row.count(strip.columns), row.count(strip.members)
             else { return false }
             for case let window as NiriWindow in strip.node.children where strip.membership.admits(window.token) {

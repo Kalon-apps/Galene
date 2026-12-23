@@ -47,7 +47,7 @@ final class ConfigScriptEventDeliveryTests: XCTestCase {
             "wm.command('\(check)', function() assert(count == 1) end)"
         ]
         fixture.apply(try await fixture.load(body))
-        let before = omni_config_vm_entry_count()
+        let before = galene_config_vm_entry_count()
         try await runNamed(burst, in: fixture)
         XCTAssertEqual(fixture.controller.activeWorkspace()?.id, finalID)
         assertConfigVMEntries(2, since: before)
@@ -73,7 +73,7 @@ final class ConfigScriptEventDeliveryTests: XCTestCase {
             "end)"
         ]
         fixture.apply(try await fixture.load(body))
-        let before = omni_config_vm_entry_count()
+        let before = galene_config_vm_entry_count()
         try switchTo(fixture.destination, in: fixture)
         let queue = try XCTUnwrap(fixture.script.callbackQueue)
         XCTAssertTrue(queue.hasPendingWork)
@@ -113,7 +113,7 @@ final class ConfigScriptEventDeliveryTests: XCTestCase {
                 }
             }
         }
-        let before = omni_config_vm_entry_count()
+        let before = galene_config_vm_entry_count()
         try switchTo(fixture.destination, in: fixture)
         let queue = try XCTUnwrap(fixture.script.callbackQueue)
         XCTAssertTrue(queue.hasPendingWork)
@@ -132,7 +132,7 @@ final class ConfigScriptEventDeliveryTests: XCTestCase {
             "omniwm.on('workspace.active', function(e) error('old ' .. e.name) end)"
         ])
         let next = try await fixture.load(["omniwm.on('config.reloaded', function() end)"])
-        let before = omni_config_vm_entry_count()
+        let before = galene_config_vm_entry_count()
         fixture.apply(first)
         let initial = try XCTUnwrap(fixture.script.callbackQueue)
         XCTAssertTrue(initial.hasPendingWork)

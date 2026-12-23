@@ -74,17 +74,17 @@ extension WMController {
     private static func scriptWorkspaceDetailFlags(
         _ id: WorkspaceDescriptor.ID, niri: Bool, columns: Bool, context: borrowing ScriptWorkspaceDetailContext
     ) -> UInt8 {
-        var flags = context.visibleWorkspaceIds.contains(id) ? OMNI_CONFIG_WORKSPACE_DETAIL_VISIBLE : 0
-        if context.focusedWorkspaceId == id { flags |= OMNI_CONFIG_WORKSPACE_DETAIL_FOCUSED }
-        if context.currentWorkspaceId == id { flags |= OMNI_CONFIG_WORKSPACE_DETAIL_CURRENT }
-        if !niri { flags |= OMNI_CONFIG_WORKSPACE_DETAIL_DWINDLE }
-        if columns { flags |= OMNI_CONFIG_WORKSPACE_DETAIL_COLUMNS }
+        var flags = context.visibleWorkspaceIds.contains(id) ? GALENE_CONFIG_WORKSPACE_DETAIL_VISIBLE : 0
+        if context.focusedWorkspaceId == id { flags |= GALENE_CONFIG_WORKSPACE_DETAIL_FOCUSED }
+        if context.currentWorkspaceId == id { flags |= GALENE_CONFIG_WORKSPACE_DETAIL_CURRENT }
+        if !niri { flags |= GALENE_CONFIG_WORKSPACE_DETAIL_DWINDLE }
+        if columns { flags |= GALENE_CONFIG_WORKSPACE_DETAIL_COLUMNS }
         return UInt8(flags)
     }
 
     static func scriptWorkspaceNumber(_ name: String) -> UInt64 {
         guard let first = name.utf8.first, first >= UInt8(ascii: "1"), first <= UInt8(ascii: "9"),
-              let number = UInt64(name), number <= OMNI_CONFIG_MAX_SAFE_INTEGER
+              let number = UInt64(name), number <= GALENE_CONFIG_MAX_SAFE_INTEGER
         else { return 0 }
         return number
     }
@@ -158,12 +158,12 @@ extension WMController {
         guard row.count(UInt16(clamping: relations.count)) else { return false }
         for index in relations.indices {
             let viewport: UInt32 = switch relations[index] {
-            case .before: OMNI_CONFIG_COLUMN_VIEWPORT_BEFORE
-            case .intersecting: OMNI_CONFIG_COLUMN_VIEWPORT_INTERSECTING
-            case .after: OMNI_CONFIG_COLUMN_VIEWPORT_AFTER
+            case .before: GALENE_CONFIG_COLUMN_VIEWPORT_BEFORE
+            case .intersecting: GALENE_CONFIG_COLUMN_VIEWPORT_INTERSECTING
+            case .after: GALENE_CONFIG_COLUMN_VIEWPORT_AFTER
             }
-            let mode = tabbed[index] ? OMNI_CONFIG_COLUMN_TABBED : 0
-            guard row.flag(UInt8(mode | viewport << OMNI_CONFIG_COLUMN_VIEWPORT_SHIFT)) else { return false }
+            let mode = tabbed[index] ? GALENE_CONFIG_COLUMN_TABBED : 0
+            guard row.flag(UInt8(mode | viewport << GALENE_CONFIG_COLUMN_VIEWPORT_SHIFT)) else { return false }
         }
         return true
     }
@@ -188,14 +188,14 @@ extension WMController {
     private func scriptMonitorDetailFlags(
         _ monitor: borrowing Monitor, context: borrowing ScriptMonitorDetailContext, fullscreenGaps: Bool
     ) -> UInt8 {
-        var flags = monitor.isMain ? OMNI_CONFIG_MONITOR_DETAIL_MAIN : 0
-        if context.currentMonitorId == monitor.id { flags |= OMNI_CONFIG_MONITOR_DETAIL_CURRENT }
-        if monitor.hasNotch { flags |= OMNI_CONFIG_MONITOR_DETAIL_HAS_NOTCH }
-        if monitor.notchRange != nil { flags |= OMNI_CONFIG_MONITOR_DETAIL_NOTCH }
+        var flags = monitor.isMain ? GALENE_CONFIG_MONITOR_DETAIL_MAIN : 0
+        if context.currentMonitorId == monitor.id { flags |= GALENE_CONFIG_MONITOR_DETAIL_CURRENT }
+        if monitor.hasNotch { flags |= GALENE_CONFIG_MONITOR_DETAIL_HAS_NOTCH }
+        if monitor.notchRange != nil { flags |= GALENE_CONFIG_MONITOR_DETAIL_NOTCH }
         if settings.monitors.effectiveOrientation(for: monitor) == .vertical {
-            flags |= OMNI_CONFIG_MONITOR_DETAIL_VERTICAL
+            flags |= GALENE_CONFIG_MONITOR_DETAIL_VERTICAL
         }
-        if fullscreenGaps { flags |= OMNI_CONFIG_MONITOR_DETAIL_FULLSCREEN_OUTER_GAPS }
+        if fullscreenGaps { flags |= GALENE_CONFIG_MONITOR_DETAIL_FULLSCREEN_OUTER_GAPS }
         return UInt8(flags)
     }
 }

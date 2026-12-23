@@ -240,7 +240,7 @@ final class ConfigScriptFrameTests: XCTestCase {
         for list in [ConfigScriptReads.windows, .monitors] {
             let framed = try XCTUnwrap(framedSections[list.rawValue])
             let plain = try XCTUnwrap(plainSections[list.rawValue])
-            XCTAssertEqual(framed.flags, plain.flags | UInt8(OMNI_CONFIG_SECTION_FRAMES))
+            XCTAssertEqual(framed.flags, plain.flags | UInt8(GALENE_CONFIG_SECTION_FRAMES))
             XCTAssertEqual(framed.rows, plain.rows)
             XCTAssertGreaterThan(framed.bytes.count, plain.bytes.count)
         }

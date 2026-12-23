@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace omni_detail {
+namespace galene_detail {
 inline size_t utf8Width(const char *bytes, size_t remaining) {
     unsigned char first = static_cast<unsigned char>(bytes[0]);
     if (first < 0x80) { return 1; }

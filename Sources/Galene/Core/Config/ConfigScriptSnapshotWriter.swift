@@ -79,10 +79,10 @@ struct ConfigScriptSnapshotWriter {
 
     mutating func finish() {
         let length = UInt32(bytes.count - header - MemoryLayout<UInt64>.size)
-        let section = (truncated ? OMNI_CONFIG_SECTION_TRUNCATED : 0) | (framed ? OMNI_CONFIG_SECTION_FRAMES : 0)
-            | (columned ? OMNI_CONFIG_SECTION_COLUMNS : 0)
-            | (detailed ? OMNI_CONFIG_SECTION_DETAILS : 0)
-            | (detailsTruncated ? OMNI_CONFIG_SECTION_DETAILS_TRUNCATED : 0)
+        let section = (truncated ? GALENE_CONFIG_SECTION_TRUNCATED : 0) | (framed ? GALENE_CONFIG_SECTION_FRAMES : 0)
+            | (columned ? GALENE_CONFIG_SECTION_COLUMNS : 0)
+            | (detailed ? GALENE_CONFIG_SECTION_DETAILS : 0)
+            | (detailsTruncated ? GALENE_CONFIG_SECTION_DETAILS_TRUNCATED : 0)
         let flags = UInt64(bytes[header]) | (UInt64(section) << 8)
         let value = flags | (UInt64(rows) << 16) | (UInt64(length) << 32)
         bytes.withUnsafeMutableBytes { $0.storeBytes(of: value.littleEndian, toByteOffset: header, as: UInt64.self) }
@@ -183,7 +183,7 @@ struct ConfigScriptSnapshotWriter {
 
     mutating func frame(_ frame: CGRect?) {
         reserve(ConfigScriptSnapshot.windowFrameBytes)
-        bytes.append(frame == nil ? 0 : UInt8(OMNI_CONFIG_FRAME_PRESENT))
+        bytes.append(frame == nil ? 0 : UInt8(GALENE_CONFIG_FRAME_PRESENT))
         frameBytes += MemoryLayout<UInt8>.size
         if let frame { appendRect(frame) }
     }

@@ -33,11 +33,11 @@ final class ConfigScriptNativeExtrasTests: XCTestCase {
         center.sideSpecificDispatch = result.bindings.map {
             CommandHotkeyTapMatcher.Entry(binding: $0.chord, command: $0.command)
         }
-        let before = omni_config_vm_entry_count()
+        let before = galene_config_vm_entry_count()
         for row in result.bindings {
             let flags = CGEventFlags.maskAlternate.rawValue | UInt64(NX_DEVICELALTKEYMASK)
             XCTAssertTrue(center.dispatchCommandKeyDown(keyCode: row.chord.keyCode, rawFlags: flags))
-            XCTAssertEqual(omni_config_vm_entry_count(), before)
+            XCTAssertEqual(galene_config_vm_entry_count(), before)
         }
         let notice = controller.commandHandler.scriptNotice
         XCTAssertEqual(notice.text, message)
@@ -54,7 +54,7 @@ final class ConfigScriptNativeExtrasTests: XCTestCase {
         XCTAssertNil(notice.text)
         XCTAssertNil(notice.dismissalTimer)
         print(
-            "Config native open/run/notify matched presses=\(result.bindings.count), VM entries=\(omni_config_vm_entry_count() - before)"
+            "Config native open/run/notify matched presses=\(result.bindings.count), VM entries=\(galene_config_vm_entry_count() - before)"
         )
     }
 

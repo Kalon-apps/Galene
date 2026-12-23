@@ -131,7 +131,7 @@ final class InputTapRecoveryTests: XCTestCase {
         center.start()
         let task = try XCTUnwrap(center.tapRecovery.retryTask)
         await task.value
-        XCTAssertEqual(CapsLockHyperMapping.mappings(fromPropertyValue: stored), [CapsLockHyperMapping.omniMapping])
+        XCTAssertEqual(CapsLockHyperMapping.mappings(fromPropertyValue: stored), [CapsLockHyperMapping.galeneMapping])
         acceptsWrites = false
         center.stop()
         XCTAssertTrue(center.capsLockHyperRemapActive)

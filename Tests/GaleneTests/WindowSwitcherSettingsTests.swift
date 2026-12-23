@@ -33,7 +33,7 @@ final class WindowSwitcherSettingsTests: XCTestCase {
         XCTAssertEqual(settings.commandTab, .activeWorkspace)
         XCTAssertEqual(settings.optionTab, .allWorkspaces)
         XCTAssertTrue(settings.showFooter)
-        XCTAssertEqual(settings.order, .omniLayout)
+        XCTAssertEqual(settings.order, .galeneLayout)
     }
 
     func testExistingSwitcherConfigurationDefaultsToLayoutOrder() throws {
@@ -41,7 +41,7 @@ final class WindowSwitcherSettingsTests: XCTestCase {
         settings.windowSwitcher.enabled = true
         settings.windowSwitcher.commandTab = .remembered
         let encoded = try SettingsLuauDocument.initialSource(settings)
-        let orderLine = "order = \"\(WindowSwitcherOrder.omniLayout.rawValue)\",\n"
+        let orderLine = "order = \"\(WindowSwitcherOrder.galeneLayout.rawValue)\",\n"
         let legacy = String(decoding: encoded, as: UTF8.self)
             .replacingOccurrences(of: orderLine, with: "")
         XCTAssertNotEqual(legacy, String(decoding: encoded, as: UTF8.self))

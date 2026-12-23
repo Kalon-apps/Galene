@@ -20,19 +20,19 @@ struct NativeBudget {
 
     void check(size_t amount = 1) {
         work += amount;
-        if (work >= OMNI_NATIVE_BUDGET_INTERVAL) { checkClock(); }
+        if (work >= GALENE_NATIVE_BUDGET_INTERVAL) { checkClock(); }
     }
 
     [[gnu::noinline, gnu::cold]] void checkClock() {
         work = 0;
         void *context = nullptr;
         lua_getallocf(L, &context);
-        auto *vm = static_cast<omni_detail::ScriptRuntime *>(context);
+        auto *vm = static_cast<galene_detail::ScriptRuntime *>(context);
         if (vm == nullptr || !vm->inCall) { return; }
         bool expired = std::exchange(expireNextCheck, false);
-        if (!expired && !vm->latched && omni_detail::threadCPU() - vm->callStartCPU <= vm->budget) { return; }
+        if (!expired && !vm->latched && galene_detail::threadCPU() - vm->callStartCPU <= vm->budget) { return; }
         vm->latched = true;
-        throw omni_detail::NativeBudgetExceeded{};
+        throw galene_detail::NativeBudgetExceeded{};
     }
 };
 
@@ -72,7 +72,7 @@ struct Encoder {
                 if (!byte('\\') || !byte(character)) { return false; }
                 index++;
             } else {
-                size_t width = omni_detail::utf8Width(value + index, length - index);
+                size_t width = galene_detail::utf8Width(value + index, length - index);
                 if (width == 0) { return fail("JSON strings must contain valid UTF-8"); }
                 if (!append(value + index, width)) { return false; }
                 index += width;
@@ -159,7 +159,7 @@ struct Encoder {
 
 }
 
-namespace omni_detail {
+namespace galene_detail {
 
 bool encodeJSONValue(lua_State *L, int index, std::vector<uint8_t> &output, size_t byteLimit, std::string &error) {
     int top = lua_gettop(L);
@@ -174,10 +174,10 @@ bool encodeJSONValue(lua_State *L, int index, std::vector<uint8_t> &output, size
 
 }
 
-void omni_native_budget_expire_next_check(void) noexcept {
+void galene_native_budget_expire_next_check(void) noexcept {
     expireNextCheck = true;
 }
 
-bool omni_native_budget_cancel_expiry(void) noexcept {
+bool galene_native_budget_cancel_expiry(void) noexcept {
     return std::exchange(expireNextCheck, false);
 }

@@ -50,7 +50,7 @@ final class ConfigScriptDynamicTimerTests: XCTestCase {
     }
 
     var minimum: Double {
-        Double(OMNI_CONFIG_TIMER_MINIMUM_SECONDS)
+        Double(GALENE_CONFIG_TIMER_MINIMUM_SECONDS)
     }
 
     var reminder: Double {
@@ -58,7 +58,7 @@ final class ConfigScriptDynamicTimerTests: XCTestCase {
     }
 
     private var limit: Int {
-        Int(OMNI_CONFIG_TIMER_LIMIT)
+        Int(GALENE_CONFIG_TIMER_LIMIT)
     }
 
     private func load(_ lines: [String], loader: ConfigScriptLoader = ConfigScriptLoader()) async throws -> TimerRun {
@@ -78,7 +78,7 @@ final class ConfigScriptDynamicTimerTests: XCTestCase {
         let location = try storeLocation()
         let message = "Child fired"
         let key = "parent.finished"
-        let before = omni_config_live_vm_count()
+        let before = galene_config_live_vm_count()
         let run = try await load([
             "omniwm.timer({afterSeconds = \(minimum)}, function()",
             "    omniwm.timer({afterSeconds = \(reminder)}, function()",
@@ -96,7 +96,7 @@ final class ConfigScriptDynamicTimerTests: XCTestCase {
         XCTAssertEqual(run.operations, [.native(.showNotice(message))])
         XCTAssertEqual(run.sleeper.requestedDurations, [.seconds(minimum), .seconds(reminder)])
         XCTAssertEqual(run.sleeper.pendingCount, 0)
-        XCTAssertEqual(omni_config_live_vm_count(), before)
+        XCTAssertEqual(galene_config_live_vm_count(), before)
         let values = try JSONDecoder().decode([String: Bool].self, from: Data(contentsOf: location))
         XCTAssertEqual(values, [key: true])
     }
@@ -274,7 +274,7 @@ final class ConfigScriptDynamicTimerTests: XCTestCase {
     }
 
     func testTimersAndEffectsShareTheCallbackActionLimitInEitherOrder() async throws {
-        let commandLimit = Int(OMNI_CONFIG_COMMAND_LIMIT)
+        let commandLimit = Int(GALENE_CONFIG_COMMAND_LIMIT)
         let notice = "omniwm.notify('staged effect')"
         let timer = "omniwm.timer({afterSeconds = \(reminder)}, function() error('discarded child fired') end)"
         let attempts = [

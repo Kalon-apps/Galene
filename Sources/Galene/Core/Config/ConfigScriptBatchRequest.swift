@@ -5,7 +5,7 @@ import Foundation
 import GaleneScriptHost
 
 struct ConfigScriptBatchRequest: Equatable, Sendable {
-    static let limit = Int(OMNI_CONFIG_COMMAND_LIMIT)
+    static let limit = Int(GALENE_CONFIG_COMMAND_LIMIT)
 
     enum Action: Equatable, Sendable {
         case moveToWorkspace(WorkspaceDescriptor.ID)
@@ -26,7 +26,7 @@ struct ConfigScriptBatchRequest: Equatable, Sendable {
 }
 
 extension ConfigScriptBatchRequest {
-    init(wire: UnsafeBufferPointer<omni_config_batch_row>) throws(ConfigScriptError) {
+    init(wire: UnsafeBufferPointer<galene_config_batch_row>) throws(ConfigScriptError) {
         var rows: [Row] = []
         var seen: Set<WindowToken> = []
         rows.reserveCapacity(wire.count)
@@ -47,12 +47,12 @@ extension ConfigScriptBatchRequest {
         self.rows = rows
     }
 
-    private static func action(_ row: omni_config_batch_row, at number: Int) throws(ConfigScriptError) -> Action {
+    private static func action(_ row: galene_config_batch_row, at number: Int) throws(ConfigScriptError) -> Action {
         switch row.action {
-        case OMNI_CONFIG_BATCH_MOVE_TO_WORKSPACE:
+        case GALENE_CONFIG_BATCH_MOVE_TO_WORKSPACE:
             return try .moveToWorkspace(workspaceId(row.workspace_id, field: "workspaceId", row: number))
-        case OMNI_CONFIG_BATCH_PLACE_IN_OWN_COLUMN:
-            guard row.slot > 0, row.slot <= OMNI_CONFIG_MAX_SAFE_INTEGER, let slot = Int(exactly: row.slot) else {
+        case GALENE_CONFIG_BATCH_PLACE_IN_OWN_COLUMN:
+            guard row.slot > 0, row.slot <= GALENE_CONFIG_MAX_SAFE_INTEGER, let slot = Int(exactly: row.slot) else {
                 throw failure(number, "slot must be a positive safe integer")
             }
             return .placeInOwnColumn(slot)
@@ -62,7 +62,7 @@ extension ConfigScriptBatchRequest {
     }
 
     private static func workspaceId(
-        _ span: omni_config_span, field: String, row: Int
+        _ span: galene_config_span, field: String, row: Int
     ) throws(ConfigScriptError) -> WorkspaceDescriptor.ID {
         let uuidByteLength = 36
         guard span.length == uuidByteLength,
@@ -71,7 +71,7 @@ extension ConfigScriptBatchRequest {
         return id
     }
 
-    private static func bytes(_ span: omni_config_span) -> UnsafeRawBufferPointer {
+    private static func bytes(_ span: galene_config_span) -> UnsafeRawBufferPointer {
         UnsafeRawBufferPointer(start: span.data, count: span.length)
     }
 
@@ -81,7 +81,7 @@ extension ConfigScriptBatchRequest {
 }
 
 extension ConfigScriptStage {
-    static var batchCallback: omni_config_batch_callback {
+    static var batchCallback: galene_config_batch_callback {
         { context, rows, count, location, error, capacity in
             guard let rows else { return false }
             return Self.dispatch(into: context, at: location, error: error, capacity: capacity) {

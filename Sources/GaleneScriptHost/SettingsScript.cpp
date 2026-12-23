@@ -10,7 +10,7 @@
 
 namespace {
 using namespace Luau;
-using namespace omni_detail;
+using namespace galene_detail;
 
 struct SettingsVM : ModuleRuntime {
     using ModuleRuntime::ModuleRuntime;
@@ -117,13 +117,13 @@ struct SourceMapper {
     const CstNodeMap &syntax;
     const std::vector<size_t> &lines;
     void *context;
-    omni_settings_field field;
-    omni_settings_formula formula;
-    omni_settings_constructor constructor;
+    galene_settings_field field;
+    galene_settings_formula formula;
+    galene_settings_constructor constructor;
 
     size_t offset(Position pos) const { return lines.at(pos.line) + pos.column; }
 
-    void map(AstExpr *expr, uint32_t parent, omni_config_span key) const {
+    void map(AstExpr *expr, uint32_t parent, galene_config_span key) const {
         auto *table = expr->as<AstExprTable>();
         bool record = isRecord(table);
         const Location loc = expr->location;
@@ -136,7 +136,7 @@ struct SourceMapper {
             return;
         }
         auto *cst = (*syntax.find(table))->as<CstExprTable>();
-        std::vector<omni_settings_item> items;
+        std::vector<galene_settings_item> items;
         items.reserve(table->items.size);
         for (size_t i = 0; i < table->items.size; ++i) {
             const auto &item = table->items.data[i];
@@ -145,7 +145,7 @@ struct SourceMapper {
             auto begin = item.kind == AstExprTable::Item::Kind::General ? tokens.indexerOpenPosition :
                 item.key ? item.key->location.begin : value.begin;
             size_t separator = tokens.separator == CstExprTable::Separator::Missing ? 0 : offset(tokens.separatorPosition);
-            omni_config_span name{};
+            galene_config_span name{};
             if (record) {
                 auto keyText = item.key->as<AstExprConstantString>()->value;
                 name = {keyText.size ? keyText.data : "", keyText.size};
@@ -190,15 +190,15 @@ void installLibraries(lua_State *L) {
 }
 }
 
-omni_status omni_settings_evaluate(const char *filename, omni_config_span source, size_t heap_limit, uint64_t budget,
-    void *context, omni_settings_field field, omni_settings_formula formula, omni_settings_constructor constructor,
-    omni_settings_comment comment, omni_settings_return_site returnSite,
-    omni_settings_table table, omni_read_module readModule, omni_config_location *site, char *error, size_t capacity) noexcept {
-    using namespace omni_detail;
+galene_status galene_settings_evaluate(const char *filename, galene_config_span source, size_t heap_limit, uint64_t budget,
+    void *context, galene_settings_field field, galene_settings_formula formula, galene_settings_constructor constructor,
+    galene_settings_comment comment, galene_settings_return_site returnSite,
+    galene_settings_table table, galene_read_module readModule, galene_config_location *site, char *error, size_t capacity) noexcept {
+    using namespace galene_detail;
     using namespace Luau;
-    if (!filename || source.length > OMNI_CONFIG_BYTE_LIMIT || !site || !field || !formula || !constructor || !comment || !returnSite || !table || !heap_limit || !budget) {
+    if (!filename || source.length > GALENE_CONFIG_BYTE_LIMIT || !site || !field || !formula || !constructor || !comment || !returnSite || !table || !heap_limit || !budget) {
         copyMessage("invalid settings input or source exceeds 1 MiB", error, capacity);
-        return OMNI_ERR_COMPILE;
+        return GALENE_ERR_COMPILE;
     }
     try {
         const char *bytes = source.data ? source.data : "";
@@ -213,7 +213,7 @@ omni_status omni_settings_evaluate(const char *filename, omni_config_span source
             auto &issue = parsed.errors.front();
             auto message = std::to_string(issue.getLocation().begin.line + 1) + ": " + issue.getMessage();
             copyMessage(message.c_str(), error, capacity);
-            return OMNI_ERR_COMPILE;
+            return GALENE_ERR_COMPILE;
         }
         std::vector<size_t> lines{0};
         for (size_t i = 0; i < source.length; ++i) if (bytes[i] == '\n') lines.push_back(i + 1);
@@ -250,39 +250,39 @@ omni_status omni_settings_evaluate(const char *filename, omni_config_span source
         vm.modules.push_back({chunk});
         vm.chain.push_back(0);
         sandboxRuntime(vm);
-        omni_status loaded = loadChunk(vm.thread, chunk.c_str(), source, site->line, error, capacity);
-        if (loaded != OMNI_OK) return loaded;
+        galene_status loaded = loadChunk(vm.thread, chunk.c_str(), source, site->line, error, capacity);
+        if (loaded != GALENE_OK) return loaded;
         std::vector<uint8_t> json;
-        omni_status status;
+        galene_status status;
         {
             const uint64_t used = threadCPU() - start;
             if (used >= budget) {
                 copyMessage("settings exceeded the CPU budget", error, capacity);
-                return OMNI_ERR_TIMEOUT;
+                return GALENE_ERR_TIMEOUT;
             }
             CallScope scope(&vm, budget - used);
             auto *L = vm.thread;
             status = finishModuleCall(vm, L, lua_resume(L, nullptr, 0), error, capacity);
             *site = vm.location;
-            if (status == OMNI_ERR_TIMEOUT) copyMessage("settings exceeded the CPU budget", error, capacity);
-            if (status == OMNI_OK) {
+            if (status == GALENE_ERR_TIMEOUT) copyMessage("settings exceeded the CPU budget", error, capacity);
+            if (status == GALENE_OK) {
                 std::string reason;
                 if (lua_gettop(L) != 1 || !lua_istable(L, 1)) reason = "return exactly one settings table";
-                else encodeJSONValue(L, 1, json, OMNI_CONFIG_BYTE_LIMIT, reason);
+                else encodeJSONValue(L, 1, json, GALENE_CONFIG_BYTE_LIMIT, reason);
                 if (!reason.empty()) {
                     copyMessage(reason.c_str(), error, capacity);
-                    status = OMNI_ERR_RUNTIME;
+                    status = GALENE_ERR_RUNTIME;
                 }
             }
         }
         status = enforceBudget(&vm, status, error, capacity);
-        if (status == OMNI_OK) table(context, json.data(), json.size());
+        if (status == GALENE_OK) table(context, json.data(), json.size());
         return status;
     } catch (const NativeBudgetExceeded &) {
         copyMessage("settings exceeded the CPU budget", error, capacity);
-        return OMNI_ERR_TIMEOUT;
+        return GALENE_ERR_TIMEOUT;
     } catch (...) {
         copyMessage("unable to evaluate settings within resource limits", error, capacity);
-        return OMNI_ERR_MEMORY;
+        return GALENE_ERR_MEMORY;
     }
 }

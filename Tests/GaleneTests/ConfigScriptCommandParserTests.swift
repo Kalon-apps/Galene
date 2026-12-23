@@ -120,12 +120,12 @@ final class ConfigScriptCommandParserTests: XCTestCase {
     private func withWords<Result>(
         _ words: [[UInt8]],
         numbers: [Double?] = [],
-        _ body: (UnsafeBufferPointer<omni_config_word>) -> Result
+        _ body: (UnsafeBufferPointer<galene_config_word>) -> Result
     ) -> Result {
         withConfigSpans(words) { spans in
             spans.enumerated().map { index, span in
                 let number = index < numbers.count ? numbers[index] : nil
-                return omni_config_word(text: span, selector: 0, number: number ?? 0, numeric: number != nil)
+                return galene_config_word(text: span, selector: 0, number: number ?? 0, numeric: number != nil)
             }.withUnsafeBufferPointer(body)
         }
     }

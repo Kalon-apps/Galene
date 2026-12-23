@@ -159,7 +159,7 @@ extension ConfigScriptDynamicTimerTests {
             XCTAssertTrue(script.apply(failed, hyperMask: mask))
             XCTAssertTrue(script.callbackQueue === queue)
             XCTAssertEqual(sleeper.pendingCount, 1)
-            let before = omni_config_vm_entry_count()
+            let before = galene_config_vm_entry_count()
             if replacing {
                 XCTAssertTrue(script.apply(replacement, hyperMask: mask))
             } else {

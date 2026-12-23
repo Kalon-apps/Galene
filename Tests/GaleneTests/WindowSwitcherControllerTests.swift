@@ -12,7 +12,7 @@ import XCTest
 @MainActor
 final class WindowSwitcherControllerTests: XCTestCase {
     func testWindowOrderControlsDisplayedCardsAndCyclingWithinEachScope() throws {
-        for order in [WindowSwitcherOrder.omniLayout, .lastUsed] {
+        for order in [WindowSwitcherOrder.galeneLayout, .lastUsed] {
             for scope in WindowSwitcherScope.allCases {
                 let fixture = try makePresentationFixture(windowCount: 3)
                 defer {
@@ -40,7 +40,7 @@ final class WindowSwitcherControllerTests: XCTestCase {
                 let content = try XCTUnwrap(panel.contentView)
                 let expected: [WindowToken]
                 switch order {
-                case .omniLayout:
+                case .galeneLayout:
                     expected = fixture.tokens + (scope == .allWorkspaces ? [otherToken] : [])
                 case .lastUsed:
                     expected = [fixture.tokens[0], fixture.tokens[2]]

@@ -139,7 +139,7 @@ final class ConfigScriptModuleTests: XCTestCase {
     func testDistinctModuleLimitAndSharedSourceByteLimit() async throws {
         let fixture = try Fixture()
         defer { fixture.close() }
-        let limit = Int(OMNI_CONFIG_MODULE_LIMIT)
+        let limit = Int(GALENE_CONFIG_MODULE_LIMIT)
         for index in 1 ... limit + 1 {
             try fixture.write("config/key\(index).luau", lines: ["return true"])
         }

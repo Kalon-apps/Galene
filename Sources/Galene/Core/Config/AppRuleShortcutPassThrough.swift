@@ -5,8 +5,8 @@ import Foundation
 import GaleneScriptHost
 
 struct AppRuleShortcutPassThrough: Codable, Equatable, Sendable {
-    static let maximumCount = Int(OMNI_CONFIG_RULE_PASS_THROUGH_LIMIT)
-    static let maximumChordBytes = Int(OMNI_CONFIG_RULE_CHORD_BYTE_LIMIT)
+    static let maximumCount = Int(GALENE_CONFIG_RULE_PASS_THROUGH_LIMIT)
+    static let maximumChordBytes = Int(GALENE_CONFIG_RULE_CHORD_BYTE_LIMIT)
 
     enum ValidationError: Error, CustomStringConvertible {
         case tooMany

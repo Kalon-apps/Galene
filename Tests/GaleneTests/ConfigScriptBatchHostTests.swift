@@ -15,7 +15,7 @@ final class ConfigScriptBatchHostTests: XCTestCase {
     func testBatchStagesBothActionsAsOneEffectInRowOrder() async throws {
         let editor = WindowToken(pid: 700, windowId: 1)
         let preview = WindowToken(pid: 700, windowId: 2)
-        let slot = Int(OMNI_CONFIG_MAX_SAFE_INTEGER)
+        let slot = Int(GALENE_CONFIG_MAX_SAFE_INTEGER)
         let statement = """
         omniwm.dispatch('batch', {
             \(move(editor, from: source)),
@@ -100,7 +100,7 @@ final class ConfigScriptBatchHostTests: XCTestCase {
 
     private func invalidRows(editor: WindowToken, preview: WindowToken, valid: String) -> [(String, String)] {
         let id = windowId(preview)
-        let tooLarge = Int(OMNI_CONFIG_MAX_SAFE_INTEGER) + 1
+        let tooLarge = Int(GALENE_CONFIG_MAX_SAFE_INTEGER) + 1
         return [
             ("false", "expected a row table"),
             ("{ id = '\(id)' }", "action must be a string"),

@@ -13,11 +13,11 @@ struct ConfigScriptTimer: Sendable {
     var reads: ConfigScriptReads = []
 
     static func declarations(in resident: OpaquePointer) -> [Self] {
-        (0 ..< UInt32(OMNI_CONFIG_TIMER_LIMIT)).compactMap { at($0, in: resident) }
+        (0 ..< UInt32(GALENE_CONFIG_TIMER_LIMIT)).compactMap { at($0, in: resident) }
     }
 
     static func at(_ slot: UInt32, in resident: OpaquePointer) -> Self? {
-        guard let timer = omni_config_timer_at(resident, slot)?.pointee else { return nil }
+        guard let timer = galene_config_timer_at(resident, slot)?.pointee else { return nil }
         return Self(
             bit: UInt32(1) << slot,
             reference: timer.callback_id,
@@ -131,7 +131,7 @@ extension ConfigScriptGeneration {
 
     func schedule(_ timer: ConfigScriptTimer, arm: ConfigScriptTimerWorkers.Arm? = nil, replacing: Int? = nil) {
         guard let runtime = timerWorkers.runtime else { return }
-        if timerWorkers.jobs.isEmpty { timerWorkers.jobs.reserveCapacity(Int(OMNI_CONFIG_TIMER_LIMIT)) }
+        if timerWorkers.jobs.isEmpty { timerWorkers.jobs.reserveCapacity(Int(GALENE_CONFIG_TIMER_LIMIT)) }
         let task = Task {
             await runTimer(
                 timer, arm: arm, sleep: runtime.sleep, capture: runtime.capture, deliver: runtime.deliver

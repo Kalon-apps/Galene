@@ -65,7 +65,7 @@ final class ConfigScriptWindowStateDeliveryTests: XCTestCase {
         ]
         fixture.apply(try await fixture.load(script))
         let observer = try XCTUnwrap(fixture.script.eventObservers)
-        let before = omni_config_vm_entry_count()
+        let before = galene_config_vm_entry_count()
         for (kind, id, value) in updates {
             let token = id == "first" ? first : second
             let edge: ConfigScriptNativeEvent.Edge
@@ -170,7 +170,7 @@ final class ConfigScriptWindowStateDeliveryTests: XCTestCase {
                 ), controller: fixture.controller
             )
         }
-        let before = omni_config_vm_entry_count()
+        let before = galene_config_vm_entry_count()
         for (index, title) in titles.dropLast().enumerated() { enqueue(title, at: index) }
         enqueue("replacement", at: names.index(before: names.endIndex))
         await queue.waitUntilParked()

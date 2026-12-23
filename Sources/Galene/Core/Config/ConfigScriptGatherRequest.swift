@@ -14,11 +14,11 @@ struct ConfigScriptGatherRequest: Equatable, Sendable {
         ("workspace", .workspace), ("monitor", .monitor), ("all", .all)
     ]
 
-    static func matches(_ words: UnsafeBufferPointer<omni_config_span>) -> Bool {
+    static func matches(_ words: UnsafeBufferPointer<galene_config_span>) -> Bool {
         words.count > 2 && bytes(words[0]).elementsEqual(action.utf8)
     }
 
-    init(words: UnsafeBufferPointer<omni_config_span>) throws(ConfigScriptError) {
+    init(words: UnsafeBufferPointer<galene_config_span>) throws(ConfigScriptError) {
         let reachWord = Self.bytes(words[1])
         guard let reach = Self.reaches.first(where: { $0.word.utf8.elementsEqual(reachWord) })?.reach else {
             throw ConfigScriptError(line: nil, message: "gather reaches \"workspace\", \"monitor\" or \"all\".")
@@ -41,7 +41,7 @@ struct ConfigScriptGatherRequest: Equatable, Sendable {
         repeated = tokens.indices.contains { index in tokens[..<index].contains(tokens[index]) }
     }
 
-    private static func bytes(_ span: omni_config_span) -> UnsafeRawBufferPointer {
+    private static func bytes(_ span: galene_config_span) -> UnsafeRawBufferPointer {
         UnsafeRawBufferPointer(start: span.data, count: span.length)
     }
 }

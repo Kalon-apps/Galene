@@ -318,7 +318,7 @@ final class ConfigScriptColumnTests: XCTestCase {
         let fixture = try ConfigScriptWindowFixture(monitors: [displays[0]])
         let base = fixture.base
         let strip = base.workspace("1")
-        let limit = Int(OMNI_CONFIG_COMMAND_LIMIT)
+        let limit = Int(GALENE_CONFIG_COMMAND_LIMIT)
         let recipe = try ConfigScriptWindowFixture.recipe(Self.equalWidths)
         XCTAssertTrue(recipe.contains("local limit = \(limit)\n"))
         let notice = try XCTUnwrap(recipe.firstMatch(of: /wm\.notify\("([^"]+)"\)/)?.1)

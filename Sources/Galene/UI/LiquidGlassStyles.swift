@@ -4,7 +4,7 @@
 import SwiftUI
 
 extension View {
-    func omniGlassEffect<S: Shape>(in shape: S) -> some View {
+    func galeneGlassEffect<S: Shape>(in shape: S) -> some View {
         glassEffect(.regular, in: shape)
     }
 }

@@ -175,7 +175,7 @@ final class ConfigScriptDwindleReplaceTests: XCTestCase {
     }
 
     func testTheMemberLimitMatchesTheHost() {
-        XCTAssertEqual(Int(OMNI_CONFIG_DWINDLE_MEMBER_LIMIT), DwindleLayoutEngine.treeMemberLimit)
+        XCTAssertEqual(Int(GALENE_CONFIG_DWINDLE_MEMBER_LIMIT), DwindleLayoutEngine.treeMemberLimit)
     }
 
     func testAReplacementAppliesOnceReadsBackAndUndoesInOneStep() async throws {

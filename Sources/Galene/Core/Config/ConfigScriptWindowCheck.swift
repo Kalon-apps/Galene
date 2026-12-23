@@ -35,19 +35,19 @@ enum ConfigScriptWindowCheck: Equatable, Sendable {
     case fromEdge
     case focus(targetOf: ConfigScriptWorkspaceID?, nativeFullscreen: Bool)
 
-    static func focus(fields: UnsafeBufferPointer<omni_config_field>) throws(ConfigScriptError) -> Self {
+    static func focus(fields: UnsafeBufferPointer<galene_config_field>) throws(ConfigScriptError) -> Self {
         var targetOf: ConfigScriptWorkspaceID?
         var nativeFullscreen = false
         for field in fields {
             if field.named("targetOf") {
-                guard field.kind == OMNI_CONFIG_STRING else { throw wrongType(field) }
+                guard field.kind == GALENE_CONFIG_STRING else { throw wrongType(field) }
                 let text = UnsafeRawBufferPointer(start: field.string_value.data, count: field.string_value.length)
                 guard let id = ConfigScriptWorkspaceID(text: text) else {
                     throw failure("targetOf must be a workspace ID, such as a workspace row's or event's id.")
                 }
                 targetOf = id
             } else if field.named("nativeFullscreen") {
-                guard field.kind == OMNI_CONFIG_BOOLEAN else { throw wrongType(field) }
+                guard field.kind == GALENE_CONFIG_BOOLEAN else { throw wrongType(field) }
                 nativeFullscreen = field.bool_value
             } else {
                 throw failure("Unknown focus field '\(field.nameText)'.")
@@ -56,7 +56,7 @@ enum ConfigScriptWindowCheck: Equatable, Sendable {
         return .focus(targetOf: targetOf, nativeFullscreen: nativeFullscreen)
     }
 
-    private static func wrongType(_ field: omni_config_field) -> ConfigScriptError {
+    private static func wrongType(_ field: galene_config_field) -> ConfigScriptError {
         failure("Focus field '\(field.nameText)' has the wrong type.")
     }
 
@@ -65,7 +65,7 @@ enum ConfigScriptWindowCheck: Equatable, Sendable {
     }
 }
 
-extension omni_config_field {
+extension galene_config_field {
     func named(_ expected: StaticString) -> Bool {
         let actual = UnsafeRawBufferPointer(start: name.data, count: name.length)
         return expected.withUTF8Buffer { actual.elementsEqual(UnsafeRawBufferPointer($0)) }

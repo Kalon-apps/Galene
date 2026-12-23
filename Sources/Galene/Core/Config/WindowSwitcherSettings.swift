@@ -10,7 +10,7 @@ extension SettingsExport {
         var commandTab = WindowSwitcherShortcuts().commandTab
         var optionTab = WindowSwitcherShortcuts().optionTab
         var showFooter = true
-        var order = WindowSwitcherOrder.omniLayout
+        var order = WindowSwitcherOrder.galeneLayout
 
         var shortcuts: WindowSwitcherShortcuts {
             WindowSwitcherShortcuts(commandTab: commandTab, optionTab: optionTab)
@@ -26,7 +26,7 @@ extension SettingsExport.WindowSwitcher {
         commandTab = try container.decode(WindowSwitcherShortcutScope.self, forKey: .commandTab)
         optionTab = try container.decode(WindowSwitcherShortcutScope.self, forKey: .optionTab)
         showFooter = try container.decode(Bool.self, forKey: .showFooter)
-        order = try container.decodeIfPresent(WindowSwitcherOrder.self, forKey: .order) ?? .omniLayout
+        order = try container.decodeIfPresent(WindowSwitcherOrder.self, forKey: .order) ?? .galeneLayout
     }
 }
 

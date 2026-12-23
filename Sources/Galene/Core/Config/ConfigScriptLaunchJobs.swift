@@ -39,7 +39,7 @@ struct ConfigScriptLaunchDelivery {
 
 @MainActor
 struct ConfigScriptLaunchJobs {
-    static let limit = Int(OMNI_CONFIG_LAUNCH_JOB_LIMIT)
+    static let limit = Int(GALENE_CONFIG_LAUNCH_JOB_LIMIT)
 
     struct Job {
         let generation: UInt64

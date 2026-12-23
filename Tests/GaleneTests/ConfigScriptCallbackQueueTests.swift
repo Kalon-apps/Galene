@@ -128,13 +128,13 @@ final class ConfigScriptCallbackQueueTests: XCTestCase {
         ]
         fixture.apply(try await fixture.load(body))
         let command = try fixture.command
-        let initialEntries = omni_config_vm_entry_count()
+        let initialEntries = galene_config_vm_entry_count()
         for _ in 0 ..< ConfigScriptCallbackQueue.capacity {
             XCTAssertEqual(fixture.press(command), .executed)
         }
         XCTAssertEqual(fixture.press(command), .windowActionFailed)
         XCTAssertTrue(try XCTUnwrap(fixture.script.diagnostic).contains("queue is full"))
-        XCTAssertEqual(omni_config_vm_entry_count(), initialEntries)
+        XCTAssertEqual(galene_config_vm_entry_count(), initialEntries)
         await fixture.script.callbackQueue?.waitUntilParked()
         assertConfigVMEntries(UInt64(ConfigScriptCallbackQueue.capacity), since: initialEntries)
         XCTAssertEqual(fixture.controller.activeWorkspace()?.name, fixture.origin)
@@ -151,7 +151,7 @@ final class ConfigScriptCallbackQueueTests: XCTestCase {
         fixture.apply(try await fixture.load(["omniwm.keymap.set('Control+Option+I', function() end)"]))
         let command = try fixture.command
         let worker = try XCTUnwrap(fixture.script.callbackQueue?.worker)
-        let before = omni_config_vm_entry_count()
+        let before = galene_config_vm_entry_count()
         for _ in 0 ..< ConfigScriptCallbackQueue.capacity {
             XCTAssertEqual(fixture.press(command), .executed)
         }
@@ -303,7 +303,7 @@ final class ConfigScriptCallbackQueueTests: XCTestCase {
         fixture.apply(try await fixture.load(lines))
         let slow = try XCTUnwrap(fixture.script.acceptedBindings.first?.command)
         let fast = try XCTUnwrap(fixture.script.acceptedBindings.last?.command)
-        let before = omni_config_vm_entry_count()
+        let before = galene_config_vm_entry_count()
         let sequence = [slow, slow, fast]
         for command in sequence { XCTAssertEqual(fixture.press(command), .executed) }
         XCTAssertEqual(fixture.controller.activeWorkspace()?.name, fixture.origin)
@@ -327,7 +327,7 @@ final class ConfigScriptCallbackQueueTests: XCTestCase {
         )
         fixture.apply(callback)
         let oldCommand = try fixture.command
-        let before = omni_config_vm_entry_count()
+        let before = galene_config_vm_entry_count()
         XCTAssertEqual(fixture.press(oldCommand), .executed)
         fixture.apply(invalid)
         await fixture.script.callbackQueue?.waitUntilParked()
@@ -340,11 +340,11 @@ final class ConfigScriptCallbackQueueTests: XCTestCase {
         let queue = try XCTUnwrap(fixture.script.callbackQueue)
         XCTAssertEqual(fixture.press(oldCommand), .executed)
         let waiting = try XCTUnwrap(queue.worker)
-        let beforeReplacement = omni_config_vm_entry_count()
+        let beforeReplacement = galene_config_vm_entry_count()
         fixture.apply(newLoad)
         XCTAssertEqual(fixture.press(oldCommand), .notFound)
         await waiting.value
-        XCTAssertEqual(omni_config_vm_entry_count(), beforeReplacement)
+        XCTAssertEqual(galene_config_vm_entry_count(), beforeReplacement)
         XCTAssertEqual(fixture.press(try fixture.command), .executed)
         await fixture.script.callbackQueue?.waitUntilParked()
         XCTAssertTrue(try XCTUnwrap(fixture.script.diagnostic).contains("new handler"))

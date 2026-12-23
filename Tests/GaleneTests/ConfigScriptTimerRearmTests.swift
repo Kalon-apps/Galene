@@ -8,7 +8,7 @@ import XCTest
 
 @MainActor
 final class ConfigScriptTimerRearmTests: XCTestCase {
-    let minimum = Double(OMNI_CONFIG_TIMER_MINIMUM_SECONDS)
+    let minimum = Double(GALENE_CONFIG_TIMER_MINIMUM_SECONDS)
 
     func load(
         _ source: String, ignoresCancellation: Bool = false, loader: ConfigScriptLoader = ConfigScriptLoader()

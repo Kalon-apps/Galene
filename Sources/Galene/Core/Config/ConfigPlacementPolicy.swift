@@ -9,11 +9,11 @@ struct ConfigPlacementPolicy: Sendable {
         case ownColumn(tabbed: Bool)
         case focusedTab
 
-        init(_ placement: omni_config_niri_placement) {
+        init(_ placement: galene_config_niri_placement) {
             switch placement.kind {
-            case OMNI_CONFIG_NIRI_PLACEMENT_DEFAULT: self = .default
-            case OMNI_CONFIG_NIRI_PLACEMENT_OWN_COLUMN: self = .ownColumn(tabbed: placement.tabbed)
-            case OMNI_CONFIG_NIRI_PLACEMENT_FOCUSED_TAB: self = .focusedTab
+            case GALENE_CONFIG_NIRI_PLACEMENT_DEFAULT: self = .default
+            case GALENE_CONFIG_NIRI_PLACEMENT_OWN_COLUMN: self = .ownColumn(tabbed: placement.tabbed)
+            case GALENE_CONFIG_NIRI_PLACEMENT_FOCUSED_TAB: self = .focusedTab
             default: preconditionFailure("Unknown initial Niri placement")
             }
         }
@@ -39,7 +39,7 @@ struct ConfigPlacementPolicy: Sendable {
     let workspace: String?
     let niri: NiriPolicy?
 
-    init(_ policy: omni_config_placement_policy) {
+    init(_ policy: galene_config_placement_policy) {
         bundleMatch = Self.nameBytes(policy.match_bundle_id)
         workspaceMatch = Self.name(policy.match_workspace)
         displayMatch = Self.nameBytes(policy.match_display)
@@ -51,11 +51,11 @@ struct ConfigPlacementPolicy: Sendable {
         ) : nil
     }
 
-    private static func nameBytes(_ span: omni_config_span) -> [UInt8] {
+    private static func nameBytes(_ span: galene_config_span) -> [UInt8] {
         Array(UnsafeRawBufferPointer(start: span.data, count: span.length))
     }
 
-    private static func name(_ span: omni_config_span) -> String? {
+    private static func name(_ span: galene_config_span) -> String? {
         span.data.map { String(decoding: UnsafeRawBufferPointer(start: $0, count: span.length), as: UTF8.self) }
     }
 
@@ -162,7 +162,7 @@ struct ConfigPlacementPolicies: ~Copyable {
 }
 
 extension ConfigScriptStage {
-    static var placementCallback: omni_config_placement_callback {
+    static var placementCallback: galene_config_placement_callback {
         { context, policy in
             guard let context, let policy else { return false }
             let stage = context.assumingMemoryBound(to: ConfigScriptStage.self)

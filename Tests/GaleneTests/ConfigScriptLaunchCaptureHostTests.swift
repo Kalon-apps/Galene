@@ -32,7 +32,7 @@ final class ConfigScriptLaunchCaptureHostTests: XCTestCase {
     }
 
     func testCaptureReferencesAreReturnedWhenInvocationOrActionBudgetFails() async throws {
-        let capacity = Int(OMNI_CONFIG_COMMAND_LIMIT)
+        let capacity = Int(GALENE_CONFIG_COMMAND_LIMIT)
         let source = """
         local function stage(count)
             for i = 1, count do

@@ -36,7 +36,7 @@ extension ConfigScriptStage {
         bindings.append(row)
     }
 
-    static func string(_ span: omni_config_span) throws(ConfigScriptError) -> String {
+    static func string(_ span: galene_config_span) throws(ConfigScriptError) -> String {
         let bytes = UnsafeRawBufferPointer(start: span.data, count: span.length)
         guard let string = String(bytes: bytes, encoding: .utf8) else {
             throw ConfigScriptError(line: nil, message: "Command words and chords must be valid UTF-8.")

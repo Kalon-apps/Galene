@@ -9,7 +9,7 @@ import XCTest
 @MainActor
 final class ConfigScriptPlacementDeclarationTests: XCTestCase {
     private let loader = ConfigScriptLoader()
-    private let countLimit = Int(OMNI_CONFIG_PLACEMENT_COLUMN_COUNT_LIMIT)
+    private let countLimit = Int(GALENE_CONFIG_PLACEMENT_COLUMN_COUNT_LIMIT)
 
     func testPolicyOrderAndExactSelectors() async throws {
         let bundle = "test.Editor"
@@ -75,7 +75,7 @@ final class ConfigScriptPlacementDeclarationTests: XCTestCase {
     }
 
     func testPlacementAcceptsBoundaryLengthsCountsAndUnspecifiedTabbed() async throws {
-        let nameLimit = Int(OMNI_CONFIG_PLACEMENT_NAME_BYTE_LIMIT)
+        let nameLimit = Int(GALENE_CONFIG_PLACEMENT_NAME_BYTE_LIMIT)
         let scalar = "é"
         let name = String(repeating: scalar, count: nameLimit / scalar.utf8.count)
             + String(repeating: "Z", count: nameLimit % scalar.utf8.count)
@@ -98,7 +98,7 @@ final class ConfigScriptPlacementDeclarationTests: XCTestCase {
     }
 
     func testPlacementCountCapAndCallerLine() async throws {
-        let limit = Int(OMNI_CONFIG_PLACEMENT_LIMIT)
+        let limit = Int(GALENE_CONFIG_PLACEMENT_LIMIT)
         let declaration = "omniwm.placement { workspace = 'Writing' }"
         let lines = ["for index = 1, \(limit) do", "    \(declaration)", "end"]
         let evaluated = try await load(lines)

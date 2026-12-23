@@ -158,16 +158,16 @@ extension WMController {
     private func scriptDetailFlags(_ entry: borrowing WindowState, workspaceShown: Bool) -> UInt8 {
         let appHidden = workspaceManager.isAppHidden(pid: entry.pid)
         let visible = entry.isModelVisible(workspaceShown: workspaceShown, appHidden: appHidden)
-        let layout = entry.layoutReason == .standard ? 0 : OMNI_CONFIG_DETAIL_NATIVE_FULLSCREEN
+        let layout = entry.layoutReason == .standard ? 0 : GALENE_CONFIG_DETAIL_NATIVE_FULLSCREEN
         let override: UInt32 = switch entry.manualLayoutOverride {
-        case .forceTile: OMNI_CONFIG_DETAIL_FORCE_TILE
-        case .forceFloat: OMNI_CONFIG_DETAIL_FORCE_FLOAT
+        case .forceTile: GALENE_CONFIG_DETAIL_FORCE_TILE
+        case .forceFloat: GALENE_CONFIG_DETAIL_FORCE_FLOAT
         case nil: 0
         }
-        let hidden = scriptHiddenReason(entry) << OMNI_CONFIG_DETAIL_HIDDEN_SHIFT
+        let hidden = scriptHiddenReason(entry) << GALENE_CONFIG_DETAIL_HIDDEN_SHIFT
         return UInt8(
-            layout | override | hidden | (visible ? OMNI_CONFIG_DETAIL_VISIBLE : 0)
-                | (appHidden ? OMNI_CONFIG_DETAIL_APP_HIDDEN : 0)
+            layout | override | hidden | (visible ? GALENE_CONFIG_DETAIL_VISIBLE : 0)
+                | (appHidden ? GALENE_CONFIG_DETAIL_APP_HIDDEN : 0)
         )
     }
 
@@ -177,11 +177,11 @@ extension WMController {
 
     private func scriptHiddenReason(_ entry: borrowing WindowState) -> UInt32 {
         switch entry.hiddenState?.reason {
-        case .workspaceInactive: OMNI_CONFIG_DETAIL_WORKSPACE_INACTIVE
+        case .workspaceInactive: GALENE_CONFIG_DETAIL_WORKSPACE_INACTIVE
         case .layoutTransient:
             workspaceManager.isInactiveTabMember(entry.token, in: entry.workspaceId)
-                ? OMNI_CONFIG_DETAIL_TAB_INACTIVE : OMNI_CONFIG_DETAIL_LAYOUT_TRANSIENT
-        case .scratchpad: OMNI_CONFIG_DETAIL_SCRATCHPAD
+                ? GALENE_CONFIG_DETAIL_TAB_INACTIVE : GALENE_CONFIG_DETAIL_LAYOUT_TRANSIENT
+        case .scratchpad: GALENE_CONFIG_DETAIL_SCRATCHPAD
         case nil: 0
         }
     }

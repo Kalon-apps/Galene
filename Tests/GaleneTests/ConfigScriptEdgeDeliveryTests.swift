@@ -45,14 +45,14 @@ final class ConfigScriptEdgeDeliveryTests: XCTestCase {
         fixture.apply(try await fixture.load(body))
         let observer = try XCTUnwrap(fixture.script.eventObservers)
         let check = try XCTUnwrap(fixture.script.acceptedCommands.first)
-        let before = omni_config_vm_entry_count()
+        let before = galene_config_vm_entry_count()
         for offset in 0 ..< (limit + excess) {
             observer.publishNative(kinds[offset % kinds.count], .init(
                 id: .window(tokens[offset], session.identity, session.epoch), edge: .workspace(id: workspace, name: nil)
             ))
         }
         XCTAssertEqual(fixture.press(.configFunction(check.function)), .executed)
-        XCTAssertEqual(omni_config_vm_entry_count(), before)
+        XCTAssertEqual(galene_config_vm_entry_count(), before)
         let queue = try XCTUnwrap(fixture.script.callbackQueue)
         XCTAssertTrue(queue.hasPendingWork)
         await queue.waitUntilParked()
@@ -102,7 +102,7 @@ final class ConfigScriptEdgeDeliveryTests: XCTestCase {
             "wm.on('window.move_to_workspace', function(e) table.insert(visited, e.id) end)",
             "wm.command('Check moves', function() assert(table.concat(visited, ',') == '\(firstId),\(secondId)') end)"
         ]))
-        let before = omni_config_vm_entry_count()
+        let before = galene_config_vm_entry_count()
         manager.setWorkspace(for: first, to: destination)
         let queue = try XCTUnwrap(fixture.script.callbackQueue)
         XCTAssertTrue(queue.hasPendingWork)

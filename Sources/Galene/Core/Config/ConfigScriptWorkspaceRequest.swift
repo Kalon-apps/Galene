@@ -29,12 +29,12 @@ struct ConfigScriptWorkspaceRequest: Equatable, Sendable {
 }
 
 extension ConfigScriptWorkspaceRequest {
-    init(_ request: borrowing omni_config_workspace_request) throws(ConfigScriptError) {
+    init(_ request: borrowing galene_config_workspace_request) throws(ConfigScriptError) {
         guard let name = try Name(rawValue: Self.string(request.action)) else {
             throw Self.failure("unknown workspace action; use focus-name, move-to-monitor, rename or scroll")
         }
         let options = UnsafeBufferPointer(start: request.options, count: request.option_count)
-        let argument: omni_config_field? = request.has_argument ? request.argument : nil
+        let argument: galene_config_field? = request.has_argument ? request.argument : nil
         self.name = name
         target = try Self.target(request.target)
         switch name {
@@ -43,7 +43,7 @@ extension ConfigScriptWorkspaceRequest {
                   options.isEmpty else { throw Self.failure("the focus-name action takes only a workspace") }
             action = .native(.focus)
         case .moveToMonitor:
-            guard let argument, argument.kind == OMNI_CONFIG_STRING,
+            guard let argument, argument.kind == GALENE_CONFIG_STRING,
                   let direction = try Direction(rawValue: Self.string(argument.string_value))
             else {
                 throw Self.failure("the move-to-monitor action needs a direction: left, right, up or down")
@@ -54,7 +54,7 @@ extension ConfigScriptWorkspaceRequest {
             )
             action = .native(.moveToMonitor(direction, force: force))
         case .rename:
-            guard let argument, argument.kind == OMNI_CONFIG_STRING, options.isEmpty else {
+            guard let argument, argument.kind == GALENE_CONFIG_STRING, options.isEmpty else {
                 throw Self.failure("the rename action needs a workspace and a display name")
             }
             let displayName = try Self.string(argument.string_value)
@@ -63,7 +63,7 @@ extension ConfigScriptWorkspaceRequest {
             }
             action = .native(.rename(displayName))
         case .scroll:
-            guard let argument, argument.kind == OMNI_CONFIG_NUMBER, argument.number_value.isFinite else {
+            guard let argument, argument.kind == GALENE_CONFIG_NUMBER, argument.number_value.isFinite else {
                 throw Self.failure("the scroll action needs a finite number of points")
             }
             let animate = try Self.booleanOption(
@@ -73,21 +73,21 @@ extension ConfigScriptWorkspaceRequest {
         }
     }
 
-    private static func target(_ field: borrowing omni_config_field) throws(ConfigScriptError) -> Target {
+    private static func target(_ field: borrowing galene_config_field) throws(ConfigScriptError) -> Target {
         let label = try string(field.name)
         switch field.kind {
-        case OMNI_CONFIG_NUMBER where label.isEmpty:
+        case GALENE_CONFIG_NUMBER where label.isEmpty:
             guard let number = Int(exactly: field.number_value),
                   let target = WorkspaceTarget(workspaceNumber: number)
             else {
                 throw failure("a workspace number must be a positive whole number")
             }
             return .address(target)
-        case OMNI_CONFIG_STRING where label.isEmpty:
+        case GALENE_CONFIG_STRING where label.isEmpty:
             let text = try string(field.string_value)
             guard !text.isEmpty else { throw failure("a workspace name can't be empty") }
             return .address(WorkspaceTarget(resolvingInput: text))
-        case OMNI_CONFIG_STRING where label == "id":
+        case GALENE_CONFIG_STRING where label == "id":
             guard let id = try UUID(uuidString: string(field.string_value)) else {
                 throw failure("a workspace id must be an ID from a script read or event")
             }
@@ -98,12 +98,12 @@ extension ConfigScriptWorkspaceRequest {
     }
 
     private static func booleanOption(
-        _ key: String, in options: UnsafeBufferPointer<omni_config_field>,
+        _ key: String, in options: UnsafeBufferPointer<galene_config_field>,
         default defaultValue: Bool, error: String
     ) throws(ConfigScriptError) -> Bool {
         var value = defaultValue
         for option in options {
-            guard try string(option.name) == key, option.kind == OMNI_CONFIG_BOOLEAN else {
+            guard try string(option.name) == key, option.kind == GALENE_CONFIG_BOOLEAN else {
                 throw failure(error)
             }
             value = option.bool_value
@@ -111,7 +111,7 @@ extension ConfigScriptWorkspaceRequest {
         return value
     }
 
-    private static func string(_ span: omni_config_span) throws(ConfigScriptError) -> String {
+    private static func string(_ span: galene_config_span) throws(ConfigScriptError) -> String {
         guard let string = String(bytes: UnsafeRawBufferPointer(start: span.data, count: span.length), encoding: .utf8)
         else {
             throw failure("workspace action words must be valid UTF-8")

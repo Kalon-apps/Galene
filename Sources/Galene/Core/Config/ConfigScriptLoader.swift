@@ -173,7 +173,7 @@ struct ConfigScriptError: LocalizedError, Equatable {
 }
 
 actor ConfigScriptLoader {
-    static let sourceLimit = Int(OMNI_CONFIG_BYTE_LIMIT)
+    static let sourceLimit = Int(GALENE_CONFIG_BYTE_LIMIT)
     static let heapLimit = 32 << 20
     static let cpuBudget: UInt64 = 100_000_000
 

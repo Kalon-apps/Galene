@@ -204,7 +204,7 @@ showMenuItems = true
 commandTab = "activeWorkspace"
 enabled = false
 optionTab = "allWorkspaces"
-order = "omniLayout"
+order = "galeneLayout"
 scope = "allWorkspaces"
 showFooter = true
 

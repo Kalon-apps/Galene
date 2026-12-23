@@ -94,7 +94,7 @@ extension WMController {
     ) {
         let manager = workspaceManager
         let interaction = manager.interactionMonitorId?.scriptIdentifier
-        guard output.row({ $0.flag(UInt8(OMNI_CONFIG_BAR_ROW_HEADER)) && $0.string(interaction) }) else { return }
+        guard output.row({ $0.flag(UInt8(GALENE_CONFIG_BAR_ROW_HEADER)) && $0.string(interaction) }) else { return }
         let workspacesByMonitor = manager.workspaceIdsByMonitor()
         for monitor in manager.monitors {
             let context = ScriptBarContext(
@@ -115,8 +115,8 @@ extension WMController {
 
     private func appendScriptBarDisplay(_ monitor: Monitor, to output: inout ConfigScriptSnapshotWriter) -> Bool {
         output.row { row in
-            row.flag(UInt8(OMNI_CONFIG_BAR_ROW_DISPLAY)) && row.string(monitor.id.scriptIdentifier)
-                && row.string(monitor.name) && row.flag(UInt8(OMNI_CONFIG_BAR_LABELS))
+            row.flag(UInt8(GALENE_CONFIG_BAR_ROW_DISPLAY)) && row.string(monitor.id.scriptIdentifier)
+                && row.string(monitor.name) && row.flag(UInt8(GALENE_CONFIG_BAR_LABELS))
                 && row.detailNumber(0.1) && row.detailNumber(0)
         }
     }
@@ -141,9 +141,10 @@ extension WMController {
                 manager.hiddenState(for: token) == nil && !manager.isAppHidden(pid: token.pid)
             }
             guard output.row({ row in
-                row.flag(UInt8(OMNI_CONFIG_BAR_ROW_SCRATCHPAD)) && row.detailValue(UInt16(truncatingIfNeeded: rawValue))
+                row.flag(UInt8(GALENE_CONFIG_BAR_ROW_SCRATCHPAD))
+                    && row.detailValue(UInt16(truncatingIfNeeded: rawValue))
                     && row.string(settings.scratchpadLabel(for: rawValue))
-                    && row.flag(visible ? UInt8(OMNI_CONFIG_BAR_VISIBLE) : 0)
+                    && row.flag(visible ? UInt8(GALENE_CONFIG_BAR_VISIBLE) : 0)
             }) else { return false }
             let stored = scratch.tiled.withUnsafeBufferPointer { members in
                 appendScriptBarPills(
@@ -162,10 +163,10 @@ extension WMController {
         let hasColumns = collectScriptBarMembers(in: workspace, context, scratch: &scratch)
         let isActive = workspace.id == active
         guard output.row({ row in
-            row.flag(UInt8(OMNI_CONFIG_BAR_ROW_WORKSPACE)) && row.string(workspace.id) && row.string(workspace.name)
+            row.flag(UInt8(GALENE_CONFIG_BAR_ROW_WORKSPACE)) && row.string(workspace.id) && row.string(workspace.name)
                 && row.string(settings.workspaces.configScriptDisplayName(for: workspace.name))
                 && row.detailValue(Self.scriptWorkspaceNumber(workspace.name))
-                && row.flag(isActive ? UInt8(OMNI_CONFIG_BAR_FOCUSED) : 0)
+                && row.flag(isActive ? UInt8(GALENE_CONFIG_BAR_FOCUSED) : 0)
         }) else { return false }
         return scratch.tiled.withUnsafeBufferPointer { members in
             appendScriptBarPills(
@@ -300,15 +301,15 @@ extension WMController {
     ) -> Bool {
         let first = source.tokens[grouping.members[pill.start]]
         let named = scriptBarNamedMember(of: pill, source, grouping: grouping)
-        guard row.flag(UInt8(OMNI_CONFIG_BAR_ROW_PILL)), row.windowID(first, session: session),
+        guard row.flag(UInt8(GALENE_CONFIG_BAR_ROW_PILL)), row.windowID(first, session: session),
               writeScriptBarBundle(of: first, source, to: &row), writeScriptBarName(of: named, source, to: &row),
-              row.flag(pill.isFocused ? UInt8(OMNI_CONFIG_BAR_FOCUSED) : 0),
+              row.flag(pill.isFocused ? UInt8(GALENE_CONFIG_BAR_FOCUSED) : 0),
               row.detailValue(UInt16(truncatingIfNeeded: pill.count))
         else { return false }
         for index in pill.start ..< pill.start + pill.count {
             let token = source.tokens[grouping.members[index]]
             guard row.windowID(token, session: session), writeScriptBarTitle(of: token, named: named, source, to: &row),
-                  row.flag(token == source.focused ? UInt8(OMNI_CONFIG_BAR_FOCUSED) : 0)
+                  row.flag(token == source.focused ? UInt8(GALENE_CONFIG_BAR_FOCUSED) : 0)
             else { return false }
         }
         return true

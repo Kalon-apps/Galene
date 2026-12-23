@@ -18,22 +18,22 @@ enum CapsLockHyperMapping {
     private static let sourceKey = "HIDKeyboardModifierMappingSrc"
     private static let destinationKey = "HIDKeyboardModifierMappingDst"
 
-    static let omniMapping = HIDKeyboardModifierMapping(
+    static let galeneMapping = HIDKeyboardModifierMapping(
         source: capsLockSource,
         destination: f18Destination
     )
 
     static func applying(to mappings: [HIDKeyboardModifierMapping]) -> [HIDKeyboardModifierMapping] {
-        mappings.filter { $0.source != capsLockSource } + [omniMapping]
+        mappings.filter { $0.source != capsLockSource } + [galeneMapping]
     }
 
     static func restoring(
         current: [HIDKeyboardModifierMapping],
         original: [HIDKeyboardModifierMapping]
     ) -> [HIDKeyboardModifierMapping] {
-        var restored = current.filter { $0 != omniMapping }
+        var restored = current.filter { $0 != galeneMapping }
         if !restored.contains(where: { $0.source == capsLockSource }) {
-            restored.append(contentsOf: original.filter { $0.source == capsLockSource && $0 != omniMapping })
+            restored.append(contentsOf: original.filter { $0.source == capsLockSource && $0 != galeneMapping })
         }
         return restored
     }

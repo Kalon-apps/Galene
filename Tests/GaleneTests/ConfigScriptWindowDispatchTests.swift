@@ -53,7 +53,7 @@ final class ConfigScriptWindowDispatchTests: XCTestCase {
         let token = WindowToken(pid: getpid(), windowId: Int(getpid()))
         let id = ConfigScriptWindowID.string(token, session: fixture.controller.scriptSession.identity)
         let pastScratchpads = IPCScratchpadSlots.range.upperBound + 1
-        let pastSafeInteger = OMNI_CONFIG_MAX_SAFE_INTEGER + 1
+        let pastSafeInteger = GALENE_CONFIG_MAX_SAFE_INTEGER + 1
         for invalid in [
             "'window', 'focus', 'focused'", "'window', 'focus'", "'window', 'focus', nil",
             "'window', 'not-a-request', '\(id)'", "'window', 'move-column', '\(id)', 'sideways'",
@@ -232,7 +232,7 @@ extension ConfigScriptWindowRequest {
 
 func withConfigSpans<Result>(
     _ words: [[UInt8]],
-    _ body: (UnsafeBufferPointer<omni_config_span>) throws -> Result
+    _ body: (UnsafeBufferPointer<galene_config_span>) throws -> Result
 ) rethrows -> Result {
     var bytes: [CChar] = []
     var ranges: [Range<Int>] = []
@@ -243,7 +243,7 @@ func withConfigSpans<Result>(
     }
     return try bytes.withUnsafeBufferPointer { base in
         let spans = ranges.map { range in
-            omni_config_span(data: base.baseAddress.map { $0 + range.lowerBound }, length: range.count)
+            galene_config_span(data: base.baseAddress.map { $0 + range.lowerBound }, length: range.count)
         }
         return try spans.withUnsafeBufferPointer(body)
     }

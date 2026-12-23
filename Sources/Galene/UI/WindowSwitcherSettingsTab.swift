@@ -24,7 +24,7 @@ struct WindowSwitcherSettingsTab: View {
                         "Each shortcut opens its assigned workspace scope. Last Used Scope remembers your choice."
                     )
                     Picker("Window Order", selection: Bindable(settings.windowSwitcher).order) {
-                        Text("Omni Layout").tag(WindowSwitcherOrder.omniLayout)
+                        Text("Layout Order").tag(WindowSwitcherOrder.galeneLayout)
                         Text("Last Used").tag(WindowSwitcherOrder.lastUsed)
                     }
                     .settingsField(.windowSwitcherOrder)

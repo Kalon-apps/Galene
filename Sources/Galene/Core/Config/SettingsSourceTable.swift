@@ -12,7 +12,7 @@ struct SettingsSourceTable: Sendable {
         let value: Range<Int>
         let separator: Range<Int>?
 
-        init(_ item: omni_settings_item) {
+        init(_ item: galene_settings_item) {
             key = item.key.data.map {
                 String(decoding: UnsafeRawBufferPointer(start: $0, count: item.key.length), as: UTF8.self)
             }

@@ -29,12 +29,12 @@ final class ConfigScriptStore: Sendable {
     }
 
     static let keyLimit = 128
-    static let keyLength = Int(OMNI_CONFIG_STORE_KEY_LENGTH)
-    static let stringLimit = Int(OMNI_CONFIG_STORE_STRING_LIMIT)
-    static let listLimit = Int(OMNI_CONFIG_STORE_LIST_LIMIT)
-    static let depthLimit = Int(OMNI_CONFIG_STORE_DEPTH_LIMIT)
-    static let wireLimit = Int(OMNI_CONFIG_STORE_WIRE_LIMIT)
-    static let byteLimit = Int(OMNI_CONFIG_STORE_BYTE_LIMIT)
+    static let keyLength = Int(GALENE_CONFIG_STORE_KEY_LENGTH)
+    static let stringLimit = Int(GALENE_CONFIG_STORE_STRING_LIMIT)
+    static let listLimit = Int(GALENE_CONFIG_STORE_LIST_LIMIT)
+    static let depthLimit = Int(GALENE_CONFIG_STORE_DEPTH_LIMIT)
+    static let wireLimit = Int(GALENE_CONFIG_STORE_WIRE_LIMIT)
+    static let byteLimit = Int(GALENE_CONFIG_STORE_BYTE_LIMIT)
 
     let fileURL: URL
     private let state = Mutex<Result<Snapshot, ConfigScriptStoreError>?>(nil)
@@ -71,7 +71,7 @@ final class ConfigScriptStore: Sendable {
         state.withLock { $0 = .success(snapshot) }
     }
 
-    static func key(_ span: omni_config_span) throws(ConfigScriptError) -> String {
+    static func key(_ span: galene_config_span) throws(ConfigScriptError) -> String {
         try key(UnsafeRawBufferPointer(start: span.data, count: span.length))
     }
 
@@ -128,15 +128,15 @@ final class ConfigScriptStore: Sendable {
 
 struct ConfigScriptStoreStage {
     var snapshot: ConfigScriptStore.Snapshot
-    private(set) var location: omni_config_location?
+    private(set) var location: galene_config_location?
 
-    init(snapshot: ConfigScriptStore.Snapshot, replacingAt location: omni_config_location? = nil) {
+    init(snapshot: ConfigScriptStore.Snapshot, replacingAt location: galene_config_location? = nil) {
         self.snapshot = snapshot
         self.location = location
     }
 
     mutating func set(
-        _ key: String, to wire: omni_config_span, at site: omni_config_location
+        _ key: String, to wire: galene_config_span, at site: galene_config_location
     ) throws(ConfigScriptError) {
         let previous = snapshot.values[key]
         guard previous != nil || snapshot.values.count < ConfigScriptStore.keyLimit else {
@@ -166,7 +166,7 @@ struct ConfigScriptStoreStage {
         location = location ?? site
     }
 
-    mutating func clear(_ key: String, at site: omni_config_location) {
+    mutating func clear(_ key: String, at site: galene_config_location) {
         guard let previous = snapshot.values.removeValue(forKey: key) else { return }
         let counts = previous.byteCounts
         snapshot.bytes -= key.utf8.count + counts.text
@@ -174,7 +174,7 @@ struct ConfigScriptStoreStage {
         location = location ?? site
     }
 
-    mutating func clearAll(at site: omni_config_location) {
+    mutating func clearAll(at site: galene_config_location) {
         guard !snapshot.values.isEmpty else { return }
         snapshot = ConfigScriptStore.Snapshot()
         location = location ?? site
