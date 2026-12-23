@@ -137,16 +137,6 @@ class TestShardsTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             shards.xctest_ids(f"{ALPHA_ONE}\nOmniWMTests.SwiftTestingSuite/example()\n")
 
-    def test_catalog_and_app_suites_keep_distinct_ids_from_discovery_to_results(self):
-        catalog_test = CATALOG_SUITE + "/" + ALPHA_ONE.partition("/")[2]
-        cases = [ALPHA_ONE, catalog_test]
-        discovered = shards.xctest_ids("\n".join(cases))
-        self.assertEqual(discovered, cases)
-        units = shards.units(discovered, len(cases), lambda _: shards.ci_test_plan.DEFAULT_SECONDS)
-        self.assertEqual(sorted(names for names, _ in units), [[CATALOG_SUITE], [ALPHA_SUITE]])
-        log = "\n".join(f"Test Case '-[{case.replace('/', ' ')}]' passed (0.001 seconds)." for case in cases)
-        self.assertEqual(shards.outcomes(log), [(case, "passed") for case in cases])
-
     def test_every_discovered_suite_is_one_unit_and_the_shell_suites_share_one(self):
         shell = sorted(shards.ci_test_plan.SHELL_SUITES)[:2]
         seconds_per_suite = 1.0
@@ -275,9 +265,6 @@ class TestShardsTests(unittest.TestCase):
                 shards.test_bundles(bin_path)
             bundles = {target: bin_path / f"{target}.xctest" for target in shards.ci_test_plan.TEST_TARGETS}
             bundles["OmniWMTests"].mkdir()
-            with self.assertRaises(SystemExit):
-                shards.test_bundles(bin_path)
-            bundles["OmniWMCatalogTests"].mkdir()
             self.assertEqual(shards.test_bundles(bin_path), bundles)
             (bin_path / "Other.xctest").mkdir()
             with self.assertRaises(SystemExit):
@@ -300,21 +287,6 @@ class TestShardsTests(unittest.TestCase):
                              [f"{shard_index}-{batch}.log" for batch in range(1, len(suite_exit_codes) + 1)])
             for run, suite in zip(runs, suite_exit_codes):
                 self.assertEqual(shards.outcomes(run.log.read_text()), [(f"{suite}/testOne", "passed")])
-
-    def test_a_mixed_batch_launches_each_targets_specs_with_its_bundle(self):
-        with tempfile.TemporaryDirectory() as raw:
-            work = Path(raw)
-            suite_exit_codes = {ALPHA_SUITE: 0, BETA_SUITE: 0, CATALOG_SUITE: 0}
-            queue = shards.SuiteQueue(
-                [([suite], shards.MIN_BATCH_SECONDS / len(suite_exit_codes)) for suite in suite_exit_codes], 1,
-            )
-            with patch.object(queue, "take", wraps=queue.take) as take_batch:
-                command = [sys.executable, "-c", FAKE_XCTEST, json.dumps(suite_exit_codes)]
-                bundles = {target: work / f"{target}.xctest" for target in shards.ci_test_plan.TEST_TARGETS}
-                runs = shards.run_shard(1, queue, command, bundles, dict(os.environ), work)
-                self.assertEqual(take_batch.call_count, 2)
-            self.assertEqual([run.specifiers for run in runs], [[CATALOG_SUITE], [ALPHA_SUITE, BETA_SUITE]])
-            self.assertEqual([run.exit_code for run in runs], [0] * len(bundles))
 
     def test_signalling_only_the_runner_ends_the_xctest_group_and_removes_its_fixture_root(self):
         for signum in (signal.SIGINT, signal.SIGTERM):
