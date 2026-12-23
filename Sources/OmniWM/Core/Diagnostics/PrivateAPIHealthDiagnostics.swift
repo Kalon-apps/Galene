@@ -5,7 +5,6 @@ import AppKit
 import ApplicationServices
 import CoreGraphics
 import Foundation
-import OmniWMLauncherSPI
 
 enum PrivateAPISelfTestOutcome: String, Sendable {
     case works
