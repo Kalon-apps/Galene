@@ -26,7 +26,7 @@ enum NuCompletionTestSupport {
 
         let module = directory.appendingPathComponent("completions.nu")
         try CLICompletionGenerator.script(for: .nu).write(to: module, atomically: true, encoding: .utf8)
-        let completionExecutable = Bundle(for: NuCompletionTests.self).bundleURL.deletingLastPathComponent()
+        let completionExecutable = TestProducts.directory
             .appendingPathComponent("omniwmctl")
         guard FileManager.default.isExecutableFile(atPath: completionExecutable.path) else {
             throw Failure.missingCompletionExecutable(completionExecutable.path)

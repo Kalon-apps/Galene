@@ -88,19 +88,7 @@ final class SettingsSchemaRecorder: Decoder, SingleValueDecodingContainer {
         if type is any RawRepresentable.Type {
             throw problem("\(type) needs CaseIterable or a wire declaration")
         }
-        let decoded = try T(from: self)
-        if let names = type as? any SettingsWireNames.Type {
-            for (key, choices) in names.settingsWireNames {
-                guard let field = fields[key] else { throw problem("Unknown named field \(type).\(key)") }
-                let shape: SettingsSchemaShape = switch field.shape {
-                case .scalar("string"): .names(choices)
-                case .list(.scalar("string")): .list(.names(choices))
-                default: throw problem("Expected strings at \(type).\(key)")
-                }
-                fields[key] = SettingsSchemaField(shape: shape, optional: field.optional, hasDefault: field.hasDefault)
-            }
-        }
-        return decoded
+        return try T(from: self)
     }
 
     private func recordVariants<T: Decodable>(_ type: T.Type, _ variants: [SettingsWireVariant]) throws -> T {
