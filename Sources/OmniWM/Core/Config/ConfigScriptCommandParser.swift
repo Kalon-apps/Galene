@@ -12,7 +12,8 @@ enum ConfigScriptCommandParser {
     }
 
     static func inventory() -> [Group] {
-        let grouped = Dictionary(grouping: IPCCommandForm.all) { $0.commandWords[0] }
+        let forms = IPCCommandForm.all.filter { $0.name != .quit }
+        let grouped = Dictionary(grouping: forms) { $0.commandWords[0] }
         return grouped.keys.sorted().map { word in
             let parts = word.split(separator: "-")
             let member = String(parts.first ?? "") + parts.dropFirst().map {
