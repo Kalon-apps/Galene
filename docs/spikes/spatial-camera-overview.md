@@ -1,4 +1,4 @@
-# Spike: Camera-Based Spatial Overview for OmniWM / OmniShell
+# Spike: Camera-Based Spatial Overview for OmniWM
 
 ## Executive Summary & Background
 
@@ -7,7 +7,7 @@ Modern window managers like Sunlight demonstrate an "infinite canvas" or camera-
 - Trackpad pinch-to-zoom and two-finger pan scale and translate a virtual 2D camera viewport at native display refresh rates (up to 120fps via Metal / CoreAnimation).
 - Zooming out transitions from a 1:1 focused window into a spatial birds-eye overview with window clusters; zooming in or clicking a target window springs smoothly back to 1:1 focus.
 
-In OmniWM, workspace transitions and layout recalculations currently trigger accessibility queries and mutations. The goal of this spike is to evaluate and design a camera-based overview architecture for OmniWM and OmniShell that guarantees **zero accessibility reflow during continuous gesture tracking**, maintaining 120fps fluid interaction.
+In OmniWM, workspace transitions and layout recalculations currently trigger accessibility queries and mutations. The goal of this spike is to evaluate and design a camera-based overview architecture for OmniWM that guarantees **zero accessibility reflow during continuous gesture tracking**, maintaining 120fps fluid interaction.
 
 ---
 

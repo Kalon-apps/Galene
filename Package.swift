@@ -132,7 +132,7 @@ let package = Package(
                 .swiftLanguageMode(.v6),
                 .treatAllWarnings(as: .error)
             ]
-        ),
+        )
     ],
     cxxLanguageStandard: .cxx17
 )
