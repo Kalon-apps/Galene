@@ -77,18 +77,16 @@ final class HotkeySettingsDisplayModelTests: XCTestCase {
     }
 
     @MainActor
-    func testRecordingPresentationBindingKeepsGlobalAndOtherSurfaceBindings() throws {
+    func testRecordingPresentationBindingKeepsGlobalBindings() throws {
         let settings = InputControllerTestSupport.controller(for: self).settings
         let defaults = HotkeyBindingRegistry.defaults()
         let selectNext = try XCTUnwrap(defaults.first { $0.command == .overviewShortcut(.nextSelection) })
         let selectPrevious = try XCTUnwrap(defaults.first { $0.command == .overviewShortcut(.previousSelection) })
-        let switchDisplay = try XCTUnwrap(defaults.first { $0.command == .overviewShortcut(.nextDisplay) })
         let openSettings = try XCTUnwrap(defaults.first { $0.command == .openSettings })
 
         let selectSpec = try XCTUnwrap(ActionCatalog.spec(for: selectNext.command))
         let shared = HotkeyTrigger.chord(selectSpec.defaultBinding)
-        settings.hotkeyBindings = [selectNext, selectPrevious, switchDisplay, openSettings]
-        settings.updateTrigger(for: switchDisplay.id, newTrigger: shared)
+        settings.hotkeyBindings = [selectNext, selectPrevious, openSettings]
         settings.updateTrigger(for: openSettings.id, newTrigger: shared)
 
         guard case let .conflict(alert) = HotkeyBindingEditor.capture(shared, for: selectPrevious.id, settings: settings)
@@ -101,7 +99,6 @@ final class HotkeySettingsDisplayModelTests: XCTestCase {
         let saved = Dictionary(uniqueKeysWithValues: settings.hotkeyBindings.map { ($0.id, $0.binding) })
         XCTAssertEqual(saved[selectNext.id], HotkeyTrigger.unassigned)
         XCTAssertEqual(saved[selectPrevious.id], shared)
-        XCTAssertEqual(saved[switchDisplay.id], shared)
         XCTAssertEqual(saved[openSettings.id], shared)
     }
 

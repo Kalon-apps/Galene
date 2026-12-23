@@ -67,8 +67,7 @@ final class ConfigScriptHostTests: XCTestCase {
             ("wm.cmd.switchWorkspace(true)", "expected a string token"),
             ("wm.keymap.set('Unassigned', action)", "Invalid keyboard chord"),
             ("wm.keymap.set('Control+UnknownKey', action)", "Invalid keyboard chord"),
-            ("wm.cmd[string.char(255)]()", "UTF-8"),
-            ("wm.cmd.appOpen(string.char(255))", "UTF-8")
+            ("wm.cmd[string.char(255)]()", "UTF-8")
         ]
         for (statement, expected) in cases {
             let failure = try await rejection((prefix + ["pcall(function() \(statement) end)"]).joined(separator: "\n"))
@@ -177,7 +176,7 @@ final class ConfigScriptHostTests: XCTestCase {
         let pastScratchpads = IPCScratchpadSlots.range.upperBound + 1
         let wrongKinds = [
             "scratchpad('toggle', \(pastScratchpads))", "switchWorkspace(1, 'slot')",
-            "setContainerPrimarySpan(1)", "appOpen(1)", "focus(1)", "setVisibleContainers(1)"
+            "setContainerPrimarySpan(1)", "focus(1)", "setVisibleContainers(1)"
         ].map { ($0, "Invalid arguments") }
         let prefix = "local cmd = omniwm.cmd"
         for (call, diagnostic) in badSelectors + wrongKinds {

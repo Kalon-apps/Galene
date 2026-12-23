@@ -85,7 +85,7 @@ final class ConfigScriptEdgeDeliveryTests: XCTestCase {
         let appId = "test.edge.echo"
         for token in [first, second] {
             WindowAdmissionTestSupport.track(
-                token, in: origin, bundleId: appId, title: "Edge", controller: controller
+                token, in: origin, bundleId: appId, title: "Edge", mode: .floating, controller: controller
             )
         }
         _ = manager.setManagedFocus(second, in: origin, onMonitor: monitor.id)

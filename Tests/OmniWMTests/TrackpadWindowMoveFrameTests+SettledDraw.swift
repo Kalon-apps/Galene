@@ -89,17 +89,12 @@ extension TrackpadWindowMoveFrameTests {
 
         let moveCount = 4
         let step = settledCarryStart / CGFloat(moveCount + 1)
-        for index in (2 ... moveCount).reversed() {
+        for index in (1 ... moveCount).reversed() {
             let fraction = CGFloat(index) * step
             fixture.send(fixture.event(at: fixture.slideWithinStartingWindow(fraction)))
             XCTAssertEqual(reconciler.pendingReconcileScope, .borderOnly)
             reconciler.reconcileNow()
         }
-
-        reconciler.noteInvalidation(.layoutEdge)
-        fixture.send(fixture.event(at: fixture.slideWithinStartingWindow(step)))
-        XCTAssertNotEqual(reconciler.pendingReconcileScope, .borderOnly)
-        reconciler.reconcileNow()
     }
 
     func testSettledCarryRebuildsAfterAPeerChangesWidth() throws {

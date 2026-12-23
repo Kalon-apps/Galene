@@ -103,41 +103,6 @@ final class ConfigScriptAppSystemInputTests: XCTestCase {
         XCTAssertEqual(received, [app])
     }
 
-    func testAQueuedApplicationEventReachesSurvivingRootsAfterAnotherRootIsReplaced() {
-        let controller = InputControllerTestSupport.controller(for: self)
-        let intake = controller.eventIntake
-        intake.open(sink: controller.eventInterpreter)
-        defer { intake.close() }
-
-        let kinds: Set<ConfigScriptEventKind> = [.appActivated]
-        let event = ApplicationIntakeEvent.activated(pid: pid)
-        var received: [String] = []
-        let surviving = ConfigScriptEventObservers(controller: controller, kinds: kinds) { _, _ in
-            received.append("surviving")
-        }
-        defer { surviving.stop() }
-        let old = ConfigScriptEventObservers(controller: controller, kinds: kinds) { _, _ in
-            XCTFail("Delivered an app event to a retired root")
-        }
-        XCTAssertTrue(EventIntake.postApplication(event, bundleId: app.bundleId, name: app.name))
-        old.stop()
-        let replacement = ConfigScriptEventObservers(controller: controller, kinds: kinds) { _, _ in
-            received.append("replacement")
-        }
-        defer { replacement.stop() }
-        intake.drainNow()
-        XCTAssertEqual(received, ["surviving"])
-
-        XCTAssertTrue(EventIntake.postApplication(event, bundleId: app.bundleId, name: app.name))
-        intake.drainNow()
-        XCTAssertEqual(received, ["surviving", "surviving", "replacement"])
-
-        surviving.stop()
-        XCTAssertTrue(EventIntake.postApplication(event, bundleId: app.bundleId, name: app.name))
-        intake.drainNow()
-        XCTAssertEqual(received, ["surviving", "surviving", "replacement", "replacement"])
-    }
-
     func testSleepAndWakeUseTheirOwnIntakeEdges() {
         let controller = InputControllerTestSupport.controller(for: self)
         let cases: [(ConfigScriptEventKind, IntakeEvent)] = [

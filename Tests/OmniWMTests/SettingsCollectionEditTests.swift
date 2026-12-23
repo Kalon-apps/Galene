@@ -259,22 +259,22 @@ extension SettingsCollectionEditTests {
 extension SettingsCollectionEditTests {
     func testExplicitArrayIndicesKeepTheirKeySpellingOnEditAndRenumberOnMove() throws {
         let source = """
-        return {workspaceBar = {excludedBundleIDs = {
-          [0x2] = 'Second', -- second
-          [1] = 'First', -- first
+        return {niri = {containerPrimarySpanPresets = {
+          [0x2] = 0.5, -- second
+          [1] = 0.25, -- first
         }}}
         """
         let document = try SettingsLuauDocument(Data(source.utf8))
         var desired = document.export
-        desired.workspaceBar.excludedBundleIDs[0] = "Edited"
+        desired.niri.containerPrimarySpanPresets?[0] = 0.3
         let field = try document.edit(from: document.export, to: desired)
         XCTAssertNil(field.question)
         XCTAssertEqual(
             String(decoding: field.source, as: UTF8.self),
-            source.replacingOccurrences(of: "'First'", with: "\"Edited\"")
+            source.replacingOccurrences(of: "0.25", with: "0.3")
         )
         desired = document.export
-        desired.workspaceBar.excludedBundleIDs.reverse()
+        desired.niri.containerPrimarySpanPresets?.reverse()
         let move = try document.edit(from: document.export, to: desired)
         XCTAssertNil(move.question)
         let expected = source.replacingOccurrences(of: "[1]", with: "[2]").replacingOccurrences(
@@ -282,7 +282,7 @@ extension SettingsCollectionEditTests {
             with: "[1]"
         )
         XCTAssertEqual(String(decoding: move.source, as: UTF8.self), expected)
-        XCTAssertEqual(try SettingsLuauDocument(move.source).export.workspaceBar.excludedBundleIDs, desired.workspaceBar.excludedBundleIDs)
+        XCTAssertEqual(try SettingsLuauDocument(move.source).export.niri.containerPrimarySpanPresets, desired.niri.containerPrimarySpanPresets)
     }
 
     func testMixedExplicitAndPositionalArrayKeysStillDescribeTheEditedOrder() throws {

@@ -13,7 +13,6 @@ import XCTest
 
 final class MonitorOverrideLuauTests: XCTestCase {
     private let overrides = [
-        "monitorBarOverrides": "enabled = false",
         "monitorOrientationOverrides": "orientation = \"vertical\"",
         "monitorNiriOverrides": "visibleContainerCount = 2",
         "monitorDwindleOverrides": "defaultSplitRatio = 0.6",

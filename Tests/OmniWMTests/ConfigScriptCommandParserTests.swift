@@ -29,9 +29,16 @@ final class ConfigScriptCommandParserTests: XCTestCase {
         ) }
     )
 
+    /// `quit` is offered to `omniwmctl` only.
+    private static let descriptors = IPCAutomationManifest.commandDescriptors.filter { $0.name != .quit }
+
+    func testQuitIsNotOfferedToScripts() {
+        XCTAssertNil(Self.groupsByWord["quit"])
+    }
+
     func testEveryManifestCommandAndArgumentParsesLikeTheCLIParser() throws {
         var checked = 0
-        for descriptor in IPCAutomationManifest.commandDescriptors {
+        for descriptor in Self.descriptors {
             let choices = try descriptor.arguments.map { argument in
                 try argument.kind.literalValues.map { $0 + ["not-a-value"] }
                     ?? XCTUnwrap(Self.openTokens[argument.kind], argument.kind.rawValue)
@@ -41,7 +48,7 @@ final class ConfigScriptCommandParserTests: XCTestCase {
                 checked += 1
             }
         }
-        XCTAssertGreaterThan(checked, IPCAutomationManifest.commandDescriptors.count)
+        XCTAssertGreaterThan(checked, Self.descriptors.count)
     }
 
     func testDimmingStrengthTakesOnlyFiniteNumbersFromScripts() throws {
@@ -71,7 +78,7 @@ final class ConfigScriptCommandParserTests: XCTestCase {
     }
 
     func testWrongArityAndBadTextAreRejected() throws {
-        for descriptor in IPCAutomationManifest.commandDescriptors {
+        for descriptor in Self.descriptors {
             assertSameRequest(descriptor.commandWords + descriptor.arguments.map { _ in "1" } + ["extra"])
             if !descriptor.arguments.isEmpty { assertSameRequest(descriptor.commandWords) }
         }

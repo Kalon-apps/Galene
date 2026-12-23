@@ -1447,6 +1447,8 @@ final class CrossDisplayDragTests: XCTestCase {
         fixture.manager.withEngineMutationScope(in: workspaceId) {
             fixture.niri.moveWindowToColumn(node, from: source, to: column, in: workspaceId)
             source.remove()
+            node.detach()
+            column.insertAfter(node, reference: targetNode)
         }
         XCTAssertTrue(try XCTUnwrap(fixture.niri.findColumn(
             containing: XCTUnwrap(fixture.niri.findNode(for: target, in: workspaceId)),

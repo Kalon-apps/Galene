@@ -305,7 +305,7 @@ extension ConfigScriptRuleApplyTests {
             (apply("{ pid = \(window.pid), windowId = '\(id)' }"), "exactly one field"),
             (apply("{ pid = \(window.pid).5 }"), "Expected a positive integer PID."),
             (apply("{ pid = \(Int(pid_t.max) + 1) }"), "Expected a positive integer PID."),
-            (apply(windowArgument(oversized, in: scene)), "Expected a Flex window ID.")
+            (apply(windowArgument(oversized, in: scene)), "Expected a window ID from a script read or event.")
         ]
         return malformed.map { PreApplyRefusal(call: $0.0, reason: $0.1) }
     }

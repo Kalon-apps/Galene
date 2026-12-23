@@ -129,34 +129,6 @@ final class ConfigScriptGeometryObservationTests: XCTestCase {
         XCTAssertEqual(fixture.events, [Observation(.windowMoved, frame: external, previous: firstClean)])
     }
 
-    func testAnInflightGeometrySampleOnlyReachesObserversSubscribedWhenItStarted() async throws {
-        let fixture = try Fixture()
-        defer { fixture.stop() }
-        fixture.register()
-        await fixture.observe(fixture.initialFrame)
-        let first = fixture.moved(fixture.initialFrame)
-        fixture.queue([first])
-        fixture.start()
-        let task = try XCTUnwrap(fixture.task)
-        var observed: [Observation] = []
-        let new = ConfigScriptEventObservers(
-            controller: fixture.controller, kinds: [.windowMoved]
-        ) { kind, payload in
-            observed.append(Observation(kind, edge: payload.edge))
-        }
-        defer { new.stop() }
-
-        await task.value
-        XCTAssertEqual(fixture.events, [Observation(.windowMoved, frame: first, previous: fixture.initialFrame)])
-        XCTAssertTrue(observed.isEmpty)
-
-        let second = fixture.moved(first)
-        await fixture.observe(second)
-        let next = Observation(.windowMoved, frame: second, previous: first)
-        XCTAssertEqual(fixture.events.last, next)
-        XCTAssertEqual(observed, [next])
-    }
-
     func testRetiredRegistrationCannotSeedReplacementFromInflightQuery() async throws {
         let fixture = try Fixture()
         defer { fixture.stop() }

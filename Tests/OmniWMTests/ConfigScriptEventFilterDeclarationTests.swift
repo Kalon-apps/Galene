@@ -115,7 +115,7 @@ final class ConfigScriptEventFilterDeclarationTests: XCTestCase {
         }
         try await reject(
             "omniwm.command('Inspect', callback, { filter = { bundleId = 'test.App' } })",
-            message: "unknown command option"
+            message: "unknown callback option"
         )
     }
 

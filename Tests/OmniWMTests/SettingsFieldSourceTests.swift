@@ -77,7 +77,7 @@ final class SettingsFieldSourceTests: XCTestCase {
             appRules = {
                 { bundleId = "Plain" },
                 { bundleId = label("Computed"), layout = "float" },
-            } },
+            },
             workspaceBar = { excludedBundleIDs = { "com.example.One", label("Com.Example.Two") } },
             niri = { containerPrimarySpanPresets = { 0.25, 1 / 2 } },
         }
@@ -101,7 +101,7 @@ final class SettingsFieldSourceTests: XCTestCase {
         ).first)
         XCTAssertEqual((source as NSString).substring(with: name.selection(in: document.source)), #"label("Computed")"#)
         XCTAssertTrue(sources.sites(for: [.workspaceBarExcludedBundleIDs], member: .row("com.example.One")).isEmpty)
-        XCTAssertEqual(sources.sites(for: [.workspaceBarExcludedBundleIDs], member: .row("com.example.two")).count, 1)
+        XCTAssertEqual(sources.sites(for: [.workspaceBarExcludedBundleIDs], member: .row("Com.Example.Two")).count, 1)
         let first = try XCTUnwrap(document.export.niri.containerPrimarySpanPresets?.indices.first)
         XCTAssertTrue(sources.sites(for: [.niriContainerPrimarySpanPresets], member: .index(first)).isEmpty)
         XCTAssertEqual(sources.sites(for: [.niriContainerPrimarySpanPresets], member: .index(first + 1)).count, 1)
