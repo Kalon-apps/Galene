@@ -335,6 +335,25 @@ final class OpeningStageLayersTests: XCTestCase {
         XCTAssertEqual(Double(film.pixel(last, 220, 150)[0]), 204, accuracy: 3)
     }
 
+    /// A line at the edge stays one line: it must not be drawn out over the new part.
+    func testLinesAtTheEdgeDoNotBecomeStripes() throws {
+        let context = CGContext(
+            data: nil, width: 141, height: 80, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        )!
+        context.setFillColor(red: 0.1, green: 0.1, blue: 0.1, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: 141, height: 80))
+        context.setFillColor(red: 1, green: 1, blue: 1, alpha: 1)
+        for line in stride(from: 5, to: 141, by: 20) { context.fill(CGRect(x: line, y: 0, width: 1, height: 80)) }
+        for line in stride(from: 5, to: 80, by: 20) { context.fill(CGRect(x: 0, y: line, width: 141, height: 1)) }
+        let layers = try layers([(one, CGRect(x: 6, y: 94, width: 141, height: 80))], picture: context.makeImage()!)
+        move(layers, [one: (CGRect(x: 6, y: 94, width: 141, height: 80), whole)])
+        let film = try film(), last = film.frames.count - 1
+        let new = (15 ..< 85).map { film.pixel(last, 60, CGFloat($0))[0] } + (155 ..< 285).map { film.pixel(last, CGFloat($0), 130)[0] }
+        XCTAssertLessThan(Int(new.max() ?? 255) - Int(new.min() ?? 0), 40)
+        XCTAssertGreaterThan(new.min() ?? 0, 20, "and it is not empty")
+    }
+
     func testTheTopOfAWindowThatGrowsStaysAsItIs() throws {
         let low = CGRect(x: 6, y: 94, width: 288, height: 80)
         let layers = try layers([(one, low)])

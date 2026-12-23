@@ -16,12 +16,12 @@ final class OpeningStageLayers {
     /// What lies over what, from the bottom up.
     private static let old: CGFloat = -3, overOld: CGFloat = -2, standing: CGFloat = -1, going: CGFloat = 0
     private static let moving: CGFloat = 1, new: CGFloat = 2
-    /// This much of a window belongs to its border.
-    private static let edge: CGFloat = 20
 
     /// A window that moves: its shadow, and inside it the pictures, cut at its edges.
     private struct Box {
         let layer = CALayer(), inside = CALayer(), content: CALayer
+        /// Its colours without any detail, for a part it has not drawn yet.
+        let soft = CALayer()
         /// Its size when it began to move, and when it may show itself in a smaller one.
         var start: CGSize, shrunk: CFTimeInterval = 0
     }
@@ -188,6 +188,8 @@ final class OpeningStageLayers {
         box.inside.bounds.size = frame.size
         box.inside.masksToBounds = true
         box.inside.cornerRadius = corner / scale
+        box.soft.anchorPoint = .zero
+        box.inside.addSublayer(box.soft)
         box.inside.addSublayer(box.content)
         box.layer.addSublayer(box.inside)
         root.addSublayer(box.layer)
@@ -200,10 +202,6 @@ final class OpeningStageLayers {
         layer.frame = CGRect(x: 0, y: 0, width: CGFloat(picture.width) / scale, height: CGFloat(picture.height) / scale)
         layer.contentsScale = scale
         layer.contents = picture
-        // Where it has to be larger than its picture, one line of pixels near its edges is drawn out.
-        let width = CGFloat(picture.width), height = CGFloat(picture.height)
-        let edge = min(Self.edge * scale, (width / 3).rounded(), (height / 3).rounded())
-        layer.contentsCenter = CGRect(x: 1 - (edge + 1) / width, y: 1 - (edge + 1) / height, width: 1 / width, height: 1 / height)
         return layer
     }
 
@@ -245,9 +243,13 @@ final class OpeningStageLayers {
         let layer = box.layer, position = layer.position, size = layer.bounds.size
         layer.frame = frame
         box.inside.bounds.size = frame.size
-        box.content.frame.size = CGSize(
-            width: max(box.content.frame.width, frame.width), height: max(box.content.frame.height, frame.height)
+        box.soft.frame.size = CGSize(
+            width: max(box.soft.frame.width, frame.width), height: max(box.soft.frame.height, frame.height)
         )
+        let own = box.content.frame.size
+        if box.soft.contents == nil, frame.width > own.width + 1 || frame.height > own.height + 1 {
+            box.soft.contents = (box.content.contents as! CGImage?).flatMap(Look.soft) // swiftlint:disable:this force_cast
+        }
         let way = CGPoint(x: position.x - layer.position.x, y: position.y - layer.position.y)
         let growth = CGSize(width: size.width - frame.width, height: size.height - frame.height)
         for (key, start, end) in [
@@ -293,6 +295,26 @@ enum Look {
         }
         let mean = bright.reduce(0, +) / Double(bright.count)
         return bright.reduce(0) { $0 + ($1 - mean) * ($1 - mean) } / Double(bright.count) < 0.0001
+    }
+
+    /// A tiny, blurred copy.
+    static func soft(_ picture: CGImage) -> CGImage? {
+        let many = 128, few = 8, space = CGColorSpaceCreateDeviceRGB()
+        guard let pixels = pixels(picture, many), let data = CFDataCreate(nil, pixels, pixels.count),
+              let provider = CGDataProvider(data: data),
+              let sample = CGImage(
+                  width: many, height: many, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: many * 4, space: space,
+                  bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue), provider: provider,
+                  decode: nil, shouldInterpolate: false, intent: .defaultIntent
+              ),
+              let context = CGContext(
+                  data: nil, width: few, height: few, bitsPerComponent: 8, bytesPerRow: few * 4, space: space,
+                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+              )
+        else { return nil }
+        context.interpolationQuality = .high
+        context.draw(sample, in: CGRect(x: 0, y: 0, width: few, height: few))
+        return context.makeImage()
     }
 
     /// How round its corners are, in pixels: the first one on the diagonal that belongs to the window tells.
