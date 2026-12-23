@@ -243,9 +243,6 @@ actor ConfigScriptGeneration {
 
     private func eventWindowID(_ token: WindowToken, session: ConfigScriptSession, epoch: UInt64) -> String {
         if let previous = lastTitleID, previous.token == token, previous.epoch == epoch { return previous.id }
-        #if OMNIWM_CONFIG_CALLBACK_TRACE
-            ConfigScriptLatencyTrace.windowStateIDEncoded()
-        #endif
         let id = ConfigScriptWindowID.string(token, session: session)
         lastTitleID = TitleWindowID(token: token, epoch: epoch, id: id)
         return id
@@ -274,9 +271,6 @@ actor ConfigScriptGeneration {
         withUnsafeTemporaryAllocation(of: CChar.self, capacity: Int(OMNI_CONFIG_ERROR_CAPACITY)) { buffer in
             let status = input.withTrigger(snapshot: snapshot) { trigger in
                 withUnsafeMutablePointer(to: &stage) { state in
-                    #if OMNIWM_CONFIG_CALLBACK_TRACE
-                        ConfigScriptLatencyTrace.mark(.callback)
-                    #endif
                     if let launchResult {
                         return omni_config_invoke_launch_result(
                             resident, reference, trigger, launchResult, Self.callbackBudget, state, &stats,

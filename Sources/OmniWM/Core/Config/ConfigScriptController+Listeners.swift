@@ -45,9 +45,6 @@ extension ConfigScriptController {
             eventObservers = ConfigScriptEventObservers(controller: controller, kinds: kinds, queue: queue)
         }
         guard reloaded else { return }
-        #if OMNIWM_CONFIG_CALLBACK_TRACE
-            ConfigScriptLatencyTrace.eventPayloadBuilt()
-        #endif
         ConfigScriptCallbackQueue.publish(.configReloaded, .init(), in: &callbackQueue, controller: controller)
     }
 

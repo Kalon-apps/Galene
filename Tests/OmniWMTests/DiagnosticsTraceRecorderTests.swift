@@ -735,7 +735,7 @@ final class DiagnosticsTraceRecorderTests: XCTestCase {
         LogErrorTap.shared.reset()
 
         Log.config.error("boom-error")
-        Log.terminal.fault("boom-fault")
+        Log.diagnostics.fault("boom-fault")
         Log.layout.debug("boom-debug")
         Log.ax.info("boom-info")
         Log.ipc.notice("boom-notice")
@@ -747,7 +747,7 @@ final class DiagnosticsTraceRecorderTests: XCTestCase {
         XCTAssertFalse(dump.contains("boom-info"))
         XCTAssertFalse(dump.contains("boom-notice"))
         XCTAssertTrue(dump.contains("[error] config"))
-        XCTAssertTrue(dump.contains("[fault] terminal"))
+        XCTAssertTrue(dump.contains("[fault] diagnostics"))
 
         LogErrorTap.shared.reset()
         XCTAssertEqual(LogErrorTap.shared.dump(), "none")

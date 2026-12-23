@@ -323,9 +323,6 @@ final class ConfigScriptCallbackQueue {
 
 extension ConfigScriptCallbackQueue {
     func wake(_ controller: WMController?) {
-        #if OMNIWM_CONFIG_CALLBACK_TRACE
-            ConfigScriptLatencyTrace.mark(.enqueued)
-        #endif
         switch state {
         case .working,
              .retired: return

@@ -18,7 +18,7 @@ final class ConfigScriptLayoutChangedTests: XCTestCase {
         try await fixture.applySilently(script)
         let previous = fixture.scene
         let before = try fixture.summary()
-        #if DEBUG || OMNIWM_CONFIG_CALLBACK_TRACE
+        #if DEBUG
             let captures = ConfigScriptSnapshot.captures
         #endif
 
@@ -41,7 +41,7 @@ final class ConfigScriptLayoutChangedTests: XCTestCase {
         beforeIPC.niriColumnsAreScriptOnly = false
         afterIPC.niriColumnsAreScriptOnly = false
         XCTAssertEqual(WMController.workspaceDataChannels(from: beforeIPC, to: afterIPC), [.windowsChanged])
-        #if DEBUG || OMNIWM_CONFIG_CALLBACK_TRACE
+        #if DEBUG
             XCTAssertEqual(ConfigScriptSnapshot.captures, captures)
         #endif
         try await fixture.publish(expecting: 0)
@@ -169,13 +169,13 @@ final class ConfigScriptLayoutChangedTests: XCTestCase {
             }
         }
         defer { fixture.script.onDiagnosticChanged = nil }
-        #if DEBUG || OMNIWM_CONFIG_CALLBACK_TRACE
+        #if DEBUG
             let captures = ConfigScriptSnapshot.captures
         #endif
         try fixture.setMode(.tabbed, at: first)
         try await fixture.publish(expecting: 2, diagnostic: delivery)
         XCTAssertEqual(diagnostics.count, 1)
-        #if DEBUG || OMNIWM_CONFIG_CALLBACK_TRACE
+        #if DEBUG
             XCTAssertEqual(ConfigScriptSnapshot.captures - captures, 2)
         #endif
     }

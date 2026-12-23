@@ -18,14 +18,10 @@ struct ConfigScriptSnapshot: Sendable {
         try withExtendedLifetime(reservation) { try bytes.withUnsafeBytes(read) }
     }
 
-    #if DEBUG || OMNIWM_CONFIG_CALLBACK_TRACE
+    #if DEBUG
         @MainActor static var captures = 0
     #endif
 
-    #if OMNIWM_CONFIG_CALLBACK_TRACE
-        @MainActor static var capturedLists = 0
-        @MainActor static var capturedRows = 0
-    #endif
 }
 
 @MainActor
@@ -175,7 +171,7 @@ extension WMController {
             reads: reads, session: session, resolution: resolution, to: &output, scratch: &scratch
         )
         appendScriptRecords(reads: reads, origin: origin, resolution: resolution, to: &output, scratch: &scratch)
-        #if DEBUG || OMNIWM_CONFIG_CALLBACK_TRACE
+        #if DEBUG
             ConfigScriptSnapshot.captures += 1
         #endif
     }
@@ -253,10 +249,6 @@ extension WMController {
 
     func finishScriptList(_ output: inout ConfigScriptSnapshotWriter) {
         output.finish()
-        #if OMNIWM_CONFIG_CALLBACK_TRACE
-            ConfigScriptSnapshot.capturedLists += 1
-            ConfigScriptSnapshot.capturedRows += output.rowCount
-        #endif
     }
 
     private func appendScriptWindows(
