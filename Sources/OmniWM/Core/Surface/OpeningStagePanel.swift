@@ -56,34 +56,9 @@ final class OpeningStagePanel: NSPanel, OpeningStageSurface {
         frameRect
     }
 
-    func add(_ token: WindowToken, _ picture: CGImage?, at frame: CGRect, appears: Bool) {
-        layers.add(token, picture, at: frame, appears: appears)
-        CATransaction.flush()
-    }
-
-    func glide(
-        _ moves: [WindowToken: OpeningStage.Move], leaving: Set<WindowToken>, places: [CGRect], duration: TimeInterval,
-        completion: @escaping @MainActor () -> Void
-    ) {
-        layers.glide(moves, leaving: leaving, places: places, duration: duration, completion: completion)
-    }
-
-    func redraw(_ token: WindowToken, as picture: CGImage) {
-        layers.redraw(token, as: picture)
-    }
-
-    func remove(fade: TimeInterval) {
+    func remove(fade: TimeInterval, over places: [CGRect]) {
         guard fade > 0 else { return takeAway() }
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        CATransaction.setCompletionBlock { MainActor.assumeIsolated { self.takeAway() } }
-        let animation = CABasicAnimation(keyPath: "opacity")
-        animation.fromValue = Float(1)
-        animation.toValue = Float(0)
-        animation.duration = fade
-        layers.root.opacity = 0
-        layers.root.add(animation, forKey: "opacity")
-        CATransaction.commit()
+        layers.fade(over: places, fade) { self.takeAway() }
     }
 
     private func takeAway() {

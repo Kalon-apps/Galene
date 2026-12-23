@@ -64,6 +64,12 @@ extension DwindleLayoutHandler {
             return
         }
 
+        // A movement that nobody can see would be over before the cover goes.
+        guard !controller.layoutRefreshController.coversWindows(in: wsId) else {
+            return engine.pauseAnimations(in: wsId, at: targetTime)
+        }
+        engine.resumeAnimations(in: wsId, at: targetTime)
+
         guard let (snapshot, session) = currentAnimationTarget(
             workspaceId: wsId,
             monitor: monitor,

@@ -15,9 +15,8 @@ extension LayoutRefreshController {
                       let capture = SkyLight.shared.screenCapture() else { return nil }
                 return OpeningStage.Pictures(of: scene, scale: scale, capture: capture)
             },
-            arrivals: { Self.arrivals($0) },
             picture: { token in
-                // As fast as it gets: the movement waits for it.
+                // As fast as it gets: the new window waits for it.
                 guard let id = UInt32(exactly: token.windowId), let capture = SkyLight.shared.screenCapture() else { return nil }
                 return await Task.detached(priority: .high) { Picture(image: capture([id])) }.value.image
             },
@@ -35,33 +34,18 @@ extension LayoutRefreshController {
         controller?.workspaceManager.monitors.first { $0.displayId == scene.displayId }
     }
 
-    private static func arrivals(_ places: [WindowToken: CGRect]) -> [WindowToken: OpeningStage.Arrival] {
-        let ids = places.keys.compactMap { UInt32(exactly: $0.windowId) }
-        let known = SkyLight.shared.queryWindowBounds(ids)
-        let capture = SkyLight.shared.screenCapture()
-        return places.reduce(into: [:]) { arrivals, place in
-            let id = UInt32(exactly: place.key.windowId)
-            arrivals[place.key] = .init(
-                picture: id.flatMap { capture?([$0]) },
-                from: id.flatMap { known[$0] }.map { ScreenCoordinateSpace.toAppKit(rect: $0) }, to: place.value
-            )
-        }
-    }
-
-    /// Called just before the window is asked to close.
+    /// Called just before the window is asked to close. With animations the others really grow into its place.
     func windowWillClose(_ windowId: Int) {
-        guard showsOpeningStage, let scene = currentOpeningScene() else { return }
+        guard !hasAnimations, showsOpeningStage, let scene = currentOpeningScene() else { return }
         openingStage.close(windowId: windowId, current: scene)
     }
 
     func windowIsGone(_ token: WindowToken) {
-        openingStage.closed(token, speed: openingSpeed)
+        openingStage.closed(token)
     }
 
-    /// Nil when animations are off.
-    private var openingSpeed: Double? {
-        guard let policy = controller?.motionPolicy, policy.animationsEnabled else { return nil }
-        return policy.animationSpeed
+    private var hasAnimations: Bool {
+        controller?.motionPolicy.animationsEnabled ?? true
     }
 
     private static func areInPlace(_ frames: [WindowToken: CGRect]) -> Bool {
@@ -99,12 +83,11 @@ extension LayoutRefreshController {
               let scene = currentOpeningScene(leavingOut: Int(window.id))
         else { return }
         openingStage.cover(
-            WindowToken(pid: pid_t(window.pid), windowId: Int(window.id)),
-            at: ScreenCoordinateSpace.toAppKit(rect: window.frame), current: scene, shown: openingSpeed != nil
+            WindowToken(pid: pid_t(window.pid), windowId: Int(window.id)), current: scene
         )
     }
 
-    /// Called after a new window became known: only tiles of the covered workspace are animated.
+    /// Called after a new window became known: only tiles of the covered workspace get a place.
     func newWindowIsKnown(_ entry: WindowState) {
         guard entry.mode == .tiling, entry.workspaceId == openingStage.scene?.workspaceId else {
             openingStage.cancel(windowId: entry.windowId)
@@ -121,7 +104,14 @@ extension LayoutRefreshController {
               !plan.isInteractiveResize, !plan.diff.frameChanges.isEmpty
         else { return }
         if openingStage.hidesRealWindows {
-            guard plan.workspaceId == openingStage.scene?.workspaceId else { return }
+            guard let scene = openingStage.scene, plan.workspaceId == scene.workspaceId else { return }
+            let known = Set(scene.tiles.map(\.token))
+            if openingStage.phase == .awaiting, !plan.animationDirectives.isEmpty,
+               plan.diff.frameChanges.allSatisfy({ known.contains($0.token) })
+            {
+                // The user moves windows while an app starts: that is to be seen.
+                return openingStage.cancel()
+            }
             // While a new window waits for its place, other changes of the layout wait with it.
             switch openingStage.phase {
             case let .covering(windowId):
@@ -132,13 +122,13 @@ extension LayoutRefreshController {
         } else {
             guard plan.dwindleAnimationTargetDisposition != nil, coversClosing(in: plan.workspaceId) else { return }
         }
-        openingStage.move(openingChange(for: plan, controller: controller)) { [weak self] in
+        openingStage.follow(openingChange(for: plan, controller: controller)) { [weak self] in
             self?.currentOpeningScene()
         }
     }
 
     private func openingChange(for plan: WorkspaceLayoutPlan, controller: WMController) -> OpeningStage.Change {
-        var change = OpeningStage.Change(frames: [:], speed: openingSpeed)
+        var change = OpeningStage.Change(frames: [:], fade: hasAnimations ? OpeningStage.fade : 0)
         for moved in plan.diff.frameChanges { change.frames[moved.token] = moved.applicationFrame }
         for case let .hide(token, side) in plan.diff.visibilityChanges {
             guard let tile = openingStage.scene?.tiles.first(where: { $0.token == token }) else { continue }
@@ -152,17 +142,18 @@ extension LayoutRefreshController {
     }
 
     private func coversClosing(in workspaceId: WorkspaceDescriptor.ID) -> Bool {
-        openingStage.follows(changeIn: workspaceId) && showsOpeningStage && controller?.activeWorkspace()?.id == workspaceId
+        !hasAnimations && showsOpeningStage && openingStage.follows(changeIn: workspaceId)
+            && controller?.activeWorkspace()?.id == workspaceId
     }
 
-    /// While the stage hides them, the real windows go straight to their places.
+    func coversWindows(in workspaceId: WorkspaceDescriptor.ID) -> Bool {
+        openingStage.hidesRealWindows && openingStage.scene?.workspaceId == workspaceId
+    }
+
+    /// The scrolling layout cannot wait with its movement, so behind the cover its windows go straight to their places.
     var layoutMotion: MotionSnapshot {
         if openingStage.hidesRealWindows { return .disabled }
         return controller?.motionPolicy.snapshot() ?? .enabled
-    }
-
-    func rearrangingMotion(in workspaceId: WorkspaceDescriptor.ID) -> MotionSnapshot {
-        coversClosing(in: workspaceId) ? .disabled : layoutMotion
     }
 
     private func currentOpeningScene(leavingOut newWindow: Int? = nil) -> OpeningStage.Scene? {

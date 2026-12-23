@@ -31,6 +31,15 @@ extension DwindleLayoutEngine {
         return false
     }
 
+    /// The windows wait where they are, until `resumeAnimations`.
+    func pauseAnimations(in workspaceId: WorkspaceDescriptor.ID, at time: TimeInterval) {
+        existingState(for: workspaceId)?.leafByToken.values.forEach { $0.frameAnimation?.animation.pause(at: time) }
+    }
+
+    func resumeAnimations(in workspaceId: WorkspaceDescriptor.ID, at time: TimeInterval) {
+        existingState(for: workspaceId)?.leafByToken.values.forEach { $0.frameAnimation?.animation.resume(at: time) }
+    }
+
     func animateWindowMovements(
         _ transition: DwindleFrameTransition,
         in workspaceId: WorkspaceDescriptor.ID,

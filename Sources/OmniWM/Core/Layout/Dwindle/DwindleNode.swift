@@ -217,7 +217,7 @@ enum DwindleNodeKind {
 }
 
 struct CubicRectAnimation {
-    let animation: CubicAnimation
+    var animation: CubicAnimation
     let fromFrame: CGRect
     let toFrame: CGRect
 

@@ -16,8 +16,11 @@ extension DwindleLayoutHandler {
             transition,
             in: snapshot.workspaceId,
             startTime: now,
-            motion: controller?.layoutRefreshController.rearrangingMotion(in: snapshot.workspaceId) ?? .enabled
+            motion: controller?.motionPolicy.snapshot() ?? .enabled
         )
+        if controller?.layoutRefreshController.coversWindows(in: snapshot.workspaceId) == true {
+            engine.pauseAnimations(in: snapshot.workspaceId, at: now)
+        }
 
         let animationsActive = snapshot.isActiveWorkspace
             && engine.hasActiveAnimations(in: snapshot.workspaceId, at: now)
