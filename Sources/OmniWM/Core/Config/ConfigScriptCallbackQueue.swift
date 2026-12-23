@@ -3,9 +3,6 @@
 
 import Foundation
 import OmniWMScriptHost
-#if OMNIWM_SCRIPT_ARC_AUDIT
-    import ScriptARCCounters
-#endif
 
 @MainActor
 final class ConfigScriptCallbackQueue {
@@ -119,14 +116,6 @@ final class ConfigScriptCallbackQueue {
         _ = append(Work(trigger: .function(function, capture(reads: reads, controller: controller))))
         wake(controller)
         return .executed
-    }
-
-    func hasPendingMinimize(_ token: WindowToken, epoch: UInt64) -> Bool {
-        pendingWindowStates[.window(.windowMinimize, token, epoch)] != nil
-    }
-
-    func recordMissedMinimizations(_ count: Int) {
-        if !allExcluded(.windowMinimize, by: feedback.currentExclusions) { recordMissedWindowStates(UInt64(count)) }
     }
 
     private func recordMissedWindowStates(_ count: UInt64) {
@@ -453,9 +442,6 @@ extension ConfigScriptCallbackQueue {
     }
 
     private func dequeue(into slot: inout InFlight, controller: WMController) -> Dequeued {
-        #if OMNIWM_SCRIPT_ARC_AUDIT
-            script_arc_check_dequeue()
-        #endif
         let queueSlot = head
         if lastWindowStateSlot == queueSlot { lastWindowStateSlot = nil }
         let next = work[queueSlot].take()!

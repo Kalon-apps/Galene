@@ -6,7 +6,6 @@ import Foundation
 struct TOMLImportNotice: Equatable {
     let message: String
     let file: URL
-    var shellFailed = false
 }
 
 struct TOMLImportOutcome: Equatable {
@@ -40,55 +39,23 @@ enum TOMLImportLaunch {
         configDirectory: URL,
         monitorProvider: @escaping () -> [Monitor] = Monitor.current
     ) -> TOMLImportOutcome {
-        let shellDirectory = ShellWidgetHost.shellDirectory(in: configDirectory)
-        return run(
-            configDirectory: configDirectory,
-            settings: { try SettingsTOMLImport.convert($0, monitorProvider: monitorProvider) },
-            shell: { try ShellTOMLImport.convert($0, shellDirectory: shellDirectory) }
-        )
+        run(configDirectory: configDirectory) {
+            try SettingsTOMLImport.convert($0, monitorProvider: monitorProvider)
+        }
     }
 
-    static func run(configDirectory: URL, settings: Converter, shell: Converter) -> TOMLImportOutcome {
-        let shellDirectory = ShellWidgetHost.shellDirectory(in: configDirectory)
-        let settingsLuau = configDirectory.appendingPathComponent(SettingsFilePersistence.fileName)
-        let shellLuau = shellDirectory.appendingPathComponent("shell.luau")
-        let settingsResult = importFile(
-            configDirectory.appendingPathComponent("settings.toml"),
-            into: settingsLuau,
-            settings
-        )
-        let shellTOML = shellDirectory.appendingPathComponent("shell.toml")
-        let shellResult = importFile(shellTOML, into: shellLuau, shell)
-
-        var outcome = TOMLImportOutcome()
-        var sections: [String] = []
-        var file: URL?
-        var shellFailed = false
-        switch settingsResult {
+    static func run(configDirectory: URL, settings: Converter) -> TOMLImportOutcome {
+        let luau = configDirectory.appendingPathComponent(SettingsFilePersistence.fileName)
+        let toml = configDirectory.appendingPathComponent("settings.toml")
+        switch importFile(toml, into: luau, settings) {
         case let .converted(report)?:
-            sections.append(summary(of: report, from: "settings.toml", to: SettingsFilePersistence.fileName))
-            file = settingsLuau
-        case let .failed(reason)?: outcome.settingsFailure = reason
-        case nil: break
-        }
-        switch shellResult {
-        case let .converted(report)?:
-            sections.append(summary(of: report, from: "shell/shell.toml", to: "shell/shell.luau"))
-            file = file ?? shellLuau
+            let message = summary(of: report, from: "settings.toml", to: SettingsFilePersistence.fileName)
+            return TOMLImportOutcome(notice: TOMLImportNotice(message: message, file: luau))
         case let .failed(reason)?:
-            sections.append(
-                "OmniWM couldn't convert shell/shell.toml: \(reason) The file is unchanged, and OmniWM will try again at the next launch."
-            )
-            file = shellTOML
-            shellFailed = true
-        case nil: break
+            return TOMLImportOutcome(settingsFailure: reason)
+        case nil:
+            return TOMLImportOutcome()
         }
-        if let file, !sections.isEmpty {
-            outcome.notice = TOMLImportNotice(
-                message: sections.joined(separator: "\n\n"), file: file, shellFailed: shellFailed
-            )
-        }
-        return outcome
     }
 
     private static func importFile(_ toml: URL, into luau: URL, _ convert: Converter) -> FileResult? {

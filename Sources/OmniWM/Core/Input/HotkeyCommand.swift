@@ -49,9 +49,6 @@ enum HotkeyCommand: Equatable, Hashable {
     case fullscreen(IPCFullscreenCommand)
     case moveColumn(Direction)
 
-    case openCommandPalette
-    case openCommandPaletteMode(IPCCommandPaletteMode)
-    case paletteShortcut(PaletteShortcut)
     case overviewShortcut(OverviewShortcut)
     case windowSwitcher(direction: IPCWindowSwitcherDirection, scope: WindowSwitcherScope?)
 
@@ -60,20 +57,12 @@ enum HotkeyCommand: Equatable, Hashable {
     case rescueOffscreenWindows
     case windowState(IPCWindowStateCommand)
 
-    case openMenuAnywhere
     case openSettings
-    case openCommunity
-    case openWelcome
     case windowMark(WindowMarkHotkeyAction)
-    case renameWorkspace
 
-    case presentation(IPCPresentationCommand)
+    case toggleOverview
     case inactiveDimming(IPCInactiveDimmingCommand)
-    case media(IPCMediaCommand)
     case keyboardMode(IPCKeyboardModeCommand)
-    case shellToggle(String)
-    case shellAppOpen(String)
-    case shellAppNewWindow(String)
     case openApp(String)
     case focusNavigation(FocusNavigationAction)
     case windowMovement(WindowMovementAction)
@@ -88,11 +77,7 @@ enum HotkeyCommand: Equatable, Hashable {
     case showNotice(String)
 
     var isPresentationLocal: Bool {
-        switch self {
-        case .paletteShortcut,
-             .overviewShortcut: true
-        default: false
-        }
+        if case .overviewShortcut = self { true } else { false }
     }
 
     var displayName: String {

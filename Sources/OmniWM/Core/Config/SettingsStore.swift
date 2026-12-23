@@ -16,9 +16,6 @@ final class SettingsStore {
     let niri = NiriSettings()
     let dwindle: DwindlePreferences
     let gestures = GestureSettings()
-    let workspaceBar = WorkspaceBarSettings()
-    let island = IslandSettings()
-    let shellPermissions = ShellPermissionSettings()
     let workspaces = WorkspaceSettings()
 
     private let persistence: SettingsFilePersistence
@@ -26,7 +23,6 @@ final class SettingsStore {
     private let autosaveEnabled: Bool
     private(set) var isApplyingExport = false
     @ObservationIgnored private var restoringFormulaDraft = false
-    private var isApplyingRuntimeState = false
     @ObservationIgnored private var lastEffectiveTrackpadAvailability: Bool?
     @ObservationIgnored private(set) var layoutConfigurationRevision: UInt64 = 0
 
@@ -41,7 +37,6 @@ final class SettingsStore {
     var onPointerSettingsChanged: (@MainActor () -> Void)?
     var onDynamicHotkeysChanged: (@MainActor () -> Void)?
     var liveWorkspaceNamesForHotkeys: (@MainActor () -> [String])?
-    var liveShellNamesForHotkeys: (@MainActor () -> [String])?
     @ObservationIgnored var lastDynamicHotkeys: (inputs: DynamicHotkeyInputs, result: [HotkeyBinding])?
     private(set) var configNotice: SettingsConfigNotice?
     var tomlImportNotice: TOMLImportNotice?
@@ -58,8 +53,6 @@ final class SettingsStore {
     let overview = OverviewSettings()
     let windowSwitcher = WindowSwitcherSettings()
     let keyboardModes = KeyboardModeSettings()
-    let commandPalette = CommandPaletteSettings()
-    let appTheming = AppThemingSettings()
 
     var hotkeyBindings = SettingsStore.defaultExport.hotkeyBindings {
         didSet { scheduleSave() }
@@ -113,30 +106,11 @@ final class SettingsStore {
         ruleSet.setScriptRules(rules, configured: appRules)
     }
 
-    var preventSleepEnabled = SettingsStore.defaultExport.preventSleepEnabled {
-        didSet { scheduleSave() }
-    }
-
-    var updateChecksEnabled = SettingsStore.defaultExport.updateChecksEnabled {
-        didSet { scheduleSave() }
-    }
-
-    var tileSettingsWindow = SettingsStore.defaultExport.tileSettingsWindow {
-        didSet { scheduleSave() }
-    }
-
     var ipcEnabled = SettingsStore.defaultExport.ipcEnabled {
         didSet { saveChange(\.ipcEnabled, from: oldValue) { onIPCEnabledChanged?($0) } }
     }
 
-    let statusBar = StatusBarSettings()
-    let statusMenu = StatusMenuSettings()
 
-    let hiddenBar = HiddenBarSettings()
-
-    var commandPaletteLastMode = RuntimeStateStore.defaultCommandPaletteLastMode {
-        didSet { runtimeState.commandPaletteLastMode = commandPaletteLastMode }
-    }
 
     var animationsEnabled = SettingsStore.defaultExport.animationsEnabled {
         didSet { scheduleSave() }
@@ -165,51 +139,13 @@ final class SettingsStore {
         didSet { scheduleSave() }
     }
 
-    var pausePalettePasteDuringSecureInput = SettingsStore.defaultExport.pausePalettePasteDuringSecureInput {
-        didSet { scheduleSave() }
-    }
-
     var showSecureInputExplanation = SettingsStore.defaultExport.showSecureInputExplanation {
         didSet {
             saveChange(\.showSecureInputExplanation, from: oldValue) { onShowSecureInputExplanationChanged?($0) }
         }
     }
 
-    var launcher = LauncherConfiguration() {
-        didSet {
-            if launcher.entries != oldValue.entries { reconcileDynamicHotkeys() }
-            scheduleSave()
-        }
-    }
 
-    let clipboard = ClipboardSettings()
-
-    let quakeTerminal = QuakeTerminalSettings()
-
-    var quakeTerminalUseCustomFrame = RuntimeStateStore.defaultQuakeTerminalUseCustomFrame {
-        didSet {
-            if !quakeTerminalUseCustomFrame, quakeTerminalCustomFrameStorage != nil {
-                quakeTerminalCustomFrameStorage = nil
-            }
-            syncQuakeTerminalCustomFrameToRuntimeState()
-        }
-    }
-
-    private var quakeTerminalCustomFrameStorage: NSRect? {
-        didSet { syncQuakeTerminalCustomFrameToRuntimeState() }
-    }
-
-    var quakeTerminalCustomFrame: NSRect? {
-        get { quakeTerminalCustomFrameStorage }
-        set {
-            if let frame = QuakeTerminalGeometryPolicy.normalizedCustomFrame(newValue) {
-                quakeTerminalCustomFrameStorage = frame
-            } else {
-                quakeTerminalCustomFrameStorage = nil
-                quakeTerminalUseCustomFrame = false
-            }
-        }
-    }
 
     var tabRailAppIcons = SettingsStore.defaultExport.tabRailAppIcons {
         didSet { scheduleSave() }
@@ -236,15 +172,7 @@ final class SettingsStore {
         self.persistence = persistence
         self.runtimeState = runtimeState
         self.autosaveEnabled = autosaveEnabled
-        commandPaletteLastMode = runtimeState.commandPaletteLastMode
         monitorSetupStatus = runtimeState.monitorSetupStatus
-        isApplyingRuntimeState = true
-        quakeTerminalCustomFrameStorage = QuakeTerminalGeometryPolicy.normalizedCustomFrame(
-            runtimeState.quakeTerminalCustomFrame
-        )
-        quakeTerminalUseCustomFrame = runtimeState.quakeTerminalUseCustomFrame && quakeTerminalCustomFrameStorage != nil
-        isApplyingRuntimeState = false
-        syncQuakeTerminalCustomFrameToRuntimeState()
 
         focus.onChange = { [weak self] in self?.scheduleSave() }
         pointer.onChange = { [weak self] in self?.pointerSettingsDidChange() }
@@ -256,24 +184,19 @@ final class SettingsStore {
             self?.pointerSettingsDidChange()
             self?.notifyTrackpadAvailabilityIfChanged()
         }
-        workspaceBar.onChange = { [weak self] in self?.layoutConfigurationDidChange() }
-        workspaceBar.onNotificationBadgesChange = { [weak self] in self?.scheduleSave() }
-        island.onChange = { [weak self] in self?.scheduleSave() }
-        shellPermissions.onChange = { [weak self] in self?.scheduleSave() }
-        appTheming.onChange = { [weak self] in self?.scheduleSave() }
         workspaces.onChange = { [weak self] in self?.workspacesDidChange(configuredNamesChanged: $0) }
         borders.onChange = { [weak self] in self?.layoutConfigurationDidChange() }
         overview.onChange = { [weak self] in
             self?.scheduleSave()
             self?.notifyTrackpadAvailabilityIfChanged()
         }
-        scheduleSaveOnPlainTableChanges()
+        windowSwitcher.onChange = { [weak self] in self?.scheduleSave() }
+        keyboardModes.onChange = { [weak self] in self?.scheduleSave() }
         lastEffectiveTrackpadAvailability = effectiveTrackpadGesturesEnabled
 
         let outcome = persistence.loadOutcome()
         transitionConfigNotice(to: outcome.notice)
         applyExport(outcome.export ?? SettingsExport.defaults())
-        shellPermissions.loadLocalApprovals(in: runtimeState.directoryURL, matching: outcome.export?.shellPermissions)
         persistence.recordAppliedExport(toExport())
         connectFormulaEdits(to: persistence)
         persistence.setExternalChangeHandler { [weak self] outcome in
@@ -339,17 +262,6 @@ extension SettingsStore {
             persistence.save(toExport())
         }
         runtimeState.flushNow()
-    }
-
-    private func syncQuakeTerminalCustomFrameToRuntimeState() {
-        guard !isApplyingRuntimeState else { return }
-        if let quakeTerminalCustomFrameStorage, quakeTerminalUseCustomFrame {
-            runtimeState.quakeTerminalCustomFrame = quakeTerminalCustomFrameStorage
-            runtimeState.quakeTerminalUseCustomFrame = true
-        } else {
-            runtimeState.quakeTerminalUseCustomFrame = false
-            runtimeState.quakeTerminalCustomFrame = nil
-        }
     }
 
     private func handleExternalReload(_ outcome: SettingsFileLoadOutcome) {
@@ -428,11 +340,8 @@ extension SettingsStore {
         hotkeyBindings = withDynamicHotkeys(export.hotkeyBindings)
         systemHyperTrigger = export.systemHyperTrigger
 
-        workspaceBar.applyIdentity(export.workspaceBar)
-        island.apply(export.island)
         scratchpadLabels = SettingsStore.normalizedScratchpadLabels(export.scratchpads.labels)
         scratchpadAutoHide = export.scratchpads.autoHide
-        workspaceBar.applyAppearance(export.workspaceBar, monitorOverrides: export.monitorBarSettings)
 
         appRules = export.appRules
         monitors.orientationOverrides = export.monitorOrientationSettings

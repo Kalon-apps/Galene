@@ -6,7 +6,6 @@ import OmniWMScriptHost
 
 struct ConfigScriptBarScratch {
     fileprivate var tiled: [WindowToken] = []
-    fileprivate var floating: [WindowToken] = []
     fileprivate var placed: Set<WindowToken> = []
     fileprivate var hiddenTail: [WindowToken] = []
     fileprivate var columnTokens: [WindowToken] = []
@@ -29,7 +28,6 @@ private struct ScriptBarPillScratch {
 
 private struct ScriptBarContext {
     let session: ConfigScriptSession
-    let options: WorkspaceBarProjectionOptions
     let focused: WindowToken?
     let hidden: Set<pid_t>
     let manager: WorkspaceManager
@@ -49,7 +47,6 @@ private struct ScriptBarPillSource: WorkspaceBarPillSource {
     func key(of member: Int) -> WorkspaceBarAppKey {
         let token = tokens[member]
         let key = windows.withEntry(token) { entry -> WorkspaceBarAppKey? in
-            if let hosted = entry.target.hostedMetadata { return .hosted(appId: hosted.appId) }
             if let replacement = entry.managedReplacementMetadata?.bundleId,
                let key = WorkspaceBarAppKey.bundle(replacement)
             {
@@ -64,14 +61,12 @@ private struct ScriptBarPillSource: WorkspaceBarPillSource {
         let token = tokens[member]
         let firstToken = tokens[first]
         if token.pid == firstToken.pid, isPlainProcessWindow(token), isPlainProcessWindow(firstToken) { return true }
-        let entryIdentity = identity(of: token)
-        let firstIdentity = identity(of: firstToken)
-        if let hosted = entryIdentity.hostedAppId { return firstIdentity.hostedAppId == hosted }
-        if token.pid == firstToken.pid, entryIdentity.replacement == nil,
-           firstIdentity.replacement == nil { return true }
-        guard let bundle = entryIdentity.replacement ?? cache.cachedBundleId(for: token.pid) else { return true }
+        let replacement = replacementBundle(of: token)
+        let firstReplacement = replacementBundle(of: firstToken)
+        if token.pid == firstToken.pid, replacement == nil, firstReplacement == nil { return true }
+        guard let bundle = replacement ?? cache.cachedBundleId(for: token.pid) else { return true }
         return cache.withCachedBundleId(for: firstToken.pid) { cached in
-            guard let other = firstIdentity.replacement ?? cached else { return true }
+            guard let other = firstReplacement ?? cached else { return true }
             return WorkspaceBarAppKey.sameBundle(bundle, other)
         }
     }
@@ -85,16 +80,11 @@ private struct ScriptBarPillSource: WorkspaceBarPillSource {
     }
 
     private func isPlainProcessWindow(_ token: WindowToken) -> Bool {
-        windows.withEntry(token) { entry in
-            if case .hosted = entry.target { return false }
-            return entry.managedReplacementMetadata == nil
-        } ?? false
+        windows.withEntry(token) { $0.managedReplacementMetadata == nil } ?? false
     }
 
-    private func identity(of token: WindowToken) -> (hostedAppId: String?, replacement: String?) {
-        windows.withEntry(token) { entry in
-            (entry.target.hostedMetadata?.appId, entry.managedReplacementMetadata?.bundleId)
-        } ?? (nil, nil)
+    private func replacementBundle(of token: WindowToken) -> String? {
+        windows.withEntry(token) { $0.managedReplacementMetadata?.bundleId } ?? nil
     }
 }
 
@@ -107,13 +97,11 @@ extension WMController {
         guard output.row({ $0.flag(UInt8(OMNI_CONFIG_BAR_ROW_HEADER)) && $0.string(interaction) }) else { return }
         let workspacesByMonitor = manager.workspaceIdsByMonitor()
         for monitor in manager.monitors {
-            let resolved = settings.workspaceBar.resolved(for: monitor)
             let context = ScriptBarContext(
-                session: session, options: resolved.projectionOptions(),
-                focused: manager.selectedManagedToken, hidden: manager.hiddenAppPIDs,
+                session: session, focused: manager.selectedManagedToken, hidden: manager.hiddenAppPIDs,
                 manager: manager, windows: manager.windowQueries, cache: appInfoCache, niri: manager.niriEngine
             )
-            guard appendScriptBarDisplay(monitor, resolved: resolved, to: &output),
+            guard appendScriptBarDisplay(monitor, to: &output),
                   appendScriptBarScratchpads(context, to: &output, scratch: &scratch)
             else { return }
             let active = manager.activeWorkspace(on: monitor.id)?.id
@@ -125,17 +113,11 @@ extension WMController {
         }
     }
 
-    private func appendScriptBarDisplay(
-        _ monitor: Monitor, resolved: ResolvedBarSettings, to output: inout ConfigScriptSnapshotWriter
-    ) -> Bool {
-        let visible = (workspaceBarManager.shownBarFrames[monitor.id]?.count ?? 0) > 0
-        let height = WorkspaceBarGeometry.resolve(monitor: monitor, resolved: resolved, isVisible: visible).barHeight
-        let flags = (resolved.enabled ? OMNI_CONFIG_BAR_ENABLED : 0) | (visible ? OMNI_CONFIG_BAR_VISIBLE : 0)
-            | (resolved.showLabels ? OMNI_CONFIG_BAR_LABELS : 0)
-        return output.row { row in
+    private func appendScriptBarDisplay(_ monitor: Monitor, to output: inout ConfigScriptSnapshotWriter) -> Bool {
+        output.row { row in
             row.flag(UInt8(OMNI_CONFIG_BAR_ROW_DISPLAY)) && row.string(monitor.id.scriptIdentifier)
-                && row.string(monitor.name) && row.flag(UInt8(flags))
-                && row.detailNumber(CGFloat(resolved.backgroundOpacity)) && row.detailNumber(height)
+                && row.string(monitor.name) && row.flag(UInt8(OMNI_CONFIG_BAR_LABELS))
+                && row.detailNumber(0.1) && row.detailNumber(0)
         }
     }
 
@@ -149,7 +131,7 @@ extension WMController {
             guard let index = ScratchpadIndex(rawValue) else { continue }
             scratch.tiled.removeAll(keepingCapacity: true)
             for token in manager.scratchpadMembers(in: index)
-                where windows.withEntry(token, { _ in true }) == true && !isScriptBarExcluded(token, context)
+                where windows.withEntry(token, { _ in true }) == true
             {
                 scratch.tiled.append(token)
             }
@@ -165,11 +147,7 @@ extension WMController {
             }) else { return false }
             let stored = scratch.tiled.withUnsafeBufferPointer { members in
                 appendScriptBarPills(
-                    members,
-                    .byApp(keepsLayoutOrder: false),
-                    context,
-                    to: &output,
-                    scratch: &scratch.pills
+                    members, keepsLayoutOrder: false, context, to: &output, scratch: &scratch.pills
                 )
             }
             guard stored else { return false }
@@ -183,21 +161,16 @@ extension WMController {
     ) -> Bool {
         let hasColumns = collectScriptBarMembers(in: workspace, context, scratch: &scratch)
         let isActive = workspace.id == active
-        if context.options.hideEmptyWorkspaces, scratch.tiled.isEmpty, scratch.floating.isEmpty, !isActive {
-            return true
-        }
         guard output.row({ row in
             row.flag(UInt8(OMNI_CONFIG_BAR_ROW_WORKSPACE)) && row.string(workspace.id) && row.string(workspace.name)
                 && row.string(settings.workspaces.configScriptDisplayName(for: workspace.name))
                 && row.detailValue(Self.scriptWorkspaceNumber(workspace.name))
                 && row.flag(isActive ? UInt8(OMNI_CONFIG_BAR_FOCUSED) : 0)
         }) else { return false }
-        let grouping: WorkspaceBarWindowProjector.Grouping = context.options.deduplicateAppIcons
-            ? .byApp(keepsLayoutOrder: hasColumns) : .individual
         return scratch.tiled.withUnsafeBufferPointer { members in
-            appendScriptBarPills(members, grouping, context, to: &output, scratch: &scratch.pills)
-        } && scratch.floating.withUnsafeBufferPointer { members in
-            appendScriptBarPills(members, grouping, context, to: &output, scratch: &scratch.pills)
+            appendScriptBarPills(
+                members, keepsLayoutOrder: hasColumns, context, to: &output, scratch: &scratch.pills
+            )
         }
     }
 
@@ -207,7 +180,6 @@ extension WMController {
         let workspaceId = workspace.id
         let windows = context.windows
         scratch.tiled.removeAll(keepingCapacity: true)
-        scratch.floating.removeAll(keepingCapacity: true)
         scratch.placed.removeAll(keepingCapacity: true)
         scratch.columnTokens.removeAll(keepingCapacity: true)
         var hasColumns = false
@@ -227,17 +199,11 @@ extension WMController {
             scratch.placed.insert(token)
         }
         for token in windows.tokens(in: workspaceId, mode: .tiling)
-            where !scratch.placed.contains(token) && !isScriptBarExcluded(token, context)
+            where !scratch.placed.contains(token)
         {
             scratch.tiled.append(token)
         }
         moveScriptBarHiddenLast(&scratch.tiled, tail: &scratch.hiddenTail, context.hidden)
-        if context.options.showFloatingWindows {
-            for token in windows.tokens(in: workspaceId, mode: .floating) where isScriptBarFloating(token, context) {
-                scratch.floating.append(token)
-            }
-            moveScriptBarHiddenLast(&scratch.floating, tail: &scratch.hiddenTail, context.hidden)
-        }
         return hasColumns
     }
 
@@ -245,19 +211,6 @@ extension WMController {
         _ token: WindowToken, in workspaceId: WorkspaceDescriptor.ID, _ context: ScriptBarContext
     ) -> Bool {
         context.windows.withEntry(token) { $0.mode == .tiling && $0.workspaceId == workspaceId } == true
-            && !isScriptBarExcluded(token, context)
-    }
-
-    private func isScriptBarFloating(_ token: WindowToken, _ context: ScriptBarContext) -> Bool {
-        !context.manager.isScratchpadToken(token) && context.manager.hiddenState(for: token)?
-            .isScratchpad != true
-            && !isScriptBarExcluded(token, context)
-    }
-
-    private func isScriptBarExcluded(_ token: WindowToken, _ context: ScriptBarContext) -> Bool {
-        guard !context.options.excludedBundleIDs.isEmpty else { return false }
-        let replacement = context.windows.withEntry(token) { $0.managedReplacementMetadata?.bundleId }
-        return context.options.excludes(bundleId: (replacement ?? nil) ?? context.cache.cachedBundleId(for: token.pid))
     }
 
     private func moveScriptBarHiddenLast(
@@ -282,7 +235,7 @@ extension WMController {
     }
 
     private func appendScriptBarPills(
-        _ members: UnsafeBufferPointer<WindowToken>, _ grouping: WorkspaceBarWindowProjector.Grouping,
+        _ members: UnsafeBufferPointer<WindowToken>, keepsLayoutOrder: Bool,
         _ context: ScriptBarContext, to output: inout ConfigScriptSnapshotWriter, scratch: inout ScriptBarPillScratch
     ) -> Bool {
         guard !members.isEmpty else { return true }
@@ -290,16 +243,8 @@ extension WMController {
             tokens: members, windows: context.windows, cache: context.cache,
             focused: context.focused, hidden: context.hidden
         )
-        let sorted: Bool
-        switch grouping {
-        case .individual:
-            scratch.grouping.group(count: members.count, deduplicating: false, source: source)
-            sorted = false
-        case let .byApp(keepsLayoutOrder):
-            scratch.grouping.group(count: members.count, deduplicating: true, source: source)
-            sorted = !keepsLayoutOrder
-        }
-        orderScriptBarPills(sorted: sorted, source, scratch: &scratch)
+        scratch.grouping.group(count: members.count, source: source)
+        orderScriptBarPills(sorted: !keepsLayoutOrder, source, scratch: &scratch)
         for slot in scratch.order.indices {
             let pill = scratch.grouping.pills[scratch.order[slot]]
             let stored = output.row { row in
@@ -372,8 +317,6 @@ extension WMController {
     }
 
     private func scriptBarName(of token: WindowToken, _ source: ScriptBarPillSource) -> String? {
-        let hosted = source.windows.withEntry(token) { $0.target.hostedMetadata?.title }
-        if let hosted = hosted ?? nil { return hosted }
         var name: String?
         source.cache.withCachedIdentity(for: token.pid) { _, cached in name = copy cached }
         return name
@@ -394,10 +337,6 @@ extension WMController {
     private func writeScriptBarName(
         of token: WindowToken, _ source: ScriptBarPillSource, to row: inout ConfigScriptSnapshotWriter
     ) -> Bool {
-        let hosted = source.windows.withEntry(token) { entry -> Bool? in
-            entry.target.hostedMetadata.map { row.string($0.title) }
-        }
-        if let hosted = hosted ?? nil { return hosted }
         var stored = false
         source.cache.withCachedIdentity(for: token.pid) { _, name in stored = row.string(name) }
         return stored
@@ -407,10 +346,6 @@ extension WMController {
         of token: WindowToken, named: WindowToken, _ source: ScriptBarPillSource,
         to row: inout ConfigScriptSnapshotWriter
     ) -> Bool {
-        let hosted = source.windows.withEntry(token) { entry -> Bool? in
-            entry.target.hostedMetadata.map { row.string($0.title) }
-        }
-        if let hosted = hosted ?? nil { return hosted }
         let cached = AXWindowService.withCachedTitle(windowId: UInt32(truncatingIfNeeded: token.windowId)) { title in
             title == nil || title!.isEmpty ? nil : row.string(title)
         }

@@ -11,16 +11,17 @@ struct ConfigScriptLifecycleObservers {
 
 extension ConfigScriptEventObservers {
     func updateAppSystem(
-        on controller: WMController, added: Set<ConfigScriptEventKind>, removed: Set<ConfigScriptEventKind>,
-        adding: ConfigScriptEventObservers?, removing: ConfigScriptEventObservers?
+        on controller: WMController, added: Set<ConfigScriptEventKind>, removed: Set<ConfigScriptEventKind>
     ) {
         let demand = kinds.reduce(UInt8(0)) { $0 | $1.applicationIntakeBit }
-        if adding?.applicationDemand ?? 0 != 0 {
+        if demand != 0 {
             controller.scriptLifecycleObservers.application = self
-            adding?.applicationRegistrationFloor = controller.eventIntake.updateScriptApplicationDemand(demand)
-        } else if removing?.applicationDemand ?? 0 != 0, controller.scriptLifecycleObservers.application === self {
-            controller.eventIntake.updateScriptApplicationDemand(demand)
-            if demand == 0 { controller.scriptLifecycleObservers.application = nil }
+            applicationRegistrationFloor = controller.eventIntake.updateScriptApplicationDemand(demand)
+        } else if removed.contains(where: { $0.applicationIntakeBit != 0 }),
+                  controller.scriptLifecycleObservers.application === self
+        {
+            controller.eventIntake.updateScriptApplicationDemand(0)
+            controller.scriptLifecycleObservers.application = nil
         }
         if added.contains(.systemSleep) { controller.scriptLifecycleObservers.sleep = self }
         if added.contains(.systemWake) { controller.scriptLifecycleObservers.wake = self }

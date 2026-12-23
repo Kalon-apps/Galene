@@ -9,7 +9,6 @@ struct ConfigScriptStage {
     private static let nextFunction = Atomic<Int>(0)
     private static let nextMode = Atomic<Int>(0)
     let hyperMask: UInt32
-    private let ruleNamespace: String?
     var bindings: [ConfigScriptBinding] = []
     var rules: [ConfigScriptRule] = []
     var placements: [ConfigPlacementPolicy] = []
@@ -73,13 +72,9 @@ struct ConfigScriptStage {
         }
     }
 
-    init(
-        hyperMask: UInt32, fileURL: URL?, packageRoot: URL? = nil, ruleNamespace: String? = nil,
-        fileDigests: [String: String]? = nil
-    ) {
+    init(hyperMask: UInt32, fileURL: URL?) {
         self.hyperMask = hyperMask
-        self.ruleNamespace = ruleNamespace
-        sources = ConfigScriptSources(entry: fileURL, packageRoot: packageRoot, fileDigests: fileDigests)
+        sources = ConfigScriptSources(entry: fileURL)
     }
 }
 
@@ -215,7 +210,7 @@ extension ConfigScriptStage {
                     () throws(ConfigScriptError) in try .workspace(ConfigScriptWorkspaceRequest(request.pointee))
                 }
             },
-            rule_apply: ruleApplyCallback, shell_control: shellControlCallback,
+            rule_apply: ruleApplyCallback,
             dwindle: { context, tree, location, error, capacity in
                 guard let tree else { return false }
                 return Self.dispatch(into: context, at: location, error: error, capacity: capacity) {
@@ -367,7 +362,7 @@ extension ConfigScriptStage {
     ) throws(ConfigScriptError) {
         let name = try Self.string(span).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, name.rangeOfCharacter(from: .controlCharacters) == nil else {
-            throw ConfigScriptError(line: nil, message: "A palette command needs a nonempty, single-line name.")
+            throw ConfigScriptError(line: nil, message: "A command needs a nonempty, single-line name.")
         }
         if let index = commandNames[name] {
             let prior = namedCommands[index]
@@ -380,7 +375,7 @@ extension ConfigScriptStage {
         commandNames[name] = namedCommands.count
         namedCommands.append(ConfigScriptNamedCommand(
             name: name, function: id, source: sources.name(of: location.source_id), line: Int(location.line),
-            reads: ConfigScriptReads(rawValue: options.reads), fromWidgets: options.from_widgets
+            reads: ConfigScriptReads(rawValue: options.reads)
         ))
     }
 
@@ -389,7 +384,7 @@ extension ConfigScriptStage {
         passThrough: UnsafeBufferPointer<omni_config_span>?, location: omni_config_location
     ) throws(ConfigScriptError) {
         let rule = try ConfigScriptRuleField.decode(
-            fields, passThrough: passThrough, ordinal: UInt32(rules.count), namespace: ruleNamespace
+            fields, passThrough: passThrough, ordinal: UInt32(rules.count)
         )
         if let prior = ruleIDs[rule.id] {
             let original = rules[prior]

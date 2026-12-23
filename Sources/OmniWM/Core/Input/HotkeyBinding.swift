@@ -443,7 +443,6 @@ enum HotkeyCategory: String, CaseIterable {
     case layout = "Layout"
     case column = "Container and Column"
     case script = "Script Commands"
-    case commandPalette = "Command Palette"
     case overview = "Overview"
 
     var localizedDisplayName: String {
@@ -458,7 +457,6 @@ enum HotkeyCategory: String, CaseIterable {
         .layout: "Layout",
         .column: "Container and Column",
         .script: "Script Commands",
-        .commandPalette: "Command Palette",
         .overview: "Overview"
     ]
 }

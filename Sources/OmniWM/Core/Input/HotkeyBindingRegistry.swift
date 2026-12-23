@@ -48,9 +48,7 @@ enum HotkeyBindingRegistry {
                 existing[spec.id] ?? HotkeyBinding(id: spec.id, command: spec.command, binding: spec.defaultBinding)
             }
         var result = bindings.filter {
-            bindingsByID[$0.id] != nil || ActionCatalog.shellToggleSpec(for: $0.id) != nil
-                || ActionCatalog.openAppBundleID(for: $0.id) != nil
-                || ActionCatalog.shellAppSpec(for: $0.id) != nil
+            bindingsByID[$0.id] != nil || ActionCatalog.openAppBundleID(for: $0.id) != nil
         }
         let groups = Dictionary(grouping: workspaceBindings) { rowGroup(of: $0.id) }
         let insertions = groups.map { group, rows in
@@ -62,40 +60,15 @@ enum HotkeyBindingRegistry {
         return result
     }
 
-    static func reconcilingShellToggleBindings(_ bindings: [HotkeyBinding], names: [String]) -> [HotkeyBinding] {
-        reconcilingDynamicBindings(
-            bindings,
-            specs: names.compactMap(ActionCatalog.shellToggleSpec(name:)),
-            isMember: { ActionCatalog.shellToggleSpec(for: $0) != nil }
-        )
-    }
-
-    static func reconcilingOpenAppBindings(_ bindings: [HotkeyBinding], bundleIDs: [String]) -> [HotkeyBinding] {
-        reconcilingDynamicBindings(
-            bindings,
-            specs: bundleIDs.compactMap(ActionCatalog.openAppSpec(bundleID:)),
-            isMember: { ActionCatalog.openAppBundleID(for: $0) != nil }
-        )
-    }
-
-    private static func reconcilingDynamicBindings(
-        _ bindings: [HotkeyBinding],
-        specs: [ActionSpec],
-        isMember: (String) -> Bool
-    ) -> [HotkeyBinding] {
-        let current = Set(specs.map(\.id))
-        var rows = Dictionary(
-            bindings
-                .filter {
-                    isMember($0.id) && (!$0.binding.isUnassigned || $0.modeKey != nil || current.contains($0.id))
-                }
-                .map { ($0.id, $0) },
+    static func withOpenAppBindingsLast(_ bindings: [HotkeyBinding]) -> [HotkeyBinding] {
+        func isOpenApp(_ binding: HotkeyBinding) -> Bool {
+            ActionCatalog.openAppBundleID(for: binding.id) != nil
+        }
+        let assigned = Dictionary(
+            bindings.filter { isOpenApp($0) && (!$0.binding.isUnassigned || $0.modeKey != nil) }.map { ($0.id, $0) },
             uniquingKeysWith: { first, _ in first }
         )
-        for spec in specs where rows[spec.id] == nil {
-            rows[spec.id] = HotkeyBinding(id: spec.id, command: spec.command, binding: spec.defaultBinding)
-        }
-        return bindings.filter { !isMember($0.id) } + rows.keys.sorted().compactMap { rows[$0] }
+        return bindings.filter { !isOpenApp($0) } + assigned.values.sorted { $0.id < $1.id }
     }
 
     private static func rowGroup(of id: String) -> WorkspaceNumberActionKind? {
@@ -104,7 +77,7 @@ enum HotkeyBindingRegistry {
 
     static func resolve(_ persisted: [PersistedHotkeyBinding]) throws -> [HotkeyBinding] {
         var overrides: [String: PersistedHotkeyBinding] = [:]
-        for entry in persisted {
+        for entry in persisted where !RetiredSettings.containsHotkey(entry.id) {
             guard let command = command(for: entry.id) else {
                 if ActionCatalog.visibility(for: entry.id) == .unassignable {
                     throw HotkeyBindingResolutionError.unassignableActionID(entry.id)
@@ -148,7 +121,7 @@ enum HotkeyBindingRegistry {
         _ trigger: HotkeyTrigger, modeKey: KeyBinding?, command: HotkeyCommand, id: String
     ) throws {
         if command.isPresentationLocal {
-            guard modeKey == nil, PresentationShortcuts.isValidLocalTrigger(trigger, for: command)
+            guard modeKey == nil, PresentationShortcuts.isValidLocalTrigger(trigger)
             else { throw HotkeyBindingResolutionError.invalidPresentationShortcut(id) }
         } else if trigger == .presentationDefault {
             throw HotkeyBindingResolutionError.invalidPresentationShortcut(id)

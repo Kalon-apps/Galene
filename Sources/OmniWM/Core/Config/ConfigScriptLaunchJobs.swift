@@ -3,9 +3,6 @@
 
 import Dispatch
 import OmniWMScriptHost
-#if OMNIWM_SCRIPT_ARC_AUDIT
-    import ScriptARCCounters
-#endif
 
 enum ConfigScriptLaunchOrigin {
     case event(Int)
@@ -37,7 +34,7 @@ struct ConfigScriptLaunchCallback {
 struct ConfigScriptLaunchDelivery {
     let id: UInt64
     let callback: ConfigScriptLaunchCallback
-    let result: LauncherCaptureResult
+    let result: ProgramCaptureResult
 }
 
 @MainActor
@@ -160,7 +157,7 @@ extension ConfigScriptController {
         _ request: borrowing ConfigScriptLaunchCapture, origin: ConfigScriptLaunchOrigin,
         from queue: ConfigScriptCallbackQueue, target: ConfigScriptTarget, controller: WMController
     ) throws(ConfigScriptDispatchRefusal) {
-        guard target.sessionID == controller.scriptSession.identity, accepts(queue) else {
+        guard target.sessionID == controller.scriptSession.identity, callbackQueue === queue else {
             throw ConfigScriptDispatchRefusal(reason: "the callback belongs to an earlier session")
         }
         if let refusal = controller.automationRefusal {
@@ -180,9 +177,9 @@ extension ConfigScriptController {
             callback: ConfigScriptLaunchCallback(reference: request.reference, reads: request.reads, origin: origin)
         )
         let expiry = launchExpiry?()
-        let deadline = DispatchTime.now() + LauncherProcess.captureDeadline
+        let deadline = DispatchTime.now() + ProgramProcess.captureDeadline
         let task = Task { [weak self, argv = request.argv] in
-            let emitted = await LauncherProcess.capture(
+            let emitted = await ProgramProcess.capture(
                 argv, expiry: expiry, deadline: deadline,
                 onCancellation: { [weak self] in
                     Task { @MainActor in self?.launchJobs.cancellationRequested(id) }
@@ -196,20 +193,7 @@ extension ConfigScriptController {
         launchJobs.attach(task, to: id)
     }
 
-    private func completeLaunch(_ id: UInt64, generation: UInt64, with result: consuming LauncherCaptureResult) {
-        #if OMNIWM_SCRIPT_ARC_AUDIT
-            let measured = auditNextLaunchDelivery
-            auditNextLaunchDelivery = false
-            if measured { script_arc_begin() }
-            defer {
-                if measured {
-                    script_arc_end()
-                    if let worker = acceptedQueue(generation: generation)?.worker {
-                        script_arc_follow(unsafeBitCast(worker, to: UnsafeRawPointer.self), false)
-                    }
-                }
-            }
-        #endif
+    private func completeLaunch(_ id: UInt64, generation: UInt64, with result: consuming ProgramCaptureResult) {
         let queue = acceptedQueue(generation: generation)
         guard let callback = launchJobs.handoff(id, generation: queue?.ruleApplyGeneration), let queue else {
             launchJobs.delivered(id)

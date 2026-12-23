@@ -141,14 +141,15 @@ final class WorkspaceSettings {
         in policies: borrowing ConfigPlacementPolicies, bundleId: borrowing String?, workspaceName: borrowing String?,
         monitorId: Monitor.ID?, monitors: Span<Monitor>
     ) -> Int? {
-        policies.firstDestinationIndex(
+        let configurations = _configurations
+        return policies.firstDestinationIndex(
             bundleId: bundleId, workspaceName: workspaceName, monitorId: monitorId,
-            monitors: monitors, configurations: _configurations.span
+            monitors: monitors, configurations: configurations.span
         )
     }
 
     func rawName(matchingPlacementDisplayName displayName: borrowing String) -> String? {
-        let configurations = _configurations.span
+        let configurations = _configurations
         let requested = displayName.utf8
         var matchingIndex: Int?
         for index in configurations.indices

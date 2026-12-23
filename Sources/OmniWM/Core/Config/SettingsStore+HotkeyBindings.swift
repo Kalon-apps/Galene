@@ -4,8 +4,7 @@
 extension SettingsStore {
     func isCommandFeatureEnabled(_ command: HotkeyCommand) -> Bool {
         switch command {
-        case .presentation(.overview): overview.enabled
-        case .presentation(.quakeTerminal): quakeTerminal.enabled
+        case .toggleOverview: overview.enabled
         default: true
         }
     }
@@ -54,8 +53,6 @@ extension SettingsStore {
 struct DynamicHotkeyInputs: Equatable {
     let bindings: [HotkeyBinding]
     let workspaceNames: Set<String>
-    let shellNames: Set<String>
-    let bundleIDs: Set<String>
 }
 
 extension SettingsStore {
@@ -67,21 +64,13 @@ extension SettingsStore {
 
     func withDynamicHotkeys(_ bindings: [HotkeyBinding]) -> [HotkeyBinding] {
         let workspaceNames = workspaces.configuredNames() + (liveWorkspaceNamesForHotkeys?() ?? [])
-        let shellNames = liveShellNamesForHotkeys?() ?? []
-        let bundleIDs = launcher.entries.compactMap(\.bundleIdentifier)
         let inputs = DynamicHotkeyInputs(
             bindings: bindings,
-            workspaceNames: Set(workspaceNames),
-            shellNames: Set(shellNames),
-            bundleIDs: Set(bundleIDs)
+            workspaceNames: Set(workspaceNames)
         )
         if let lastDynamicHotkeys, lastDynamicHotkeys.inputs == inputs { return lastDynamicHotkeys.result }
-        let result = HotkeyBindingRegistry.reconcilingOpenAppBindings(
-            HotkeyBindingRegistry.reconcilingShellToggleBindings(
-                HotkeyBindingRegistry.reconcilingWorkspaceNumberBindings(bindings, workspaceNames: workspaceNames),
-                names: shellNames
-            ),
-            bundleIDs: bundleIDs
+        let result = HotkeyBindingRegistry.withOpenAppBindingsLast(
+            HotkeyBindingRegistry.reconcilingWorkspaceNumberBindings(bindings, workspaceNames: workspaceNames)
         )
         lastDynamicHotkeys = (inputs, result)
         return result

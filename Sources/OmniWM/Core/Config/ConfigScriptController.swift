@@ -29,16 +29,12 @@ final class ConfigScriptController {
     @ObservationIgnored private var requested: Input?
     @ObservationIgnored private var job: Task<Void, Never>?
     @ObservationIgnored var launchJobs = ConfigScriptLaunchJobs()
-    @ObservationIgnored var launchExpiry: (@MainActor () -> LauncherExpiry)?
+    @ObservationIgnored var launchExpiry: (@MainActor () -> CaptureExpiry)?
     @ObservationIgnored var launchBurstNow: ConfigScriptTimerNow?
-    #if OMNIWM_SCRIPT_ARC_AUDIT
-        @ObservationIgnored var auditNextLaunchDelivery = false
-    #endif
     private(set) var acceptedBindings: [ConfigScriptBinding] = []
     @ObservationIgnored private(set) var acceptedNamedModes: [ConfigScriptNamedMode] = []
     private(set) var acceptedRules: [ConfigScriptRule] = []
     private(set) var acceptedCommands: [ConfigScriptNamedCommand] = []
-    @ObservationIgnored var widgetCommandFunctions: [String: Int] = [:]
     private(set) var maskedBindingChords: Set<KeyBinding> = []
     @ObservationIgnored private var acceptedFiles: Set<URL> = []
     @ObservationIgnored private var bindingConflict: String?
@@ -47,23 +43,10 @@ final class ConfigScriptController {
     @ObservationIgnored private var loadError: String?
     @ObservationIgnored var callbackQueue: ConfigScriptCallbackQueue?
     @ObservationIgnored private var callbackError: String?
-    let recipeStore: FlexRecipeStore?
-    @ObservationIgnored var recipeRuntime = ConfigRecipeRuntime()
-    @ObservationIgnored var joinedPressRoutes: [Int: ConfigScriptPressRoutes.Route]?
-    @ObservationIgnored var joinedPressQueues = ConfigScriptPressRoutes.Queues(repeating: nil)
     @ObservationIgnored private(set) var userEvaluation: ConfigScriptEvaluation?
-    @ObservationIgnored private var recipeSettingsRuleIDs: [UUID] = []
-    var recipeDiagnostics: [String: String] = [:]
-    var recipeStateRevision: UInt64 = 0
-    @ObservationIgnored var onRecipeRegistryProcessed: (@MainActor () -> Void)?
-    @ObservationIgnored var onRecipePreparationStarted: (@MainActor (String) -> Void)?
     @ObservationIgnored private(set) var diagnostic: String?
     @ObservationIgnored private var shortcutInputs: ShortcutInputs?
     @ObservationIgnored private var shortcutResolution = ConfigScriptShortcutResolution()
-
-    var awaitingInitialUserLoad: Bool {
-        requested != nil && !recipeRuntime.didStart
-    }
 
     var effectiveBindings: [HotkeyBinding] {
         shortcutResolution.scriptBindings
@@ -73,14 +56,12 @@ final class ConfigScriptController {
         let base: [HotkeyBinding]
         let hyperMask: UInt32
         let overviewEnabled: Bool
-        let quakeEnabled: Bool
 
         @MainActor
         init(base: [HotkeyBinding], settings: SettingsStore) {
             self.base = base.filter { !$0.command.isPresentationLocal }
             hyperMask = settings.hyperKeyModifiers.carbonMask
             overviewEnabled = settings.overview.enabled
-            quakeEnabled = settings.quakeTerminal.enabled
         }
     }
 
@@ -89,7 +70,6 @@ final class ConfigScriptController {
         settings: SettingsStore,
         loader: ConfigScriptLoader = ConfigScriptLoader(),
         wmController: WMController? = nil,
-        recipeStore: FlexRecipeStore? = nil,
         timerSleep: @escaping ConfigScriptTimerSleep = { try await Task.sleep(for: $0) },
         timerNow: @escaping ConfigScriptTimerNow = { ContinuousClock().now },
         didChangeBindings: @escaping @MainActor (ConfigScriptShortcutResolution) -> Void
@@ -98,7 +78,6 @@ final class ConfigScriptController {
         self.fileURL = fileURL.standardizedFileURL
         self.settings = settings
         self.loader = loader
-        self.recipeStore = recipeStore
         self.timerSleep = timerSleep
         self.timerNow = timerNow
         self.didChangeBindings = didChangeBindings
@@ -109,12 +88,6 @@ final class ConfigScriptController {
     }
 
     isolated deinit {
-        recipeRuntime.startup?.cancel()
-        for recipe in recipeRuntime.accepted.values {
-            recipe.observer?.stop()
-            recipe.timerWorker?.cancel()
-            recipe.queue?.retire()
-        }
         launchJobs.retire()
         eventObservers?.stop()
         callbackQueue?.retire()
@@ -123,7 +96,6 @@ final class ConfigScriptController {
 
     func start() {
         guard requested == nil else { return }
-        recipeRuntime.stopped = false
         observation.onPossibleChange = { [weak self] url in
             guard let self else { return }
             requestCurrent(changed: observation.filesAffected(by: url))
@@ -138,9 +110,6 @@ final class ConfigScriptController {
         job?.cancel()
         job = nil
         requested = nil
-        stopRecipeRuntime()
-        joinedPressRoutes = nil
-        joinedPressQueues = .init(repeating: nil)
         userEvaluation = nil
         retireCallbacks()
         launchJobs.retire()
@@ -200,7 +169,6 @@ final class ConfigScriptController {
                 observation.refresh(files: load.versions.mapValues(\.targetFingerprint))
             }
         }
-        startRecipesAfterUserLoad()
         onReloadProcessed?()
     }
 
@@ -213,23 +181,12 @@ final class ConfigScriptController {
 
     struct UnpublishedRefusal: Error {
         let diagnostic: String
-        var recipeName: String?
     }
 
     static func enqueue(
         _ function: Int, from script: inout ConfigScriptController?, controller: WMController
     ) throws(UnpublishedRefusal) -> ExternalCommandResult {
         guard let script else { return .notFound }
-        if let routes = script.joinedPressRoutes {
-            guard let route = routes[function] else { return .notFound }
-            let result = script.enqueueJoined(function, route: route, controller: controller)
-            if result == .windowActionFailed, let queue = script.joinedPressQueues[route.slot],
-               let diagnostic = queue.declarations[function]?.fullQueueDiagnostic
-            {
-                throw UnpublishedRefusal(diagnostic: diagnostic, recipeName: script.recipeName(for: queue))
-            }
-            return result
-        }
         let result = ConfigScriptCallbackQueue.enqueue(function, in: &script.callbackQueue, controller: controller)
         if result == .windowActionFailed,
            let message = script.callbackQueue?.declarations[function]?.fullQueueDiagnostic,
@@ -248,11 +205,7 @@ final class ConfigScriptController {
 
     @inline(__always)
     func publishEnqueueRefusal(_ error: UnpublishedRefusal) {
-        if let name = error.recipeName {
-            if recipeDiagnostics[name] != error.diagnostic { recipeDiagnostics[name] = error.diagnostic }
-        } else {
-            publishCallbackDiagnostic(error.diagnostic)
-        }
+        publishCallbackDiagnostic(error.diagnostic)
     }
 
     func reportCallbackError(_ error: ConfigScriptError) {
@@ -290,17 +243,8 @@ extension ConfigScriptController {
         _ evaluation: ConfigScriptEvaluation?, bindings: [ConfigScriptBinding], commands: [ConfigScriptNamedCommand]
     ) {
         let controller = wmController
-        if joinedPressRoutes != nil {
-            let ids = Set(effectiveBindings.lazy.filter { $0.id.hasPrefix("script:") }.map(\.id))
-            let modes = Set(userEvaluation?.namedModes.map(\.id) ?? [])
-            controller?.hotkeys.retireHeldBindings(bindingIDs: ids, namedModeIDs: modes)
-        } else {
-            controller?.hotkeys.retireHeldBindings()
-        }
+        controller?.hotkeys.retireHeldBindings()
         retireCallbacks()
-        for command in commands where command.fromWidgets {
-            widgetCommandFunctions[command.name] = command.function
-        }
         callbackQueue = evaluation?.generation.map { ConfigScriptCallbackQueue(
             generation: $0, bindings: bindings, commands: commands, events: evaluation?.events ?? [],
             fullQueueDiagnostic: { source, line in
@@ -323,7 +267,6 @@ extension ConfigScriptController {
         eventObservers = nil
         callbackQueue?.retire()
         callbackQueue = nil
-        widgetCommandFunctions.removeAll()
     }
 }
 
@@ -367,19 +310,6 @@ extension ConfigScriptController {
         acceptedMask = hyperMask
         acceptedRuleConflict = nil
         loadError = nil
-        if joinedPressRoutes != nil {
-            acceptedNamedModes = evaluation?.namedModes ?? []
-            if let evaluation, evaluation.readsMonitorFrames, let controller = wmController {
-                callbackQueue?.prepareMonitorFrames(for: controller)
-            }
-            let events = evaluation?.events ?? []
-            installEvents(events, deliverReloaded: false)
-            reconcileRecipes()
-            if let controller = wmController {
-                publishReloaded(events.contains { $0.kind == .configReloaded }, controller: controller)
-            }
-            return
-        }
         (acceptedBindings, acceptedNamedModes) = (declarations, evaluation?.namedModes ?? [])
         acceptedRules = rules
         wmController?.initialPlacementPolicies = ConfigPlacementPolicies(evaluation?.placements ?? [])
@@ -408,10 +338,6 @@ extension ConfigScriptController {
             requestCurrent()
         }
         if inputs == shortcutInputs { return shortcutResolution }
-        if joinedPressRoutes != nil {
-            reconcileRecipes(base: base, notifyBindings: false)
-            return shortcutResolution
-        }
         let validated = ConfigScriptValidatedShortcuts(
             acceptedBindings, parsedWith: acceptedMask, hyperMask: inputs.hyperMask
         )
@@ -435,11 +361,7 @@ extension ConfigScriptController {
 
     func refreshRuleConflicts() {
         acceptedRuleConflict = ruleConflict(userEvaluation?.rules ?? [])
-        if joinedPressRoutes != nil, recipeSettingsRuleIDs != settings.appRules.map(\.id) {
-            reconcileRecipes()
-        } else {
-            publishDiagnostics()
-        }
+        publishDiagnostics()
     }
 
     private var loadDiagnostic: String? {
@@ -454,38 +376,5 @@ extension ConfigScriptController {
             updateDiagnostic(configError ?? callbackError)
         }
         settings.publishConfigScriptErrors(load: configError, callback: callbackError, overrides: overrides)
-    }
-
-    func applyRecipePublication(
-        _ publication: ConfigScriptRecipePublication, base: [HotkeyBinding]? = nil, notifyBindings: Bool = true
-    ) {
-        let previous = shortcutResolution
-        let resolved = publication.shortcuts
-        let commandsChanged = publication.commands != acceptedCommands
-        let routes = recipeRoutes()
-        joinedPressRoutes = routes?.lookup
-        joinedPressQueues = routes?.queues ?? .init(repeating: nil)
-        widgetCommandFunctions = Dictionary(uniqueKeysWithValues: publication.commands.compactMap {
-            $0.fromWidgets ? ($0.name, $0.function) : nil
-        })
-        shortcutInputs = ShortcutInputs(base: base ?? settings.hotkeyBindings, settings: settings)
-        shortcutResolution = resolved
-        wmController?.initialPlacementPolicies = ConfigPlacementPolicies(publication.placements)
-        recipeSettingsRuleIDs = settings.appRules.map(\.id)
-        if let recipeStore {
-            ConfigScriptEventObservers.orderRecipes(
-                recipeStore.recipes.compactMap { recipeRuntime.accepted[$0.name]?.observer }
-            )
-        }
-        if commandsChanged { acceptedCommands = publication.commands }
-        if acceptedBindings != publication.bindings { acceptedBindings = publication.bindings }
-        if acceptedRules != publication.rules { acceptedRules = publication.rules }
-        if maskedBindingChords != publication.userMasked { maskedBindingChords = publication.userMasked }
-        bindingConflict = bindingDiagnostic(publication.userError)
-        let rulesChanged = settings.setScriptAppRules(publication.rules.map(\.rule))
-        if rulesChanged { onRulesChanged?() }
-        if notifyBindings, previous != resolved { didChangeBindings(resolved) }
-        if commandsChanged { onCommandsChanged?() }
-        publishDiagnostics(overrides: resolved.overrides)
     }
 }

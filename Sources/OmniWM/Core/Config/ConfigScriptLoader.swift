@@ -41,7 +41,6 @@ struct ConfigScriptNamedCommand: Equatable, Sendable {
     let source: String
     let line: Int
     var reads: ConfigScriptReads = []
-    var fromWidgets = false
 }
 
 enum ConfigScriptEventKind: String, CaseIterable, Sendable {
@@ -176,7 +175,6 @@ struct ConfigScriptError: LocalizedError, Equatable {
 actor ConfigScriptLoader {
     static let sourceLimit = Int(OMNI_CONFIG_BYTE_LIMIT)
     static let heapLimit = 32 << 20
-    static let recipeHeapLimit = 16 << 20
     static let cpuBudget: UInt64 = 100_000_000
 
     private let queue = DispatchSerialQueue(label: "com.barut.OmniWM.config.luau", qos: .userInitiated)
@@ -199,10 +197,6 @@ actor ConfigScriptLoader {
     }
 
     nonisolated func load(fileURL: URL, hyperMask: UInt32) async -> ConfigScriptLoad {
-        await load(root: ConfigScriptRoot(user: fileURL, store: store), hyperMask: hyperMask)
-    }
-
-    nonisolated func load(root: ConfigScriptRoot, hyperMask: UInt32) async -> ConfigScriptLoad {
-        await ConfigScriptGeneration(queue: queue, store: root.store).load(root: root, hyperMask: hyperMask)
+        await makeGeneration().load(fileURL: fileURL, hyperMask: hyperMask)
     }
 }

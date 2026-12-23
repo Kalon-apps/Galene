@@ -49,26 +49,19 @@ extension ConfigScriptEventObservers {
         geometry.observationFloor
     }
 
-    func updateGeometry(
-        on controller: WMController, previous: Set<ConfigScriptEventKind>, adding: ConfigScriptEventObservers?
-    ) {
+    func updateGeometry(on controller: WMController, previous: Set<ConfigScriptEventKind>) {
         let hadGeometry = !previous.isDisjoint(with: [.windowMoved, .windowResized])
         geometry.moves = kinds.contains(.windowMoved)
         geometry.resizes = kinds.contains(.windowResized)
         if geometry.moves || geometry.resizes {
             let floor = controller.axEventHandler.frameObservations.nextGeneration
-            if !hadGeometry {
-                geometry.generation = ConfigScriptObservedGeometry.newGeneration()
-                geometry.observationFloor = floor
-                controller.workspaceManager.scriptGeometryObserver = self
-                controller.workspaceManager.reserveScriptWindowGeometry()
-            }
-            if let adding, adding.subscribesToGeometry {
-                let press = hadGeometry ? ConfigScriptObservedGeometry.newGeneration() : geometry.generation
-                adding.geometryQueryFloor = floor
-                adding.geometryPressFloor = press
-                controller.mouseEventHandler.setScriptGeometryPressGeneration(press, preservingCapture: hadGeometry)
-            }
+            geometry.generation = ConfigScriptObservedGeometry.newGeneration()
+            geometry.observationFloor = floor
+            geometryQueryFloor = floor
+            geometryPressFloor = geometry.generation
+            controller.workspaceManager.scriptGeometryObserver = self
+            controller.workspaceManager.reserveScriptWindowGeometry()
+            controller.mouseEventHandler.setScriptGeometryPressGeneration(geometry.generation)
         } else if hadGeometry, controller.scriptGeometryObserver === self {
             controller.workspaceManager.scriptGeometryObserver = nil
             controller.mouseEventHandler.setScriptGeometryPressGeneration(nil)

@@ -87,7 +87,7 @@ struct SettingsLuauDocument {
         defer { KeySymbolMapper.setHyperKeyModifiers(active) }
         let defaults = try defaultFields.get()
         return try SettingsFileModel(from: SettingsLuauDecoder(
-            value: tree, defaults: defaults, reportUnknown: reportUnknown
+            value: RetiredSettings.removed(from: tree), defaults: defaults, reportUnknown: reportUnknown
         )).toSettingsExport()
     }
 

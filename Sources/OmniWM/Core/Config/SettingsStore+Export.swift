@@ -20,10 +20,7 @@ extension SettingsStore {
             hotkeyBindings: hotkeyBindings,
             systemHyperTrigger: systemHyperTrigger,
             hyperKeyModifiers: hyperKeyModifiers,
-            workspaceBar: workspaceBar.export(),
-            island: island.export(),
             scratchpads: SettingsExport.Scratchpads(labels: scratchpadLabels, autoHide: scratchpadAutoHide),
-            monitorBarSettings: workspaceBar.monitorOverrides,
             appRules: appRules,
             monitorOrientationSettings: monitors.orientationOverrides,
             monitorNiriSettings: niri.monitorOverrides,
@@ -31,24 +28,12 @@ extension SettingsStore {
             monitorDwindleSettings: dwindle.monitorOverrides,
             monitorGapSettings: gaps.monitorOverrides.filter(\.hasOverrides),
             monitorBorderSettings: borders.monitorOverrides,
-            preventSleepEnabled: preventSleepEnabled,
-            updateChecksEnabled: updateChecksEnabled,
             ipcEnabled: ipcEnabled,
             gestures: gestures.export(),
-            statusBar: statusBar.export(),
-            statusMenu: statusMenu.export(),
-            hiddenBar: hiddenBar.export(),
             animationsEnabled: animationsEnabled,
             animationSpeed: animationSpeed,
             slideWorkspaceSwitches: slideWorkspaceSwitches,
-            pausePalettePasteDuringSecureInput: pausePalettePasteDuringSecureInput,
-            showSecureInputExplanation: showSecureInputExplanation,
-            launcher: launcher,
-            commandPalette: commandPalette.export(),
-            clipboard: clipboard.export(),
-            quakeTerminal: quakeTerminal.export(),
-            appTheming: appTheming.export(),
-            shellPermissions: shellPermissions.export()
+            showSecureInputExplanation: showSecureInputExplanation
         )
         workspaces.exportBehavior(into: &export)
         exportWindowBehavior(into: &export)
@@ -58,34 +43,20 @@ extension SettingsStore {
     private func exportWindowBehavior(into export: inout SettingsExport) {
         export.tabRailAppIcons = tabRailAppIcons
         export.tabRailMode = tabRailMode
-        export.tileSettingsWindow = tileSettingsWindow
         export.workspaceSlideDirection = workspaceSlideDirection
     }
 
     func applyServiceSettings(_ export: SettingsExport) {
-        preventSleepEnabled = export.preventSleepEnabled
-        updateChecksEnabled = export.updateChecksEnabled
-        tileSettingsWindow = export.tileSettingsWindow
         ipcEnabled = export.ipcEnabled
         gestures.apply(export.gestures)
-        statusBar.apply(export.statusBar)
-        statusMenu.apply(export.statusMenu)
-        hiddenBar.apply(export.hiddenBar)
         animationsEnabled = export.animationsEnabled
         animationSpeed = export.animationSpeed
         slideWorkspaceSwitches = export.slideWorkspaceSwitches
         workspaceSlideDirection = export.workspaceSlideDirection
-        pausePalettePasteDuringSecureInput = export.pausePalettePasteDuringSecureInput
         showSecureInputExplanation = export.showSecureInputExplanation
-        clipboard.apply(export.clipboard)
-        launcher = export.launcher
-        commandPalette.apply(export.commandPalette)
 
-        quakeTerminal.apply(export.quakeTerminal, baseline: SettingsStore.defaultExport.quakeTerminal)
 
         tabRailAppIcons = export.tabRailAppIcons
         tabRailMode = export.tabRailMode
-        shellPermissions.apply(export.shellPermissions)
-        appTheming.apply(export.appTheming)
     }
 }

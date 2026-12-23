@@ -11,14 +11,6 @@ enum SettingsLuauValue: Hashable, Decodable, Sendable {
     case number(Double)
     case boolean(Bool)
 
-    private static let shellNumbers = CodingUserInfoKey(rawValue: "omniwm.shellNumbers")!
-
-    static func decodeJSON(_ data: Data, shellNumbers: Bool) throws -> Self {
-        let decoder = JSONDecoder()
-        if shellNumbers { decoder.userInfo[Self.shellNumbers] = true }
-        return try decoder.decode(Self.self, from: data)
-    }
-
     init(from decoder: Decoder) throws {
         let value = try decoder.singleValueContainer()
         if let fields = try? value.decode([String: Self].self) { self = .record(fields) }
@@ -26,14 +18,7 @@ enum SettingsLuauValue: Hashable, Decodable, Sendable {
         else if let bool = try? value.decode(Bool.self) { self = .boolean(bool) }
         else if let text = try? value.decode(String.self) { self = .string(text) }
         else if let integer = try? value.decode(Int64.self) { self = .integer(integer) }
-        else {
-            do { self = try .number(value.decode(Double.self)) } catch {
-                guard decoder.userInfo[Self.shellNumbers] != nil, var tag = try? decoder.unkeyedContainer(),
-                      tag.count == 2, try tag.decodeNil(), let number = Double(try tag.decode(String.self)),
-                      !number.isFinite else { throw error }
-                self = .number(number.isNaN ? .nan : number)
-            }
-        }
+        else { self = try .number(value.decode(Double.self)) }
     }
 
     static func == (lhs: Self, rhs: Self) -> Bool {

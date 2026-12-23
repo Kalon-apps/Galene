@@ -90,13 +90,15 @@ struct ConfigScriptColumnDetailsIndex {
         for offset in (first + 1) ..< windows.count where membership.admits(windows[offset].token) {
             members.append(windows[offset])
         }
-        if !members.isEmpty {
-            Self.indexMembers(
-                column.column, windows: members.span, engine: engine, geometry: geometry,
-                into: &rows, fullMembership: false
-            )
-            members.removeAll(keepingCapacity: true)
-        }
+        guard !members.isEmpty else { return }
+        var admitted: [NiriWindow] = []
+        swap(&admitted, &members)
+        Self.indexMembers(
+            column.column, windows: admitted.span, engine: engine, geometry: geometry,
+            into: &rows, fullMembership: false
+        )
+        admitted.removeAll(keepingCapacity: true)
+        swap(&admitted, &members)
     }
 
     private static func indexMembers(
@@ -170,8 +172,7 @@ extension WMController {
     }
 
     func writeScriptAppName(_ entry: borrowing WindowState, to row: inout ConfigScriptSnapshotWriter) -> Bool {
-        if case let .hosted(hosted) = entry.target { return row.string(hosted.title) }
-        return appInfoCache.withCachedName(for: entry.pid) { row.string($0) }
+        appInfoCache.withCachedName(for: entry.pid) { row.string($0) }
     }
 
     private func scriptHiddenReason(_ entry: borrowing WindowState) -> UInt32 {

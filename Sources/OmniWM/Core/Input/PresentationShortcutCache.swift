@@ -34,7 +34,7 @@ final class PresentationShortcutCache {
         if toggleChanged {
             let supplied = effectiveBindings.span
             overviewToggleChords.removeAll(keepingCapacity: true)
-            for index in supplied.indices where supplied[index].command == .presentation(.overview) {
+            for index in supplied.indices where supplied[index].command == .toggleOverview {
                 if let chord = supplied[index].binding.chordBinding {
                     overviewToggleChords.append(chord)
                 }
@@ -44,7 +44,7 @@ final class PresentationShortcutCache {
     }
 
     private func matchesLocalBindings(_ settingsBindings: borrowing [HotkeyBinding]) -> Bool {
-        let saved = bindings.span
+        let saved = bindings
         let settings = settingsBindings.span
         var localIndex = 0
         for index in settings.indices where settings[index].command.isPresentationLocal {
@@ -55,10 +55,10 @@ final class PresentationShortcutCache {
     }
 
     private func matchesOverviewToggleChords(_ effectiveBindings: borrowing [HotkeyBinding]) -> Bool {
-        let saved = overviewToggleChords.span
+        let saved = overviewToggleChords
         let effective = effectiveBindings.span
         var chordIndex = 0
-        for index in effective.indices where effective[index].command == .presentation(.overview) {
+        for index in effective.indices where effective[index].command == .toggleOverview {
             guard let chord = effective[index].binding.chordBinding else { continue }
             guard chordIndex < saved.count, saved[chordIndex] == chord else { return false }
             chordIndex += 1

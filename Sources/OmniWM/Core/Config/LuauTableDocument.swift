@@ -22,12 +22,10 @@ struct LuauTableDocument: Sendable {
         var sources: ConfigScriptSources
 
         let filename: String
-        let shellNumbers: Bool
 
-        init(entry: URL?, filename: String, bytes: Int, packageRoot: URL?, shellNumbers: Bool) {
-            self.shellNumbers = shellNumbers
+        init(entry: URL?, filename: String, bytes: Int) {
             self.filename = filename
-            sources = ConfigScriptSources(entry: entry, sourceByteCount: bytes, packageRoot: packageRoot)
+            sources = ConfigScriptSources(entry: entry, sourceByteCount: bytes)
         }
 
         var paths: [[String]] = [[]]
@@ -42,7 +40,7 @@ struct LuauTableDocument: Sendable {
             return try Evaluation(
                 tables: tables, fields: fields, formulas: formulas, comments: comments,
                 returnSites: returnSites,
-                value: SettingsLuauValue.decodeJSON(json, shellNumbers: shellNumbers)
+                value: JSONDecoder().decode(SettingsLuauValue.self, from: json)
             )
         }
 
@@ -81,17 +79,9 @@ struct LuauTableDocument: Sendable {
     static func read(
         _ source: Data,
         at entry: URL?,
-        filename: String,
-        packageRoot: URL? = nil,
-        shellNumbers: Bool = false
+        filename: String
     ) -> SettingsLuauInput {
-        let output = Output(
-            entry: entry,
-            filename: filename,
-            bytes: source.count,
-            packageRoot: packageRoot,
-            shellNumbers: shellNumbers
-        )
+        let output = Output(entry: entry, filename: filename, bytes: source.count)
         let result = Result { try evaluate(source, output: output) }
         return SettingsLuauInput(source: source, modules: output.sources.versions, result: result)
     }
@@ -106,7 +96,7 @@ struct LuauTableDocument: Sendable {
                     data: bytes.bindMemory(to: CChar.self).baseAddress,
                     length: bytes.count
                 ),
-                ConfigScriptLoader.heapLimit, ConfigScriptLoader.cpuBudget, output.shellNumbers,
+                ConfigScriptLoader.heapLimit, ConfigScriptLoader.cpuBudget,
                 Unmanaged.passUnretained(output).toOpaque(),
                 { context, parent, key, start, end, line, literal, record in
                     let out = Unmanaged<Output>.fromOpaque(context!).takeUnretainedValue()

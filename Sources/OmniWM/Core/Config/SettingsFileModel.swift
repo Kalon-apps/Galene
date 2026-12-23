@@ -16,38 +16,23 @@ struct SettingsFileModel: Codable, Equatable {
     var overview: SettingsExport.Overview
     var windowSwitcher: SettingsExport.WindowSwitcher
     var keyboardModes: SettingsExport.KeyboardModes
-    var workspaceBar: SettingsExport.WorkspaceBar
-    var island: SettingsExport.Island
     var gestures: SettingsExport.Gestures
-    var statusBar: SettingsExport.StatusBar
-    var statusMenu: SettingsExport.StatusMenu
-    var hiddenBar: SettingsExport.HiddenBar
-    var launcher: LauncherConfiguration
-    var commandPalette: SettingsExport.CommandPalette
-    var clipboard: SettingsExport.Clipboard
-    var quakeTerminal: SettingsExport.QuakeTerminal
-    var appTheming: SettingsExport.AppTheming
     var scratchpads: SettingsExport.Scratchpads
     var appearance: Appearance
     var hotkeys: [HotkeyBinding]
     var workspaces: [WorkspaceConfiguration]
     var appRules: [AppRule]
-    var monitorBarOverrides: [MonitorBarSettings]
     var monitorOrientationOverrides: [MonitorOrientationSettings]
     var monitorNiriOverrides: [MonitorNiriSettings]
     var monitorDwindleOverrides: [MonitorDwindleSettings]
     var monitorGapOverrides: [MonitorGapSettings]
     var monitorBorderOverrides: [MonitorBorderSettings]
-    var shellPermissions: ShellPermissionDecisions
 
     struct General: Codable, Equatable {
         var hotkeysEnabled: Bool
         var systemHyperTrigger: SystemHyperTrigger
         var hyperKeyModifiers: HyperKeyModifiers
         var defaultLayoutType: LayoutType
-        var preventSleepEnabled: Bool
-        var updateChecksEnabled: Bool
-        var tileSettingsWindow: Bool?
         var ipcEnabled: Bool
         var animationsEnabled: Bool
         var animationSpeed: Double?
@@ -55,7 +40,6 @@ struct SettingsFileModel: Codable, Equatable {
         var workspaceSlideDirection: WorkspaceSlideDirection?
         var focusBorderFadeIn: Bool?
         var focusBorderFadeInDuration: Double?
-        var pausePalettePasteDuringSecureInput: Bool?
         var showSecureInputExplanation: Bool?
         var workspaceAutoBackAndForth: Bool?
         var workspaceSwitchWrapAround: Bool?
@@ -79,9 +63,6 @@ extension SettingsFileModel.General {
             systemHyperTrigger: export.systemHyperTrigger,
             hyperKeyModifiers: export.hyperKeyModifiers,
             defaultLayoutType: export.defaultLayoutType,
-            preventSleepEnabled: export.preventSleepEnabled,
-            updateChecksEnabled: export.updateChecksEnabled,
-            tileSettingsWindow: export.tileSettingsWindow,
             ipcEnabled: export.ipcEnabled,
             animationsEnabled: export.animationsEnabled,
             animationSpeed: AnimationSpeed.normalized(export.animationSpeed),
@@ -89,7 +70,6 @@ extension SettingsFileModel.General {
             workspaceSlideDirection: export.workspaceSlideDirection,
             focusBorderFadeIn: export.focusBorderFadeIn,
             focusBorderFadeInDuration: FocusBorderFadeDuration.normalized(export.focusBorderFadeInDuration),
-            pausePalettePasteDuringSecureInput: export.pausePalettePasteDuringSecureInput,
             showSecureInputExplanation: export.showSecureInputExplanation,
             workspaceAutoBackAndForth: export.workspaceAutoBackAndForth,
             workspaceSwitchWrapAround: export.workspaceSwitchWrapAround,
@@ -98,7 +78,6 @@ extension SettingsFileModel.General {
     }
 
     func applyWorkspaceBehavior(to export: inout SettingsExport) {
-        export.tileSettingsWindow = tileSettingsWindow ?? false
         export.workspaceSlideDirection = workspaceSlideDirection ?? .swipe
         export.workspaceAutoBackAndForth = workspaceAutoBackAndForth ?? false
         export.workspaceSwitchWrapAround = workspaceSwitchWrapAround ?? true
@@ -143,24 +122,12 @@ extension SettingsFileModel {
         overview = try container.decode(SettingsExport.Overview.self, forKey: .overview)
         windowSwitcher = try Self.decodeOptionalTable(.windowSwitcher, from: container) ?? .init()
         keyboardModes = try Self.decodeOptionalTable(.keyboardModes, from: container) ?? .init()
-        workspaceBar = try container.decode(SettingsExport.WorkspaceBar.self, forKey: .workspaceBar)
-        island = try container.decodeIfPresent(SettingsExport.Island.self, forKey: .island) ?? .defaults()
         gestures = try container.decode(SettingsExport.Gestures.self, forKey: .gestures)
-        statusBar = try container.decode(SettingsExport.StatusBar.self, forKey: .statusBar)
-        statusMenu = try Self.decodeStatusMenu(from: container)
-        hiddenBar = try container.decode(SettingsExport.HiddenBar.self, forKey: .hiddenBar)
-        launcher = try container.decodeIfPresent(LauncherConfiguration.self, forKey: .launcher) ?? .init()
-        commandPalette = try Self.decodeOptionalTable(.commandPalette, from: container) ?? .init()
-        clipboard = try container.decode(SettingsExport.Clipboard.self, forKey: .clipboard)
-        quakeTerminal = try container.decode(SettingsExport.QuakeTerminal.self, forKey: .quakeTerminal)
-        appTheming = try Self.decodeOptionalTable(.appTheming, from: container) ?? .init()
         scratchpads = try container.decode(SettingsExport.Scratchpads.self, forKey: .scratchpads)
         appearance = try container.decode(Appearance.self, forKey: .appearance)
         hotkeys = try Self.decodeHotkeys(from: container)
         workspaces = try container.decode([WorkspaceConfiguration].self, forKey: .workspaces)
         appRules = try container.decode([AppRule].self, forKey: .appRules)
-        monitorBarOverrides = try container
-            .decodeIfPresent([MonitorBarSettings].self, forKey: .monitorBarOverrides) ?? []
         monitorOrientationOverrides = try container.decodeIfPresent(
             [MonitorOrientationSettings].self,
             forKey: .monitorOrientationOverrides
@@ -174,8 +141,6 @@ extension SettingsFileModel {
         monitorGapOverrides = try container
             .decodeIfPresent([MonitorGapSettings].self, forKey: .monitorGapOverrides) ?? []
         monitorBorderOverrides = try Self.decodeOptionalTable(.monitorBorderOverrides, from: container) ?? []
-        shellPermissions = try container
-            .decodeIfPresent(ShellPermissionDecisions.self, forKey: .shellPermissions) ?? ShellPermissionDecisions()
     }
 }
 
@@ -194,16 +159,7 @@ extension SettingsFileModel {
         overview = export.overview
         windowSwitcher = export.windowSwitcher
         keyboardModes = export.keyboardModes
-        workspaceBar = export.workspaceBar
-        island = export.island
         gestures = export.gestures
-        statusBar = export.statusBar
-        statusMenu = export.statusMenu
-        hiddenBar = export.hiddenBar
-        launcher = export.launcher
-        commandPalette = export.commandPalette
-        clipboard = export.clipboard
-        quakeTerminal = export.quakeTerminal
         scratchpads = export.scratchpads
         appearance = Appearance(
             tabRailAppIcons: export.tabRailAppIcons,
@@ -212,14 +168,11 @@ extension SettingsFileModel {
         hotkeys = export.hotkeyBindings
         workspaces = export.workspaceConfigurations
         appRules = export.appRules
-        monitorBarOverrides = export.monitorBarSettings
         monitorOrientationOverrides = export.monitorOrientationSettings
         monitorNiriOverrides = export.monitorNiriSettings
         monitorDwindleOverrides = export.monitorDwindleSettings
         monitorGapOverrides = export.monitorGapSettings
         monitorBorderOverrides = export.monitorBorderSettings
-        shellPermissions = export.shellPermissions
-        appTheming = export.appTheming
     }
 
     func toSettingsExport() -> SettingsExport {
@@ -240,10 +193,7 @@ extension SettingsFileModel {
             hotkeyBindings: hotkeys,
             systemHyperTrigger: general.systemHyperTrigger,
             hyperKeyModifiers: general.hyperKeyModifiers,
-            workspaceBar: workspaceBar,
-            island: island,
             scratchpads: scratchpads,
-            monitorBarSettings: monitorBarOverrides,
             appRules: appRules,
             monitorOrientationSettings: monitorOrientationOverrides,
             monitorNiriSettings: monitorNiriOverrides,
@@ -251,24 +201,12 @@ extension SettingsFileModel {
             monitorDwindleSettings: monitorDwindleOverrides,
             monitorGapSettings: monitorGapOverrides,
             monitorBorderSettings: monitorBorderOverrides,
-            preventSleepEnabled: general.preventSleepEnabled,
-            updateChecksEnabled: general.updateChecksEnabled,
             ipcEnabled: general.ipcEnabled,
             gestures: gesturesForExport(),
-            statusBar: statusBarForExport(),
-            statusMenu: statusMenuForExport(),
-            hiddenBar: hiddenBar,
             animationsEnabled: general.animationsEnabled,
             animationSpeed: AnimationSpeed.normalized(general.animationSpeed ?? 1),
             slideWorkspaceSwitches: general.slideWorkspaceSwitches ?? false,
-            pausePalettePasteDuringSecureInput: general.pausePalettePasteDuringSecureInput ?? true,
             showSecureInputExplanation: general.showSecureInputExplanation ?? true,
-            launcher: launcher,
-            commandPalette: commandPalette,
-            clipboard: clipboard,
-            quakeTerminal: quakeTerminal,
-            appTheming: appTheming,
-            shellPermissions: shellPermissions
         )
         general.applyWorkspaceBehavior(to: &export)
         appearance.apply(to: &export)
@@ -291,39 +229,11 @@ extension SettingsFileModel {
         return try HotkeyBindingRegistry.resolve(persisted)
     }
 
-    private static func decodeStatusMenu(
-        from container: KeyedDecodingContainer<CodingKeys>
-    ) throws -> SettingsExport.StatusMenu {
-        try container.decodeIfPresent(SettingsExport.StatusMenu.self, forKey: .statusMenu) ?? .defaults()
-    }
-
     private static func decodeOptionalTable<Table: Decodable>(
         _ key: CodingKeys,
         from container: KeyedDecodingContainer<CodingKeys>
     ) throws -> Table? {
         try container.decodeIfPresent(Table.self, forKey: key)
-    }
-
-    private func statusMenuForExport() -> SettingsExport.StatusMenu {
-        var statusMenu = statusMenu
-        let defaults = SettingsExport.StatusMenu.defaults()
-        statusMenu.showControls = statusMenu.showControls ?? defaults.showControls
-        statusMenu.showControlHelp = statusMenu.showControlHelp ?? defaults.showControlHelp
-        statusMenu.showMenuItems = statusMenu.showMenuItems ?? defaults.showMenuItems
-        statusMenu.hiddenControls = statusMenu.hiddenControls ?? defaults.hiddenControls
-        statusMenu.hiddenMenuItems = statusMenu.hiddenMenuItems ?? defaults.hiddenMenuItems
-        return statusMenu
-    }
-
-    private func statusBarForExport() -> SettingsExport.StatusBar {
-        var statusBar = statusBar
-        statusBar.showIcon = statusBar.showIcon ?? true
-        statusBar.showLayout = statusBar.showLayout ?? false
-        statusBar.enabled = statusBar.enabled ?? true
-        statusBar.pillStyle = statusBar.pillStyle ?? false
-        statusBar.showAllMonitors = statusBar.showAllMonitors ?? false
-        statusBar.showStateBadges = statusBar.showStateBadges ?? true
-        return statusBar
     }
 
     private func gesturesForExport() -> SettingsExport.Gestures {

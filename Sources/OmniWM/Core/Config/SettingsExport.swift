@@ -30,10 +30,7 @@ struct SettingsExport: Equatable {
     var systemHyperTrigger: SystemHyperTrigger
     var hyperKeyModifiers: HyperKeyModifiers
 
-    var workspaceBar: WorkspaceBar
-    var island: Island
     var scratchpads: Scratchpads
-    var monitorBarSettings: [MonitorBarSettings]
 
     var appRules: [AppRule]
     var monitorOrientationSettings: [MonitorOrientationSettings]
@@ -45,38 +42,21 @@ struct SettingsExport: Equatable {
     var monitorGapSettings: [MonitorGapSettings]
     var monitorBorderSettings: [MonitorBorderSettings] = []
 
-    var preventSleepEnabled: Bool
-    var updateChecksEnabled: Bool
-    var tileSettingsWindow = false
     var ipcEnabled: Bool
     var gestures: Gestures
-    var statusBar: StatusBar
-    var statusMenu = StatusMenu.defaults()
-    var hiddenBar: HiddenBar
     var animationsEnabled: Bool
     var animationSpeed: Double
     var slideWorkspaceSwitches = false
     var workspaceSlideDirection = WorkspaceSlideDirection.swipe
     var focusBorderFadeIn = false
     var focusBorderFadeInDuration = FocusBorderFadeDuration.defaultValue
-    var pausePalettePasteDuringSecureInput = true
     var showSecureInputExplanation = true
 
-    var launcher = LauncherConfiguration()
-    var commandPalette = CommandPalette()
 
-    var clipboard: Clipboard
 
-    var quakeTerminal: QuakeTerminal
-    var appTheming = AppTheming()
 
     var tabRailAppIcons = false
     var tabRailMode = TabRailMode.reserved
-    var shellPermissions = ShellPermissionDecisions()
-
-    struct Island: Codable, Equatable {
-        var enabled: Bool
-    }
 
     struct Focus: Codable, Equatable {
         var followsMouse: Bool
@@ -168,22 +148,6 @@ struct SettingsExport: Equatable {
         var selected: SettingsColor
     }
 
-    struct QuakeTerminal: Codable, Equatable {
-        var enabled: Bool
-        var position: QuakeTerminalPosition
-        var widthPercent: Double
-        var heightPercent: Double
-        var animationDuration: Double
-        var autoHide: Bool
-        var opacity: Double?
-        var backgroundEffect: QuakeTerminalBackgroundEffect
-        var backgroundBlurRadius: Int?
-        var monitorMode: QuakeTerminalMonitorMode?
-        var provider: QuakeTerminalProvider?
-        var kitty: KittyQuakeSettings?
-        var foot: FootQuakeSettings?
-    }
-
     struct Borders: Codable, Equatable {
         var enabled: Bool
         var width: Double
@@ -227,86 +191,10 @@ struct SettingsExport: Equatable {
         var mouseWheelSensitivity: Double? = 1.0
     }
 
-    struct StatusBar: Codable, Equatable {
-        var showWorkspaceName: Bool
-        var showAppNames: Bool
-        var useWorkspaceId: Bool
-        var showIcon: Bool? = true
-        var showLayout: Bool? = false
-        var enabled: Bool? = true
-        var pillStyle: Bool? = false
-        var showAllMonitors: Bool? = false
-        var showStateBadges: Bool? = true
-    }
-
-    struct StatusMenu: Codable, Equatable {
-        var showControls: Bool?
-        var showControlHelp: Bool?
-        var showMenuItems: Bool?
-        var hiddenControls: [String]?
-        var hiddenMenuItems: [String]?
-
-        static func defaults() -> Self {
-            Self(
-                showControls: true,
-                showControlHelp: true,
-                showMenuItems: true,
-                hiddenControls: [],
-                hiddenMenuItems: []
-            )
-        }
-    }
-
-    struct HiddenBar: Codable, Equatable {
-        var enabled: Bool
-        var hiddenBundleIDs: [String]
-        var nativeMenuBundleIDs: [String]
-        var rehideIntervalSeconds: Double
-    }
-
     struct Scratchpads: Codable, Equatable {
         var labels: [String: String]
         var autoHide = false
     }
-
-    struct Clipboard: Codable, Equatable {
-        var historyEnabled: Bool
-        var maxItems: Int
-        var maxItemBytes: Int
-        var maxTotalBytes: Int
-        var ignoredTypes: [String]
-
-        init(
-            historyEnabled: Bool,
-            maxItems: Int,
-            maxItemBytes: Int,
-            maxTotalBytes: Int,
-            ignoredTypes: [String] = []
-        ) {
-            self.historyEnabled = historyEnabled
-            self.maxItems = maxItems
-            self.maxItemBytes = maxItemBytes
-            self.maxTotalBytes = maxTotalBytes
-            self.ignoredTypes = ignoredTypes
-        }
-
-        init(from decoder: Decoder) throws {
-            let container = try decoder.container(keyedBy: ClipboardCodingKey.self)
-            historyEnabled = try container.decode(Bool.self, forKey: .historyEnabled)
-            maxItems = try container.decode(Int.self, forKey: .maxItems)
-            maxItemBytes = try container.decode(Int.self, forKey: .maxItemBytes)
-            maxTotalBytes = try container.decode(Int.self, forKey: .maxTotalBytes)
-            ignoredTypes = try container.decodeIfPresent([String].self, forKey: .ignoredTypes) ?? []
-        }
-    }
-}
-
-private enum ClipboardCodingKey: String, CodingKey {
-    case historyEnabled
-    case maxItems
-    case maxItemBytes
-    case maxTotalBytes
-    case ignoredTypes
 }
 
 extension SettingsExport.MouseWarp {

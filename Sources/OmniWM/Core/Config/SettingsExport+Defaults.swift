@@ -4,12 +4,6 @@
 import Foundation
 import OmniWMIPC
 
-extension SettingsExport.Island {
-    static func defaults() -> Self {
-        Self(enabled: false)
-    }
-}
-
 extension SettingsExport {
     static func defaults() -> SettingsExport {
         SettingsExport(
@@ -27,41 +21,19 @@ extension SettingsExport {
             hotkeyBindings: HotkeyBindingRegistry.defaults(),
             systemHyperTrigger: .default,
             hyperKeyModifiers: .default,
-            workspaceBar: WorkspaceBar.defaults(),
-            island: Island.defaults(),
             scratchpads: Scratchpads(labels: [:]),
-            monitorBarSettings: [],
             appRules: BuiltInSettingsDefaults.appRules,
             monitorOrientationSettings: [],
             monitorNiriSettings: [],
             dwindle: Dwindle.defaults(),
             monitorDwindleSettings: [],
             monitorGapSettings: [],
-            preventSleepEnabled: false,
-            updateChecksEnabled: true,
             ipcEnabled: false,
             gestures: Gestures.defaults(),
-            statusBar: StatusBar.defaults(),
-            statusMenu: StatusMenu.defaults(),
-            hiddenBar: HiddenBar.defaults(),
             animationsEnabled: true,
             animationSpeed: 1,
-            clipboard: Clipboard.defaults(),
-            quakeTerminal: QuakeTerminal.defaults(),
             tabRailAppIcons: false,
             tabRailMode: .reserved
-        )
-    }
-}
-
-extension SettingsExport.Clipboard {
-    static func defaults() -> Self {
-        Self(
-            historyEnabled: false,
-            maxItems: 200,
-            maxItemBytes: 8_388_608,
-            maxTotalBytes: 67_108_864,
-            ignoredTypes: []
         )
     }
 }
@@ -170,26 +142,6 @@ extension SettingsExport.Overview {
     }
 }
 
-extension SettingsExport.QuakeTerminal {
-    static func defaults() -> Self {
-        Self(
-            enabled: true,
-            position: .center,
-            widthPercent: 50.0,
-            heightPercent: 50.0,
-            animationDuration: 0.2,
-            autoHide: false,
-            opacity: 1.0,
-            backgroundEffect: .standardBlur,
-            backgroundBlurRadius: QuakeTerminalAppearancePolicy.disabledBackgroundBlurRadius,
-            monitorMode: .focusedWindow,
-            provider: .ghostty,
-            kitty: nil,
-            foot: nil
-        )
-    }
-}
-
 extension SettingsExport.Borders {
     static func defaults() -> Self {
         Self(
@@ -230,23 +182,3 @@ extension SettingsExport.Gestures {
     }
 }
 
-extension SettingsExport.StatusBar {
-    static func defaults() -> Self {
-        Self(
-            showWorkspaceName: false,
-            showAppNames: false,
-            useWorkspaceId: false
-        )
-    }
-}
-
-extension SettingsExport.HiddenBar {
-    static func defaults() -> Self {
-        Self(
-            enabled: true,
-            hiddenBundleIDs: [],
-            nativeMenuBundleIDs: [],
-            rehideIntervalSeconds: 5
-        )
-    }
-}

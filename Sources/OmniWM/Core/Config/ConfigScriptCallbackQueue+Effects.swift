@@ -20,12 +20,8 @@ extension ConfigScriptCallbackQueue {
     }
 
     func report(_ error: ConfigScriptError, to owner: ConfigScriptController) {
-        guard !Task.isCancelled else { return }
-        if owner.callbackQueue === self {
-            owner.reportCallbackError(error)
-        } else if owner.acceptsRecipeQueue(self) {
-            owner.reportRecipeCallbackError(error, from: self)
-        }
+        guard !Task.isCancelled, owner.callbackQueue === self else { return }
+        owner.reportCallbackError(error)
     }
 
     @inline(__always)
@@ -44,7 +40,7 @@ extension ConfigScriptCallbackQueue {
         }
         for index in range ?? commands.indices {
             let dispatch = commands[index]
-            guard !Task.isCancelled, owner.callbackQueue === self || owner.acceptsRecipeQueue(self) else { return }
+            guard !Task.isCancelled, owner.callbackQueue === self else { return }
             if let cause { try feedback.checkLaunch(dispatch, from: cause.function) }
             let outcome: ExternalCommandResult
             if case let .native(.runProgram(arguments)) = dispatch.operation {
@@ -88,7 +84,7 @@ extension ConfigScriptCallbackQueue {
         do throws(ConfigScriptError) {
             for index in commands.indices {
                 let dispatch = commands[index]
-                guard !Task.isCancelled, owner.callbackQueue === self || owner.acceptsRecipeQueue(self) else { break }
+                guard !Task.isCancelled, owner.callbackQueue === self else { break }
                 if case let .launchCapture(request) = dispatch.operation {
                     try checkChainedLaunch(dispatch, origin: origin, now: owner.launchBurstNow?() ?? .now)
                     do {

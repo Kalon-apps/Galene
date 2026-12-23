@@ -18,7 +18,7 @@ struct ConfigScriptSnapshot: Sendable {
         try withExtendedLifetime(reservation) { try bytes.withUnsafeBytes(read) }
     }
 
-    #if DEBUG || OMNIWM_CONFIG_CALLBACK_TRACE || OMNIWM_SCRIPT_ARC_AUDIT
+    #if DEBUG || OMNIWM_CONFIG_CALLBACK_TRACE
         @MainActor static var captures = 0
     #endif
 
@@ -88,8 +88,6 @@ struct ConfigScriptMonitorFrames {
         let session: ConfigScriptSession
         let monitors: UInt64
         let layout: UInt64
-        let barVisibility: UInt64
-        let islandEnabled: Bool
     }
 
     private var key: Key?
@@ -100,9 +98,7 @@ struct ConfigScriptMonitorFrames {
         let key = Key(
             session: controller.scriptSession.identity,
             monitors: monitorRevision,
-            layout: controller.settings.layoutConfigurationRevision,
-            barVisibility: controller.workspaceBarVisibilityRevision,
-            islandEnabled: controller.settings.island.enabled
+            layout: controller.settings.layoutConfigurationRevision
         )
         guard self.key != key else { return }
         self.key = key
@@ -179,7 +175,7 @@ extension WMController {
             reads: reads, session: session, resolution: resolution, to: &output, scratch: &scratch
         )
         appendScriptRecords(reads: reads, origin: origin, resolution: resolution, to: &output, scratch: &scratch)
-        #if DEBUG || OMNIWM_CONFIG_CALLBACK_TRACE || OMNIWM_SCRIPT_ARC_AUDIT
+        #if DEBUG || OMNIWM_CONFIG_CALLBACK_TRACE
             ConfigScriptSnapshot.captures += 1
         #endif
     }
@@ -327,7 +323,6 @@ extension WMController {
               !manager.spaceTopology.isWindowOnKnownInactiveSpace(entry.windowId)
         else { return nil }
         if entry.mode == .floating { return entry.observedState.frame }
-        if case .hosted = entry.target { return nil }
         return axManager.lastAppliedFrame(for: entry.windowId)
     }
 
@@ -376,11 +371,6 @@ extension WMController {
         if reads.contains(.workspaceBar) {
             output.start(tag: UInt8(OMNI_CONFIG_SECTION_WORKSPACE_BAR))
             appendScriptWorkspaceBar(session: origin.session, to: &output, scratch: &scratch.bar)
-            finishScriptList(&output)
-        }
-        if reads.contains(.shell) {
-            output.start(tag: UInt8(OMNI_CONFIG_SECTION_SHELL))
-            appendScriptShell(workspaceBarManager.shellHost?.widgetReport ?? .empty, to: &output)
             finishScriptList(&output)
         }
         appendScriptInactiveDimming(reads: reads, to: &output)
@@ -457,9 +447,6 @@ extension WMController {
     }
 
     private func writeWindowText(_ entry: borrowing WindowState, to row: inout ConfigScriptSnapshotWriter) -> Bool {
-        if case let .hosted(hosted) = entry.target {
-            return row.string(hosted.appId) && row.string(hosted.title)
-        }
         if let bundle = entry.managedReplacementMetadata?.bundleId {
             guard row.string(bundle) else { return false }
         } else if !appInfoCache.withCachedBundleId(for: entry.pid, { row.string($0) }) {

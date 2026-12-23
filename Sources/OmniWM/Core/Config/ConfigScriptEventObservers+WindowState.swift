@@ -11,7 +11,6 @@ struct ConfigScriptObservedWindowStates {
         let issuingGeneration: UInt64
     }
 
-    var minimization: ConfigScriptMinimization?
     var priorModes: [WindowToken: TrackedWindowMode] = [:]
     var priorFullscreen: [WindowToken: Bool] = [:]
     var titlesWithoutMetadata: NSMapTable<WindowHandle, NSString>?
@@ -24,10 +23,7 @@ extension ConfigScriptEventObservers {
     func installWindowStates(on controller: WMController, added: Set<ConfigScriptEventKind>) {
         let manager = controller.workspaceManager
         if added.contains(.windowTitle) { controller.axEventHandler.scriptWindowTitleObserver = self }
-        if added.contains(.windowMinimize) {
-            windowStates.minimization = ConfigScriptMinimization()
-            manager.scriptWindowMinimizeObserver = self
-        }
+        if added.contains(.windowMinimize) { manager.scriptWindowMinimizeObserver = self }
         if added.contains(.windowFullscreen) {
             manager.scriptWindowFullscreenObserver = self
             controller.settings.workspaces.scriptFullscreenObserver = self
@@ -49,7 +45,6 @@ extension ConfigScriptEventObservers {
         }
         if removed.contains(.windowMinimize), manager.scriptWindowMinimizeObserver === self {
             manager.scriptWindowMinimizeObserver = nil
-            windowStates.minimization = nil
         }
         if removed.contains(.windowFullscreen), manager.scriptWindowFullscreenObserver === self {
             manager.scriptWindowFullscreenObserver = nil
@@ -96,29 +91,10 @@ extension ConfigScriptEventObservers {
     func commitMinimization(
         of token: WindowToken, minimized: Bool, in manager: WorkspaceManager, commit: () -> Void
     ) {
-        guard manager.readConfigWindow(token, { $0.target.hostedMetadata?.role == .main }) == true,
-              let recorder = windowStates.minimization
-        else {
-            commit()
-            if manager.scriptWindowMinimizeObserver === self { manager.publishWindowState(
-                .windowMinimize,
-                token: token,
-                value: .minimized(minimized)
-            ) }
-            return
-        }
-        let outer = recorder.active.take()
-        recorder.active = .init(root: token)
         commit()
-        let batch = recorder.active.take()
-        recorder.active = outer
-        batch?.publish(minimized: minimized, observer: self, in: manager)
-    }
-
-    func recordMinimizedChild(_ token: WindowToken, of root: WindowToken, previous: Bool, minimized: Bool) {
-        guard previous != minimized, let recorder = windowStates.minimization,
-              recorder.active?.root == root else { return }
-        recorder.active?.append(token, observer: self)
+        if manager.scriptWindowMinimizeObserver === self {
+            manager.publishWindowState(.windowMinimize, token: token, value: .minimized(minimized))
+        }
     }
 
     func recordFullscreenRequest(
