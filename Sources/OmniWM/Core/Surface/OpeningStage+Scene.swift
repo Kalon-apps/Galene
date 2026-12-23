@@ -14,22 +14,37 @@ extension OpeningStage.Scene {
         windows: [[String: Any]], leavingOut newWindow: Int?, ownPid: pid_t,
         toAppKit: (CGRect) -> CGRect
     ) {
-        let icons = Int(CGWindowLevelForKey(.desktopIconWindow))
-        let tiles = windows.reversed().compactMap { window -> OpeningStage.Tile? in
+        let wallpaper = Int(CGWindowLevelForKey(.desktopWindow)) - 1
+        var backdrop: [UInt32] = []
+        var tiles: [OpeningStage.Tile] = []
+        for window in windows.reversed() {
             guard let id = window[kCGWindowNumber as String] as? Int, id != newWindow,
                   let pid = window[kCGWindowOwnerPID as String] as? pid_t, pid != ownPid,
-                  let layer = window[kCGWindowLayer as String] as? Int, (icons ... 0).contains(layer),
+                  let layer = window[kCGWindowLayer as String] as? Int, (wallpaper ... 0).contains(layer),
                   (window[kCGWindowAlpha as String] as? Double ?? 1) > 0,
+                  // It lists strips of its own, of which there is no picture.
+                  window[kCGWindowOwnerName as String] as? String != "Window Server",
                   let bounds = window[kCGWindowBounds as String] as? NSDictionary,
                   let rect = CGRect(dictionaryRepresentation: bounds)
-            else { return nil }
+            else { continue }
             let place = toAppKit(rect)
             let shown = place.intersection(frame)
             // Windows of other workspaces are parked with a sliver at the edge of the screen.
-            guard !shown.isNull, shown.width > 4, shown.height > 4 else { return nil }
-            return .init(token: WindowToken(pid: pid, windowId: id), frame: place)
+            guard !shown.isNull, shown.width > 4, shown.height > 4 else { continue }
+            if layer <= Int(CGWindowLevelForKey(.desktopIconWindow)) {
+                backdrop.append(UInt32(id))
+            } else {
+                tiles.append(.init(token: WindowToken(pid: pid, windowId: id), frame: place))
+            }
         }
         guard tiles.count <= Self.mostTiles else { return nil }
-        self.init(workspaceId: workspaceId, displayId: displayId, frame: frame, tiles: tiles)
+        self.init(workspaceId: workspaceId, displayId: displayId, frame: frame, backdrop: backdrop, tiles: tiles)
+    }
+
+    /// The windows that can be cut out of one picture of them all: whole on this screen, with nothing in front.
+    var tilesInTheOpen: [OpeningStage.Tile] {
+        tiles.enumerated().filter { index, tile in
+            frame.contains(tile.frame) && !tiles[(index + 1)...].contains { $0.frame.intersects(tile.frame) }
+        }.map(\.element)
     }
 }

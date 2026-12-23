@@ -5,39 +5,52 @@ import AppKit
 /// Tells the opening stage when an app starts, when its window appears and where that window belongs.
 extension LayoutRefreshController {
     func makeOpeningStage() -> OpeningStage {
-        let wallpaper = WorkspaceSwipeBackdrop()
-        return OpeningStage(
+        OpeningStage(system: .init(
+            pictures: { [weak self] scene in
+                guard let scale = self?.monitor(of: scene)?.backingScale,
+                      let capture = SkyLight.shared.screenCapture() else { return nil }
+                return OpeningStage.Pictures(of: scene, scale: scale, capture: capture)
+            },
             picture: { try? await SkyLight.shared.windowPictureDeferred(for: $0) },
+            inPlace: { Self.areInPlace($0) },
             makeSurface: { [weak self] scene, pictures in
-                guard let controller = self?.controller,
-                      let monitor = controller.workspaceManager.monitors.first(where: { $0.displayId == scene.displayId }),
-                      let image = wallpaper.image(for: monitor)
-                else { return nil }
-                defer { wallpaper.clear() }
+                guard let self, let controller, let scale = monitor(of: scene)?.backingScale else { return nil }
                 return OpeningStagePanel(
-                    scene: scene, wallpaper: image, pictures: pictures, scale: monitor.backingScale,
-                    registry: controller.ownedWindowRegistry
+                    scene: scene, pictures: pictures, scale: scale, registry: controller.ownedWindowRegistry
                 )
             }
-        )
+        ))
     }
 
-    /// The user's "animations" switch decides, as for every other movement.
+    private func monitor(of scene: OpeningStage.Scene) -> Monitor? {
+        controller?.workspaceManager.monitors.first { $0.displayId == scene.displayId }
+    }
+
+    private static func areInPlace(_ frames: [WindowToken: CGRect]) -> Bool {
+        let known = SkyLight.shared.queryWindowBounds(frames.keys.compactMap { UInt32(exactly: $0.windowId) })
+        return frames.allSatisfy { token, frame in
+            guard let id = UInt32(exactly: token.windowId), let bounds = known[id] else { return true }
+            let now = ScreenCoordinateSpace.toAppKit(rect: bounds)
+            return abs(now.minX - frame.minX) <= 2 && abs(now.minY - frame.minY) <= 2
+                && abs(now.width - frame.width) <= 2 && abs(now.height - frame.height) <= 2
+        }
+    }
+
     private var showsOpeningStage: Bool {
         guard let controller, layoutState.hasCompletedInitialRefresh else { return false }
-        return controller.motionPolicy.animationsEnabled
-            && ScreenCapturePermissionMonitor.shared.isGranted
+        return ScreenCapturePermissionMonitor.shared.isGranted
             && !controller.isOverviewOpen()
             && !controller.isLockScreenActive
             && !workspaceSwipe.hasPresentation
     }
 
     func appIsStarting(pid: pid_t) {
-        guard showsOpeningStage,
-              NSRunningApplication(processIdentifier: pid)?.activationPolicy == .regular,
-              let scene = currentOpeningScene()
+        guard showsOpeningStage, NSRunningApplication(processIdentifier: pid)?.activationPolicy == .regular
         else { return }
-        openingStage.prepare(scene)
+        openingStage.prepare { [weak self] in
+            guard let self, showsOpeningStage else { return nil }
+            return currentOpeningScene()
+        }
     }
 
     func newWindowAppeared(_ window: WindowServerInfo) {
@@ -58,27 +71,53 @@ extension LayoutRefreshController {
         }
     }
 
+    /// Called before the real windows are told to move.
     func openingStageFollows(_ plan: WorkspaceLayoutPlan) {
-        guard case let .covering(windowId) = openingStage.phase,
-              plan.workspaceId == openingStage.scene?.workspaceId,
-              let newWindow = plan.diff.frameChanges.first(where: { $0.token.windowId == windowId })?.token
+        guard let controller, !plan.isAnimationTick, !plan.isSlideInFlight, !plan.isInteractiveMove,
+              !plan.isInteractiveResize, !plan.diff.frameChanges.isEmpty
         else { return }
-        var frames: [WindowToken: CGRect] = [:]
-        for change in plan.diff.frameChanges { frames[change.token] = change.applicationFrame }
+        if openingStage.hidesRealWindows {
+            guard plan.workspaceId == openingStage.scene?.workspaceId else { return }
+            // While a new window waits for its place, other changes of the layout wait with it.
+            if case let .covering(windowId) = openingStage.phase,
+               !plan.diff.frameChanges.contains(where: { $0.token.windowId == windowId }) { return }
+        } else {
+            guard plan.dwindleAnimationTargetDisposition != nil, coversRearranging(plan.workspaceId) else { return }
+        }
+        openingStage.move(openingChange(for: plan, controller: controller)) { [weak self] in
+            self?.currentOpeningScene()
+        }
+    }
+
+    private func openingChange(for plan: WorkspaceLayoutPlan, controller: WMController) -> OpeningStage.Change {
+        var change = OpeningStage.Change(
+            frames: [:], speed: controller.motionPolicy.animationsEnabled ? controller.motionPolicy.animationSpeed : nil
+        )
+        for moved in plan.diff.frameChanges { change.frames[moved.token] = moved.applicationFrame }
         for case let .hide(token, side) in plan.diff.visibilityChanges {
             guard let tile = openingStage.scene?.tiles.first(where: { $0.token == token }) else { continue }
             let edge = side == .left ? plan.monitor.frame.minX - tile.frame.width : plan.monitor.frame.maxX
-            frames[token] = CGRect(origin: CGPoint(x: edge, y: tile.frame.minY), size: tile.frame.size)
+            change.frames[token] = CGRect(origin: CGPoint(x: edge, y: tile.frame.minY), size: tile.frame.size)
         }
-        openingStage.move(
-            newWindow: newWindow, to: frames, speed: controller?.motionPolicy.animationSpeed ?? 1
-        )
+        change.leaving = Set(controller.workspaceManager.allEntries().filter {
+            $0.workspaceId != plan.workspaceId
+        }.map(\.token))
+        return change
+    }
+
+    /// Dragging with the mouse shows the real windows all the time.
+    private func coversRearranging(_ workspaceId: WorkspaceDescriptor.ID) -> Bool {
+        showsOpeningStage && controller?.activeWorkspace()?.id == workspaceId && NSEvent.pressedMouseButtons == 0
     }
 
     /// While the stage hides them, the real windows go straight to their places.
     var layoutMotion: MotionSnapshot {
-        if case .covering = openingStage.phase, openingStage.hidesRealWindows { return .disabled }
+        if openingStage.hidesRealWindows { return .disabled }
         return controller?.motionPolicy.snapshot() ?? .enabled
+    }
+
+    func rearrangingMotion(in workspaceId: WorkspaceDescriptor.ID) -> MotionSnapshot {
+        coversRearranging(workspaceId) ? .disabled : layoutMotion
     }
 
     private func currentOpeningScene(leavingOut newWindow: Int? = nil) -> OpeningStage.Scene? {

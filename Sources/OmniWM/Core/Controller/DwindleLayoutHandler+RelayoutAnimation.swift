@@ -16,7 +16,7 @@ extension DwindleLayoutHandler {
             transition,
             in: snapshot.workspaceId,
             startTime: now,
-            motion: controller?.layoutRefreshController.layoutMotion ?? .enabled
+            motion: controller?.layoutRefreshController.rearrangingMotion(in: snapshot.workspaceId) ?? .enabled
         )
 
         let animationsActive = snapshot.isActiveWorkspace
