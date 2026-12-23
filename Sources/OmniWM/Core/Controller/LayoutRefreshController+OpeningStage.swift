@@ -100,7 +100,7 @@ extension LayoutRefreshController {
         else { return }
         openingStage.cover(
             WindowToken(pid: pid_t(window.pid), windowId: Int(window.id)),
-            at: ScreenCoordinateSpace.toAppKit(rect: window.frame), current: scene
+            at: ScreenCoordinateSpace.toAppKit(rect: window.frame), current: scene, shown: openingSpeed != nil
         )
     }
 

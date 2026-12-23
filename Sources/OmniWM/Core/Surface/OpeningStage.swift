@@ -90,6 +90,8 @@ final class OpeningStage {
     static let settleStep: Duration = .milliseconds(10)
     /// An app needs a moment to draw itself in its new size.
     static let drawTime: Duration = .milliseconds(16)
+    /// How long an empty window may take to get its content. Some stay empty.
+    static let longestDraw: Duration = .milliseconds(100)
     /// A spring that does not swing has 0.03 % of its way left after this many of its own time units.
     static let springEnd: Double = 10.5
     /// As stiff as the one Niri moves its windows with.
@@ -151,11 +153,12 @@ final class OpeningStage {
         }
     }
 
-    /// The window exists but has no place yet: it stays in the picture where its app has put it.
+    /// The window exists but has no place yet: it stays in the picture where its app has put it, or, when it
+    /// is not `shown`, it is first seen in its place.
     /// `current` is the workspace as it is now, without it.
-    func cover(_ window: WindowToken, at frame: CGRect, current: Scene) {
+    func cover(_ window: WindowToken, at frame: CGRect, current: Scene, shown: Bool = true) {
         guard surface == nil, show(current) else { return }
-        surface?.add(window, system.arrivals([window: frame])[window]?.picture, at: frame, appears: false)
+        if shown { surface?.add(window, system.arrivals([window: frame])[window]?.picture, at: frame, appears: false) }
         scene?.tiles.append(Tile(token: window, frame: frame))
         phase = .covering(windowId: window.windowId)
         end(after: Self.longestCover)
@@ -302,20 +305,32 @@ final class OpeningStage {
                 waited += Self.settleStep
             }
             guard (try? await system.sleep(Self.drawTime)) != nil, !Task.isCancelled else { return }
-            if change.speed != nil {
-                // All at the same time: each is one more wait for an app.
-                let asked = (self?.undrawn ?? []).map { token in (token, Task { await system.picture(token) }) }
-                var fresh: [(WindowToken, CGImage)] = []
-                for (token, image) in asked { if let image = await image.value { fresh.append((token, image)) } }
-                guard !Task.isCancelled, let self else { return }
+            // All at the same time: each is one more wait for an app.
+            let asked = (self?.undrawn ?? []).map { token in (token, Task { await Self.drawn(token, system) }) }
+            var fresh: [(WindowToken, CGImage)] = []
+            for (token, image) in asked { if let image = await image.value { fresh.append((token, image)) } }
+            guard !Task.isCancelled else { return }
+            if change.speed != nil, let self {
                 startHeld()
                 for (token, image) in fresh { surface?.redraw(token, as: image) }
-                undrawn = []
             }
+            self?.undrawn = []
             guard !Task.isCancelled, let self else { return }
             hasSettled = true
             finishIfDone(fade: change.speed == nil ? 0 : Self.fade)
         }
+    }
+
+    /// The window with its content. One that has only just begun is empty, so it gets a little time.
+    private static func drawn(_ token: WindowToken, _ system: System) async -> CGImage? {
+        var image = await system.picture(token)
+        var waited = Duration.zero
+        while waited < longestDraw, image.map(Look.isPlain) ?? true {
+            guard (try? await system.sleep(settleStep)) != nil else { break }
+            waited += settleStep
+            image = await system.picture(token)
+        }
+        return image
     }
 
     private func glideEnded(_ turn: Int) {

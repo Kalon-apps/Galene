@@ -43,6 +43,7 @@ final class OpeningStageTests: XCTestCase {
     private var waits: [(duration: Duration, end: CheckedContinuation<Void, Never>)] = []
     private var canPicture = true
     private var arrived = true
+    private var hasDrawn = true
     private var photographs = 0
     private let appPlace = CGRect(x: 300, y: 200, width: 400, height: 300)
 
@@ -68,7 +69,7 @@ final class OpeningStageTests: XCTestCase {
             arrivals: { [unowned self] places in
                 places.mapValues { .init(picture: Self.image, from: appPlace, to: $0) }
             },
-            picture: { _ in Self.image },
+            picture: { [unowned self] _ in hasDrawn ? Self.image : Self.empty },
             inPlace: { [unowned self] _ in arrived },
             makeSurface: { [unowned self] _, _ in
                 surfaces.append(Surface())
@@ -81,10 +82,17 @@ final class OpeningStageTests: XCTestCase {
         ))
     }
 
-    private static let image = CGContext(
-        data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
-        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-    )!.makeImage()!
+    private static let image = picture(lines: true), empty = picture(lines: false)
+
+    private static func picture(lines: Bool) -> CGImage {
+        let context = CGContext(
+            data: nil, width: 2, height: 2, bitsPerComponent: 8, bytesPerRow: 8,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        )!
+        context.setFillColor(gray: 1, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: lines ? 1 : 2, height: 2))
+        return context.makeImage()!
+    }
 
     private func settle() async {
         for _ in 0 ..< 20 { await Task.yield() }
@@ -204,6 +212,43 @@ final class OpeningStageTests: XCTestCase {
         stage.move(split()) { self.alone }
         await drawn()
         XCTAssertEqual(surfaces.first?.glidesWhenRedrawn, [1, 1], "a window that does not move yet cannot take one")
+        await finish()
+    }
+
+    /// Without animations a new window is seen for the first time in its place.
+    func testWithoutAnimationsTheNewWindowIsNotShownWhereItsAppPutsIt() async {
+        let stage = stage()
+        stage.cover(new, at: appPlace, current: alone, shown: false)
+        XCTAssertEqual(surfaces.count, 1)
+        stage.move(split(speed: nil)) { nil }
+        await drawn()
+        XCTAssertEqual(surfaces.first?.added, [:])
+        XCTAssertEqual(surfaces.first?.glides.count, 0)
+        XCTAssertEqual(surfaces.first?.removedWithFade, 0)
+        await finish()
+    }
+
+    func testAnEmptyWindowStaysCoveredUntilItHasContent() async {
+        hasDrawn = false
+        let stage = stage()
+        stage.cover(new, at: appPlace, current: alone, shown: false)
+        stage.move(split(speed: nil)) { nil }
+        await drawn()
+        XCTAssertNil(surfaces.first?.removedWithFade)
+        hasDrawn = true
+        await passTime(OpeningStage.settleStep)
+        XCTAssertEqual(surfaces.first?.removedWithFade, 0)
+        await finish()
+    }
+
+    /// Some windows really are empty.
+    func testAWindowThatStaysEmptyIsNotWaitedForLong() async {
+        hasDrawn = false
+        let stage = stage()
+        stage.move(split(speed: nil)) { self.alone }
+        await drawn()
+        for _ in 0 ..< 12 { await passTime(OpeningStage.settleStep) }
+        XCTAssertEqual(surfaces.first?.removedWithFade, 0)
         await finish()
     }
 
