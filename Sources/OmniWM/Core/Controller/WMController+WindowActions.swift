@@ -15,16 +15,20 @@ extension WMController {
     /// Puts the app in front away with everything it has open; it keeps running.
     func hideFocusedApp() -> ExternalCommandResult {
         guard let target = frontTarget(), target.pid != getpid() else { return .notFound }
-        return hideApp(target.pid) ? .executed : .windowActionFailed
+        hideApp(target.pid)
+        return .executed
     }
 
     /// The app in front counts, also when its window is one the window manager does not arrange.
     private func frontTarget() -> WindowCloser.Target? {
-        let token = focusedManagedTokenForCommand()
-        if let front = frontAppProvider(), front.pid != token?.pid {
-            return .init(pid: front.pid, bundleId: front.bundleId, windowId: Self.focusedWindow(of: front.pid)?.windowId)
+        if let front = frontAppProvider() {
+            // A frozen app gives no answer, so what is already known about its windows comes first.
+            let selected = workspaceManager.selectedManagedToken
+            let window = selected?.pid == front.pid ? selected?.windowId
+                : Self.focusedWindow(of: front.pid)?.windowId ?? windowCloser.onlyWindow(of: front.pid)
+            return .init(pid: front.pid, bundleId: front.bundleId, windowId: window)
         }
-        return token.map {
+        return focusedManagedTokenForCommand().map {
             .init(
                 pid: $0.pid, bundleId: NSRunningApplication(processIdentifier: $0.pid)?.bundleIdentifier,
                 windowId: $0.windowId

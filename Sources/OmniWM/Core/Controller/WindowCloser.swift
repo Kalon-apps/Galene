@@ -56,6 +56,11 @@ final class WindowCloser {
         ].contains(bundleId) || bundleId == "dev.dbar" || bundleId.hasPrefix("dev.dbar.")
     }
 
+    func onlyWindow(of pid: pid_t) -> Int? {
+        let open = system.openWindows(pid)
+        return open.count == 1 ? open.first : nil
+    }
+
     func close(_ target: Target) -> Bool {
         let press = target.windowId == nil ? .noButton : system.pressClose(target)
         guard !Self.neverEnds(target.bundleId, pid: target.pid),

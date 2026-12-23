@@ -180,10 +180,24 @@ final class WindowCloserTests: XCTestCase {
         XCTAssertTrue(own.running)
     }
 
+    /// A frozen app cannot say which window is in front, but with one window open there is no doubt.
+    func testAFrozenAppInFrontIsForcedToEnd() async {
+        let controller = WindowAdmissionTestSupport.controller(prefix: "WindowCloserTests")
+        let app = App()
+        app.windows = [7]
+        app.press = .noAnswer
+        app.answers = false
+        controller.windowCloser = app.closer
+        controller.frontAppProvider = { (4242, "org.example.app") }
+        XCTAssertEqual(controller.commandHandler.performCommand(.windowState(.close)), .executed)
+        await app.closer.running[4242]?.value
+        XCTAssertEqual(app.events, ["close", "force"])
+    }
+
     func testHideReachesTheAppInFrontAndNeverTheWindowManager() {
         let controller = WindowAdmissionTestSupport.controller(prefix: "WindowCloserTests")
         var hidden: [pid_t] = []
-        controller.hideApp = { hidden.append($0); return true }
+        controller.hideApp = { hidden.append($0) }
         XCTAssertEqual(controller.commandHandler.performCommand(.windowState(.hideApp)), .notFound)
         controller.frontAppProvider = { (4242, "org.example.app") }
         XCTAssertEqual(controller.commandHandler.performCommand(.windowState(.hideApp)), .executed)

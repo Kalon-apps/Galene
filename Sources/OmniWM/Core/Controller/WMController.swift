@@ -168,7 +168,7 @@ final class WMController {
     @ObservationIgnored
     var frontAppProvider: @MainActor () -> (pid: pid_t, bundleId: String?)? = { nil }
     @ObservationIgnored
-    var hideApp: @MainActor (pid_t) -> Bool = { NSRunningApplication(processIdentifier: $0)?.hide() ?? false }
+    var hideApp: @MainActor (pid_t) -> Void = { NSRunningApplication(processIdentifier: $0)?.hide() }
     @ObservationIgnored
     private(set) var windowActionHandlerStorage: WindowActionHandler?
     var windowActionHandler: WindowActionHandler {
