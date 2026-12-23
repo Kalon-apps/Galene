@@ -16,14 +16,6 @@ extension WorkspaceManager {
     }
 
     @discardableResult
-    func removeHostedWindow(_ token: WindowToken) -> WindowState? {
-        guard let entry = windowQueries.entry(for: token),
-              entry.target.hostedMetadata != nil
-        else { return nil }
-        return removeTrackedWindow(entry, restoreCatalog: persistedRestoreCatalogStore)
-    }
-
-    @discardableResult
     func removeWindowsForApp(pid: pid_t) -> Set<WorkspaceDescriptor.ID> {
         let entriesToRemove = entries(forPid: pid)
         guard !entriesToRemove.isEmpty else { return [] }
@@ -79,9 +71,6 @@ extension WorkspaceManager {
     }
 
     func setWorkspace(for token: WindowToken, to workspace: WorkspaceDescriptor.ID) {
-        if let parent = entry(for: token)?.target.hostedMetadata?.role.parent {
-            guard hostedFamilyRoot(for: token) == parent, entry(for: parent)?.workspaceId == workspace else { return }
-        }
         let previousWorkspace = windowQueries.workspace(for: token)
         guard previousWorkspace != workspace else { return }
         quietArrivalTokens.remove(token)
@@ -118,10 +107,6 @@ extension WorkspaceManager {
     }
 
     func setHiddenState(_ state: HiddenState?, for token: WindowToken) {
-        if let parent = withEntry(token, { $0.target.hostedMetadata?.role.parent }) ?? nil {
-            guard hostedFamilyRoot(for: token) == parent,
-                  (withEntry(parent, { $0.hiddenState?.reason }) ?? nil) == state?.reason else { return }
-        }
         guard windowQueries.hiddenState(for: token) != state else { return }
         guard let workspaceId = workspace(for: token) else { return }
         recordReconcileEvent(

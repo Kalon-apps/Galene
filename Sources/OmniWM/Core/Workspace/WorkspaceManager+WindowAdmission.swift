@@ -133,51 +133,6 @@ extension WorkspaceManager {
     }
 
     @discardableResult
-    func addHostedWindow(
-        token: WindowToken,
-        metadata: HostedWindowMetadata,
-        to workspace: WorkspaceDescriptor.ID,
-        initialFrame: CGRect
-    ) -> WindowToken? {
-        guard token.pid == getpid(), token.windowId > 0,
-              !metadata.appId.isEmpty,
-              metadata.minimumSize.width.isFinite, metadata.minimumSize.width > 0,
-              metadata.minimumSize.height.isFinite, metadata.minimumSize.height > 0,
-              initialFrame.origin.x.isFinite, initialFrame.origin.y.isFinite,
-              initialFrame.width.isFinite, initialFrame.width > 0,
-              initialFrame.height.isFinite, initialFrame.height > 0,
-              windowQueries.entry(forWindowId: token.windowId) == nil
-        else { return nil }
-        if let parent = metadata.role.parent {
-            guard let entry = entry(for: parent), let owner = entry.target.hostedMetadata,
-                  owner.role == .main, owner.instanceID == metadata.instanceID,
-                  entry.workspaceId == workspace else { return nil }
-        }
-        recordReconcileEvent(
-            .windowAdmitted(
-                token: token,
-                workspaceId: workspace,
-                monitorId: monitorId(for: workspace),
-                mode: metadata.role == .main && !metadata.admitsFloating ? .tiling : .floating,
-                target: .hosted(metadata),
-                ruleEffects: .none,
-                admissionHints: .none,
-                lifetimeAuthority: .directLifecycle,
-                adoptNativeFocus: false,
-                managedReplacementMetadata: nil,
-                source: .workspaceManager,
-                initialFrame: initialFrame
-            )
-        )
-        reserveScriptWindowGeometry()
-        if let handle = windowQueries.handle(for: token) {
-            onWindowPresenceObserved?(handle)
-        }
-        if scriptWindowOpenObserver != nil { publishOpenedWindow(token) }
-        return token
-    }
-
-    @discardableResult
     func promoteLifetimeAuthorityForObservedTopLevelWindows(_ tokens: Set<WindowToken>) -> Bool {
         var promotableTokens: Set<WindowToken> = []
         for token in tokens where windowQueries.withEntry(token, {

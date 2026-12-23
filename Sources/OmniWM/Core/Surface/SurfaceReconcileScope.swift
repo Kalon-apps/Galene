@@ -5,7 +5,6 @@ extension SurfaceReconciler {
     enum ReconcileScope: Int, Comparable {
         case barsOnly = -1
         case borderOnly
-        case bordersAndBars
         case fullScene
 
         func coalesced(with other: Self) -> Self {

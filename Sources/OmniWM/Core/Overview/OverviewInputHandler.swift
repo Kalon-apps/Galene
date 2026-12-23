@@ -257,7 +257,7 @@ extension OverviewInputHandler {
         guard !windowSession.isTabPickerOpen else { return .blocked }
 
         switch command {
-        case .presentation(.overview):
+        case .toggleOverview:
             controller?.toggle()
             return .handled
         case let .focus(direction):

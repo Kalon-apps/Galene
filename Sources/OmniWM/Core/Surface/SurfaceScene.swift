@@ -8,8 +8,6 @@ enum SurfaceKind: String, CaseIterable, Hashable, Sendable {
     case border
     case parkingEdgeMask
     case niriEdgePicture
-    case workspaceBar
-    case shellIsland
     case overview
     case workspaceSwipe
     case nativeFullscreenPlaceholder
@@ -18,11 +16,7 @@ enum SurfaceKind: String, CaseIterable, Hashable, Sendable {
     case keyboardModeIndicator
     case dragGhost
     case utility
-    case quake
-    case launchOverlay
     case secureInputIndicator
-    case hiddenBarPanel
-    case statusPanel
 
     static let gestureTransparent: [SurfaceKind] = [.parkingEdgeMask, .niriEdgePicture]
 }
@@ -198,13 +192,9 @@ final class SurfaceScene {
         return true
     }
 
-    func containsInteractive(
-        point: CGPoint, excluding kinds: [SurfaceKind] = [], excludingWindow: NSWindow? = nil
-    ) -> Bool {
-        let excludedWindowID = excludingWindow.map(ObjectIdentifier.init)
-        return nodesByID.values.contains { node in
+    func containsInteractive(point: CGPoint, excluding kinds: [SurfaceKind] = []) -> Bool {
+        nodesByID.values.contains { node in
             guard !kinds.contains(node.policy.kind),
-                  excludedWindowID == nil || node.windowObjectIdentifier != excludedWindowID,
                   node.policy.hitTestPolicy != .passthrough,
                   isVisible(node)
             else {

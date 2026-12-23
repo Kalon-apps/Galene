@@ -23,10 +23,6 @@ extension WorkspaceManager {
         guard let (workspaceId, isMinimized) = withEntry(token, { ($0.workspaceId, $0.observedState.isMinimized) }),
               isMinimized != minimized
         else { return false }
-        if let parent = withEntry(token, { $0.target.hostedMetadata?.role.parent }) ?? nil {
-            guard hostedFamilyRoot(for: token) == parent,
-                  withEntry(parent, { $0.observedState.isMinimized }) == minimized else { return false }
-        }
         func commit() {
             let txn = recordReconcileEvent(.windowMinimizedChanged(
                 token: token,

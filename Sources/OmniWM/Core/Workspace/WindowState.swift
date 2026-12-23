@@ -133,65 +133,13 @@ struct FloatingState: Equatable {
     var restoreToFloating: Bool
 }
 
-enum HostedWindowRole: Equatable, Sendable {
-    case main
-    case sheet(parent: WindowToken, declarationID: String)
-    case utility(parent: WindowToken, declarationID: String)
-
-    var parent: WindowToken? {
-        switch self {
-        case .main: nil
-        case let .sheet(parent, _),
-             let .utility(parent, _): parent
-        }
-    }
-
-    var declarationID: String? {
-        switch self {
-        case .main: nil
-        case let .sheet(_, id),
-             let .utility(_, id): id
-        }
-    }
-
-    var isSheet: Bool {
-        switch self {
-        case .sheet: true
-        case .main,
-             .utility: false
-        }
-    }
-}
-
-struct HostedWindowMetadata: Equatable, Sendable {
-    let appId: String
-    let title: String
-    let minimumSize: CGSize
-    var icon = "app"
-    var instanceID = UUID()
-    var rootID = UUID()
-    var role = HostedWindowRole.main
-    var admitsFloating = false
-}
-
-extension HostedWindowMetadata {
-    static let settingsAppID = Bundle.main.bundleIdentifier ?? "com.barut.OmniWM"
-    static let settingsIcon = "gearshape"
-}
-
 enum WindowTarget: Equatable, Sendable {
     case external(AXWindowRef)
-    case hosted(HostedWindowMetadata)
     case steamUpdater
 
     var axRef: AXWindowRef? {
         guard case let .external(reference) = self else { return nil }
         return reference
-    }
-
-    var hostedMetadata: HostedWindowMetadata? {
-        guard case let .hosted(metadata) = self else { return nil }
-        return metadata
     }
 }
 

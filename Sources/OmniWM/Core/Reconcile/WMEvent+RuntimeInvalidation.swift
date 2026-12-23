@@ -17,7 +17,6 @@ extension WMEvent {
              .topologyChanged:
             true
         case .floatingGeometryUpdated,
-             .hostedWindowGeometryObserved,
              .focusFallbackRemembered,
              .focusForgotten,
              .focusLeaseChanged,

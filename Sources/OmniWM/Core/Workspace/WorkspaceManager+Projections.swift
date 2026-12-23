@@ -42,7 +42,7 @@ extension WorkspaceManager {
 
     func isWorkspaceOutsideVisibleSessions(_ workspaceId: WorkspaceDescriptor.ID) -> Bool {
         let sessions = monitorSessionSnapshots
-        let currentMonitors = monitors.span
+        let currentMonitors = monitors
         for index in currentMonitors.indices {
             guard let visible = sessions[currentMonitors[index].id]?.visibleWorkspaceId,
                   visible != workspaceId, workspaceCatalog.contains(visible)

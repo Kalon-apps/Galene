@@ -26,8 +26,7 @@ enum SurfaceDerivation {
             tabRails: world.tabRailInfos(),
             tabRailStyle: world.tabRailStyle,
             placeholders: world.nativeFullscreenPlaceholders(),
-            bars: world.barSurfaces(),
-            islands: world.islandSurfaces(),
+            bars: world.workspaceBarProjections(),
             parkingEdgeMasks: world.parkingEdgeMasks(),
             niriColumns: niriColumnsForIPC || niriColumnsAreFlexOnly
                 ? world.niriColumnSummaries(usesLiveBackingScale: niriColumnsForIPC) : [:],
@@ -102,7 +101,7 @@ enum SurfaceDerivation {
         guard sharedConfig.enabled else { return nil }
         guard let token = world.borderFocusToken,
               let entry = world.entry(for: token),
-              entry.target.hostedMetadata?.role.isSheet != true, !entry.ruleEffects.hidesFocusBorder
+              !entry.ruleEffects.hidesFocusBorder
         else {
             return nil
         }

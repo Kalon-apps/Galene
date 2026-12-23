@@ -17,8 +17,7 @@ final class OverviewWindowFacts {
     }
 
     func windowFrame(_ entry: WindowState) -> CGRect? {
-        guard entry.axRef != nil else { return wmController?.shellAppWindowManager.frame(for: entry.token) }
-        return environment.windowFrame(entry)
+        entry.axRef == nil ? nil : environment.windowFrame(entry)
     }
 
     func makeOverviewWindowData(
@@ -27,7 +26,7 @@ final class OverviewWindowFacts {
         appInfoCache: AppInfoCache
     ) -> OverviewWindowLayoutData {
         let presentation = appInfoCache.presentation(for: entry, title: environment.windowTitle(entry))
-        let title = presentationTitle(for: entry, fallback: presentation.title ?? "")
+        let title = presentation.title ?? ""
         return OverviewWindowLayoutData(
             token: entry.token,
             workspaceId: entry.workspaceId,
@@ -38,13 +37,6 @@ final class OverviewWindowFacts {
             isNativeFullscreen: entry.layoutReason == .nativeFullscreen,
             floatingPreviewFrame: floatingPreviewFrame(for: entry)
         )
-    }
-
-    func presentationTitle(for entry: WindowState, fallback: String) -> String {
-        guard let metadata = entry.target.hostedMetadata else { return fallback }
-        guard metadata.role == .main,
-              wmController?.shellAppWindowManager.activeSheet(for: entry.token) != nil else { return metadata.title }
-        return metadata.title + " — " + "Dialog open"
     }
 
     func floatingPreviewFrame(for entry: WindowState) -> CGRect? {
@@ -67,12 +59,11 @@ final class OverviewWindowFacts {
         _ entry: WindowState,
         workspaceManager: WorkspaceManager
     ) -> Bool {
-        entry.target.hostedMetadata?.role.isSheet != true
-            && !workspaceManager.isWindowSuppressedByMacOS(entry.token)
+        !workspaceManager.isWindowSuppressedByMacOS(entry.token)
     }
 
     func isStructurallyMutable(_ entry: WindowState) -> Bool {
-        entry.layoutReason == .standard && entry.target.hostedMetadata?.role.parent == nil
+        entry.layoutReason == .standard
     }
 
     func cachedNiriSnapshot(

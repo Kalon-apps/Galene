@@ -7,12 +7,7 @@ import Foundation
 
 enum FocusPolicyLeaseOwner: String, Equatable {
     case foreignTransientUI = "foreign_transient_ui"
-    case nativeMenu = "native_menu"
-    case statusPanel = "status_panel"
-    case commandPalette = "command_palette"
     case windowSwitcher = "window_switcher"
-    case workspaceBarRename = "workspace_bar_rename"
-    case shellIsland = "shell_island"
     case windowCloseFocusRecovery = "window_close_focus_recovery"
     case nativeAppSwitch = "native_app_switch"
 }
@@ -26,8 +21,6 @@ struct FocusPolicyLease: Equatable {
 
 enum FocusPolicyRequest: Equatable {
     case focusFollowsMouse
-    case managedAppActivation(source: ActivationEventSource)
-    case managedFocusRecovery
     case windowFronting
 }
 
@@ -46,12 +39,7 @@ struct FocusPolicyDecision: Equatable {
 final class FocusPolicyEngine {
     private static let effectiveLeasePriority: [FocusPolicyLeaseOwner] = [
         .foreignTransientUI,
-        .nativeMenu,
-        .statusPanel,
-        .commandPalette,
         .windowSwitcher,
-        .workspaceBarRename,
-        .shellIsland,
         .windowCloseFocusRecovery,
         .nativeAppSwitch
     ]
@@ -128,14 +116,6 @@ final class FocusPolicyEngine {
                 return .deny(reason: "screenshot_selection")
             }
             return .allow
-        case let .managedAppActivation(source):
-            if let menuLease = leasesByOwner[.nativeMenu], !source.isAuthoritative {
-                return .deny(reason: menuLease.reason)
-            }
-            return .allow
-        case .managedFocusRecovery:
-            guard let lease = leasesByOwner[.statusPanel] else { return .allow }
-            return .deny(reason: lease.reason)
         case .windowFronting:
             guard let lease = leasesByOwner[.foreignTransientUI] else { return .allow }
             return .deny(reason: lease.reason)

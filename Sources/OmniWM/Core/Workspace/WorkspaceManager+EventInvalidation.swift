@@ -72,8 +72,7 @@ extension WorkspaceManager {
         case let .hiddenStateChanged(token, workspaceId, _, hiddenState, _):
             noteHiddenStateInvalidation(hiddenState, of: token, in: workspaceId)
 
-        case let .floatingGeometryUpdated(_, workspaceId, _, _, _, _, _),
-             let .hostedWindowGeometryObserved(_, workspaceId, _, _, _):
+        case let .floatingGeometryUpdated(_, workspaceId, _, _, _, _, _):
             noteInvalidation(
                 workspaceId: workspaceId,
                 domains: [.workspace, .layout],

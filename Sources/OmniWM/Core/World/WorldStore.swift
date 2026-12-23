@@ -74,7 +74,6 @@ final class WorldStore {
                 false
             }
             preMutate()
-            let familyEvents = hostedFamilyEvents(for: event, monitors: monitors)
             applyWindowMutationBeforePlan(event, monitors: monitors)
             let existingEntry = event.token.flatMap { model.entry(for: $0) }
             let normalizedEvent = EventNormalizer.normalize(
@@ -90,12 +89,10 @@ final class WorldStore {
                 monitors: monitors,
                 windowExistedBeforeMutation: windowExistedBeforeMutation
             )
-            var resolvedPlan = resolvePlan(plan, normalizedEvent.token, reducerSnapshot)
-            applyHostedFamilyEvents(familyEvents, monitors: monitors, snapshot: snapshot, plan: &resolvedPlan)
+            let resolvedPlan = resolvePlan(plan, normalizedEvent.token, reducerSnapshot)
             applyWindowRemovalAfterPlan(event, monitors: monitors)
 
-            var committedSnapshot = resolvedPlan.mutatesRuntimeState || event.mutatesSnapshotAfterPlan || !familyEvents
-                .isEmpty
+            var committedSnapshot = resolvedPlan.mutatesRuntimeState || event.mutatesSnapshotAfterPlan
                 ? snapshot()
                 : reducerSnapshot
             completeSnapshot(&committedSnapshot)
@@ -192,7 +189,6 @@ final class WorldStore {
 
         case .topLevelInventoryObserved,
              .floatingGeometryUpdated,
-             .hostedWindowGeometryObserved,
              .floatingStateChanged,
              .manualLayoutOverrideChanged,
              .niriPlacementsResolved,

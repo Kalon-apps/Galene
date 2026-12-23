@@ -74,21 +74,21 @@ extension WorkspaceSwipePreview {
             guard let id = UInt32(exactly: items[index].token.windowId) else { return nil }
             return ranks[id]
         }
-        withTemporaryAllocation(of: (index: Int, rank: Int).self, capacity: items.count) { ranked in
+        withUnsafeTemporaryAllocation(of: (index: Int, rank: Int).self, capacity: items.count) { ranked in
+            var count = 0
             for index in items.indices {
-                if let rank = rank(at: index) { ranked.append((index, rank)) }
+                guard let rank = rank(at: index) else { continue }
+                ranked.initializeElement(at: count, to: (index, rank))
+                count += 1
             }
-            var elements = ranked.mutableSpan
-            elements.withUnsafeMutableBufferPointer { buffer in
-                var order = buffer
-                order.sort { $0.rank > $1.rank }
-            }
+            var order = UnsafeMutableBufferPointer(rebasing: ranked[..<count])
+            order.sort { $0.rank > $1.rank }
             var next = 0
             for index in items.indices {
                 if rank(at: index) == nil {
                     draw(index)
                 } else {
-                    draw(ranked[next].index)
+                    draw(order[next].index)
                     next += 1
                 }
             }

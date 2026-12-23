@@ -4,17 +4,12 @@
 import Foundation
 
 enum WorkspaceBarAppKey: Equatable {
-    case hosted(UInt64)
     case bundle(UInt64)
     case process(pid_t)
 
-    static func hosted(appId: borrowing String) -> Self {
-        .hosted(hash(appId.utf8, folding: false))
-    }
-
     static func bundle(_ bundleId: borrowing String) -> Self? {
         let bytes = trimmed(bundleId.utf8)
-        return bytes.isEmpty ? nil : .bundle(hash(bytes, folding: true))
+        return bytes.isEmpty ? nil : .bundle(hash(bytes))
     }
 
     static func sameBundle(_ first: borrowing String, _ second: borrowing String) -> Bool {
@@ -28,10 +23,10 @@ enum WorkspaceBarAppKey: Equatable {
         return bytes[start ... end]
     }
 
-    private static func hash(_ bytes: some Sequence<UInt8>, folding: Bool) -> UInt64 {
+    private static func hash(_ bytes: some Sequence<UInt8>) -> UInt64 {
         var hash: UInt64 = 0xCBF2_9CE4_8422_2325
         for byte in bytes {
-            hash = (hash ^ UInt64(folding ? folded(byte) : byte)) &* 0x0000_0100_0000_01B3
+            hash = (hash ^ UInt64(folded(byte))) &* 0x0000_0100_0000_01B3
         }
         return hash
     }
@@ -56,7 +51,7 @@ protocol WorkspaceBarPillSource {
 struct WorkspaceBarPill {
     let position: Int
     let first: Int
-    let key: WorkspaceBarAppKey?
+    let key: WorkspaceBarAppKey
     var start = 0
     var count = 0
     var hiddenCount = 0
@@ -87,20 +82,14 @@ struct WorkspaceBarPillGrouping {
     private var nextSlot: [Int] = []
 
     @MainActor
-    mutating func group(count: Int, deduplicating: Bool, source: some WorkspaceBarPillSource) {
+    mutating func group(count: Int, source: some WorkspaceBarPillSource) {
         pills.removeAll(keepingCapacity: true)
         pillOfMember.removeAll(keepingCapacity: true)
         for member in 0 ..< count {
-            let key = deduplicating ? source.key(of: member) : nil
-            var pill = pills.endIndex
-            if let key {
-                for candidate in pills.indices
-                    where pills[candidate].key == key && source.isSameApp(member, as: pills[candidate].first)
-                {
-                    pill = candidate
-                    break
-                }
-            }
+            let key = source.key(of: member)
+            let pill = pills.firstIndex {
+                $0.key == key && source.isSameApp(member, as: $0.first)
+            } ?? pills.endIndex
             if pill == pills.endIndex {
                 pills.append(WorkspaceBarPill(position: pill, first: member, key: key))
             }

@@ -32,35 +32,33 @@ extension WorkspaceManager {
     func nextWorkspaceInOrder(
         on monitorId: Monitor.ID,
         from workspaceId: WorkspaceDescriptor.ID,
-        wrapAround: Bool,
-        skipEmpty: Bool = false
+        wrapAround: Bool
     ) -> WorkspaceDescriptor? {
         adjacentWorkspaceInOrder(
             on: monitorId,
             from: workspaceId,
             offset: 1,
-            wrapAround: wrapAround,
-            skipEmpty: skipEmpty
+            wrapAround: wrapAround
         )
     }
 
     func previousWorkspaceInOrder(
         on monitorId: Monitor.ID,
         from workspaceId: WorkspaceDescriptor.ID,
-        wrapAround: Bool,
-        skipEmpty: Bool = false
+        wrapAround: Bool
     ) -> WorkspaceDescriptor? {
         adjacentWorkspaceInOrder(
             on: monitorId,
             from: workspaceId,
             offset: -1,
-            wrapAround: wrapAround,
-            skipEmpty: skipEmpty
+            wrapAround: wrapAround
         )
     }
 
     func isOccupied(_ workspaceId: WorkspaceDescriptor.ID) -> Bool {
-        !barVisibleEntries(in: workspaceId, showFloatingWindows: true).isEmpty
+        !tiledEntries(in: workspaceId).isEmpty || floatingEntries(in: workspaceId).contains {
+            !isScratchpadToken($0.token) && hiddenState(for: $0.token)?.isScratchpad != true
+        }
     }
 
     func activeWorkspaceOrFirst(on monitorId: Monitor.ID) -> WorkspaceDescriptor? {
@@ -75,13 +73,9 @@ extension WorkspaceManager {
         on monitorId: Monitor.ID,
         from workspaceId: WorkspaceDescriptor.ID,
         offset: Int,
-        wrapAround: Bool,
-        skipEmpty: Bool
+        wrapAround: Bool
     ) -> WorkspaceDescriptor? {
-        var ordered = workspaces(on: monitorId)
-        if skipEmpty {
-            ordered = ordered.filter { $0.id == workspaceId || isOccupied($0.id) }
-        }
+        let ordered = workspaces(on: monitorId)
         guard ordered.count > 1 else { return nil }
         guard let currentIdx = ordered.firstIndex(where: { $0.id == workspaceId }) else { return nil }
 
