@@ -25,26 +25,12 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>OmniWM opens command sessions in your chosen terminal and shows the macOS log out, restart and shut down confirmations from shell widgets.</string>
-	<key>NSAudioCaptureUsageDescription</key>
-	<string>OmniWM uses system audio recording to set the volume of individual apps and to show audio visualizers in shell widgets.</string>
-	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>OmniWM shows paired devices and battery levels in widgets and can connect or disconnect a device when you click its control.</string>
-	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>OmniWM shows your upcoming events in shell widgets.</string>
-	<key>NSRemindersFullAccessUsageDescription</key>
-	<string>OmniWM shows your reminders in shell widgets and completes reminders you choose.</string>
+	<string>Programs started by your init.luau can control other apps.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
-	<key>NSLocationUsageDescription</key>
-	<string>OmniWM shows the name of your Wi-Fi network in shell widgets.</string>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>OmniWM shows the name of your Wi-Fi network in shell widgets.</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>A program running within OmniWM's Quake Terminal would like to use your microphone.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>NSScreenCaptureUsageDescription</key>
-	<string>OmniWM uses screen capture for Overview thumbnails, window drag previews, and Hidden Bar icons.</string>
+	<string>OmniWM uses screen capture for Overview thumbnails, the window switcher and workspace swipe previews.</string>
 </dict>
 </plist>

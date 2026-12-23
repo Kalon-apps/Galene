@@ -74,7 +74,7 @@ final class ConfigScriptSnapshotTests: XCTestCase {
         let manager = controller.workspaceManager
         let workspace = try XCTUnwrap(manager.workspaceId(named: fixture.origin))
         let cached = WindowToken(pid: getpid(), windowId: Int(getpid()))
-        let hosted = WindowToken(pid: cached.pid, windowId: cached.windowId + 1)
+        let replaced = WindowToken(pid: cached.pid, windowId: cached.windowId + 1)
         let cachedBundle = "cached.bundle." + String(cached.pid)
         let cachedTitle = "cached 窓 " + String(cached.windowId)
         controller.appInfoCache.evict(pid: cached.pid)
@@ -86,15 +86,13 @@ final class ConfigScriptSnapshotTests: XCTestCase {
         XCTAssertEqual(manager.addWindow(
             WindowAdmissionTestSupport.axRef(for: cached), pid: cached.pid, windowId: cached.windowId, to: workspace
         ), cached)
-        let size = CGSize(width: 100, height: 100)
-        XCTAssertEqual(manager.addHostedWindow(
-            token: hosted, metadata: .init(appId: "hosted.app", title: "hosted title", minimumSize: size),
-            to: workspace, initialFrame: CGRect(origin: .zero, size: size)
-        ), hosted)
+        WindowAdmissionTestSupport.track(
+            replaced, in: workspace, bundleId: "replaced.app", title: "replaced title", controller: controller
+        )
         try await check(fixture, reads: ["workspaceWindows"], body: [
-            "local cached, hosted = table.unpack(ctx.workspaceWindows)",
+            "local cached, replaced = table.unpack(ctx.workspaceWindows)",
             "assert(cached.bundleId == '\(cachedBundle)' and cached.title == '\(cachedTitle)')",
-            "assert(hosted.bundleId == 'hosted.app' and hosted.title == 'hosted title')"
+            "assert(replaced.bundleId == 'replaced.app' and replaced.title == 'replaced title')"
         ])
     }
 

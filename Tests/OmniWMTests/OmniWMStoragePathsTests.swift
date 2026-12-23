@@ -88,18 +88,18 @@ final class OmniWMStoragePathsTests: XCTestCase {
         XCTAssertEqual(devSettings.load().gaps.size, 24)
 
         let releaseState = RuntimeStateStore(directory: releasePaths.stateDirectory, deferSaves: false)
-        releaseState.updaterSkippedReleaseTag = "release"
+        releaseState.monitorSetupStatus = .completed
         let devState = RuntimeStateStore(directory: devPaths.stateDirectory, deferSaves: false)
-        XCTAssertNil(devState.updaterSkippedReleaseTag)
-        devState.updaterSkippedReleaseTag = "dev"
+        XCTAssertNotEqual(devState.monitorSetupStatus, .completed)
+        devState.monitorSetupStatus = .dismissed
 
         XCTAssertEqual(
-            RuntimeStateStore(directory: releasePaths.stateDirectory, deferSaves: false).updaterSkippedReleaseTag,
-            "release"
+            RuntimeStateStore(directory: releasePaths.stateDirectory, deferSaves: false).monitorSetupStatus,
+            .completed
         )
         XCTAssertEqual(
-            RuntimeStateStore(directory: devPaths.stateDirectory, deferSaves: false).updaterSkippedReleaseTag,
-            "dev"
+            RuntimeStateStore(directory: devPaths.stateDirectory, deferSaves: false).monitorSetupStatus,
+            .dismissed
         )
     }
 }

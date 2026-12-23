@@ -7,14 +7,6 @@ import Foundation
 import XCTest
 
 final class SettingsFileModelTests: XCTestCase {
-    func testSettingsWindowFloatsByDefaultAndTilingRoundTrips() throws {
-        var export = SettingsExport.defaults()
-        XCTAssertFalse(export.tileSettingsWindow)
-        export.tileSettingsWindow = true
-        let data = try SettingsLuauDocument.initialSource(export)
-        XCTAssertEqual(try SettingsLuauFixture.decode(data), export)
-    }
-
     func testScrollModifierChoicesRoundTripWithOptionShiftDefault() throws {
         var export = SettingsExport.defaults()
         XCTAssertEqual(export.gestures.scrollModifierKey, .optionShift)
@@ -128,28 +120,6 @@ final class SettingsFileModelTests: XCTestCase {
         }
         settings.applyExport(try SettingsLuauDocument(omitted).export)
         XCTAssertFalse(settings.workspaces.restoreReopenedAppWindows)
-    }
-
-    func testPausePalettePasteDuringSecureInputDefaultsOnAndRoundTrips() throws {
-        var export = SettingsExport.defaults()
-        XCTAssertTrue(export.pausePalettePasteDuringSecureInput)
-        for enabled in [false, true] {
-            export.pausePalettePasteDuringSecureInput = enabled
-            let data = try SettingsLuauDocument.initialSource(export)
-            XCTAssertEqual(try SettingsLuauFixture.decode(data), export)
-        }
-
-        let omitted = try canonicalDefaultLines { lines in
-            let index = try XCTUnwrap(
-                lines
-                    .firstIndex {
-                        $0.trimmingCharacters(in: .whitespaces).hasPrefix("pausePalettePasteDuringSecureInput = ")
-                    }
-            )
-            lines.remove(at: index)
-        }
-        let result = try SettingsLuauDocument(omitted)
-        XCTAssertTrue(result.export.pausePalettePasteDuringSecureInput)
     }
 
     @MainActor
@@ -989,26 +959,6 @@ final class SettingsFileModelTests: XCTestCase {
             ),
             ("singleWindowFit = \"fill\"", "singleWindowFit = \"stretch\"", "singleWindowFit"),
             (
-                "windowLevel = \"\(WorkspaceBarWindowLevel.popup.rawValue)\"",
-                "windowLevel = \"basement\"",
-                "windowLevel"
-            ),
-            (
-                "position = \"\(WorkspaceBarPosition.overlappingMenuBar.rawValue)\"",
-                "position = \"sideways\"",
-                "workspaceBar.position"
-            ),
-            (
-                "notchMode = \"\(WorkspaceBarNotchMode.moveBelowMenuBar.rawValue)\"",
-                "notchMode = \"ignoreNotch\"",
-                "notchMode"
-            ),
-            (
-                "revealModifier = \"\(ModifierChord.off.rawValue)\"",
-                "revealModifier = \"fn\"",
-                "revealModifier"
-            ),
-            (
                 "scrollModifierKey = \"\(ScrollModifierKey.optionShift.rawValue)\"",
                 "scrollModifierKey = \"fn\"",
                 "scrollModifierKey"
@@ -1035,26 +985,10 @@ final class SettingsFileModelTests: XCTestCase {
                 "gestures.workspaceSwipeEdgeBehavior"
             ),
             (
-                "position = \"\(QuakeTerminalPosition.center.rawValue)\"",
-                "position = \"corner\"",
-                "quakeTerminal.position"
-            ),
-            (
-                "backgroundEffect = \"\(QuakeTerminalBackgroundEffect.standardBlur.rawValue)\"",
-                "backgroundEffect = \"futureGlass\"",
-                "backgroundEffect"
-            ),
-            (
-                "monitorMode = \"\(QuakeTerminalMonitorMode.focusedWindow.rawValue)\"",
-                "monitorMode = \"everywhere\"",
-                "monitorMode"
-            ),
-            (
                 "workspaceSwipeFingerCount = 3,\n",
                 "workspaceSwipeFingerCount = 5,\n",
                 "gestures.workspaceSwipeFingerCount"
-            ),
-            ("revealModifier = \"off\"", "revealModifier = \"garbage\"", "workspaceBar.revealModifier")
+            )
         ]
         let defaults = String(decoding: try SettingsLuauDocument.initialSource(.defaults()), as: UTF8.self)
         XCTAssertNoThrow(try SettingsLuauFixture.decode(Data(defaults.utf8)))

@@ -763,7 +763,7 @@ final class TrackpadWindowGestureTests: XCTestCase {
             operations: backend.operations(sleeper: sleeper),
             topologyMonitoringEnabled: false
         )
-        defer {
+        addTeardownBlock {
             fixture.controller.layoutRefreshController.resetState()
             handler.cleanup()
             await sleeper.resumeAll()

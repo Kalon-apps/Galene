@@ -40,7 +40,7 @@ final class ConfigScriptEventFilterDeliveryTests: XCTestCase {
         let observer = try XCTUnwrap(fixture.script.eventObservers)
         let queue = try XCTUnwrap(fixture.script.callbackQueue)
         let before = omni_config_vm_entry_count()
-        #if DEBUG || OMNIWM_CONFIG_CALLBACK_TRACE
+        #if DEBUG
             let captures = ConfigScriptSnapshot.captures
         #endif
         let controllerMiss = workspaceEvent(nil, workspace: fixture.destination, in: fixture)
@@ -50,12 +50,12 @@ final class ConfigScriptEventFilterDeliveryTests: XCTestCase {
         XCTAssertFalse(queue.hasPendingWork)
         let controllerHit = workspaceEvent(controllerBundle, workspace: fixture.origin, in: fixture)
         observer.publishNative(.windowMoveToWorkspace, controllerHit, controller: controller)
-        #if DEBUG || OMNIWM_CONFIG_CALLBACK_TRACE
+        #if DEBUG
             XCTAssertEqual(ConfigScriptSnapshot.captures, captures)
         #endif
         let managerHit = workspaceEvent(managerBundle, workspace: fixture.destination, in: fixture)
         observer.publishNative(.windowMoveToWorkspace, managerHit, in: controller.workspaceManager)
-        #if DEBUG || OMNIWM_CONFIG_CALLBACK_TRACE
+        #if DEBUG
             XCTAssertEqual(ConfigScriptSnapshot.captures - captures, 1)
         #endif
         await queue.waitUntilParked()

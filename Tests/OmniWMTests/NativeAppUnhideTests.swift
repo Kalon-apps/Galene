@@ -153,21 +153,6 @@ final class NativeAppUnhideTests: XCTestCase {
         fixture.assertInactive()
     }
 
-    func testNativeMenuPolicyRejectsUnhideActivation() throws {
-        let fixture = try Fixture()
-        defer { fixture.stop() }
-        fixture.controller.focusPolicyEngine.beginLease(owner: .nativeMenu, reason: "native_menu", duration: nil)
-
-        fixture.send(.unhidden(pid: fixture.token.pid))
-        fixture.controller.eventIntake.drainNow()
-
-        XCTAssertFalse(ActivationEventSource.workspaceDidUnhideApplication.isAuthoritative)
-        XCTAssertFalse(fixture.controller.workspaceManager.isAppHidden(fixture.token))
-        XCTAssertTrue(fixture.requestedPIDs.isEmpty)
-        XCTAssertEqual(fixture.controller.focusPolicyEngine.activeLease?.owner, .nativeMenu)
-        fixture.assertInactive()
-    }
-
     @MainActor
     private final class Fixture {
         let controller = WindowAdmissionTestSupport.controller(prefix: "NativeAppUnhideTests")

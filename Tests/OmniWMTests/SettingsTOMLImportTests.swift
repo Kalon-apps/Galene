@@ -17,16 +17,14 @@ final class SettingsTOMLImportTests: XCTestCase {
         let actual = Dictionary(uniqueKeysWithValues: result.export.hotkeyBindings.map { ($0.id, $0.binding) })
         for (id, binding) in hotkeys {
             let importedID = id == "centerColumn" ? "alignColumn.center" : id
-            XCTAssertEqual(actual[importedID], binding, id)
+            XCTAssertEqual(actual[importedID], RetiredSettings.containsHotkey(id) ? nil : binding, id)
         }
         XCTAssertNil(actual["centerColumn"])
         try assertRowIDsPreserved(result.export, fixture.fields)
 
         let gaps = try fields(fixture.fields["gaps"], "gaps")
         XCTAssertEqual(result.export.gaps.size, try number(gaps["size"], "gaps.size"))
-        XCTAssertEqual(result.export.statusBar.enabled, defaults.statusBar.enabled)
         XCTAssertEqual(result.export.focus.clickFocusWithoutScrolling, defaults.focus.clickFocusWithoutScrolling)
-        XCTAssertEqual(result.export.workspaceBar.fullWidthIgnoresDock, defaults.workspaceBar.fullWidthIgnoresDock)
         XCTAssertEqual(result.export.gestures.windowMoveSensitivity, defaults.gestures.windowMoveSensitivity)
         XCTAssertTrue(result.report.unknown.isEmpty, result.report.unknown.joined(separator: "\n"))
         XCTAssertTrue(result.report.unresolved.isEmpty)
@@ -95,15 +93,11 @@ final class SettingsTOMLImportTests: XCTestCase {
         ])
         let displayRows = try rows(source["monitorNiriOverrides"], "monitorNiriOverrides")
         let monitorIndex = try XCTUnwrap(displayRows.firstIndex { $0["edgePeek"] != nil })
-        let theming = try fields(source["appTheming"], "appTheming")
-        let themes = try rows(theming["custom"], "appTheming.custom")
-        let themeIndex = try XCTUnwrap(themes.firstIndex { $0["reload"] == .string("herdr") })
-        let tablePaths = Self.retiredTableFields.flatMap { section, keys in
-            keys.map { TOMLImport.path($0, in: section) }
-        }
+        var authored = source
+        let tablePaths = Self.removeRetiredTableFields(from: &authored)
+        XCTAssertFalse(tablePaths.isEmpty)
         assertReport(result.report.retired, includes: tablePaths + [
-            "monitorNiriOverrides[\(monitorIndex)].edgePeek",
-            "appTheming.custom[\(themeIndex)].reload"
+            "monitorNiriOverrides[\(monitorIndex)].edgePeek"
         ])
         let ruleRows = try rows(source["appRules"], "appRules")
         let ruleIndex = try XCTUnwrap(ruleRows.firstIndex { $0["future.rule.option"] != nil })
@@ -214,17 +208,6 @@ final class SettingsTOMLImportTests: XCTestCase {
 
         let appearance = try fields(source["appearance"], "appearance")
         XCTAssertEqual(appearance["tabRailAppIcons"], .boolean(export.tabRailAppIcons))
-
-        let custom = try XCTUnwrap(export.appTheming.custom.first)
-        let appTheming = try fields(source["appTheming"], "appTheming")
-        let themes = try rows(appTheming["custom"], "appTheming.custom")
-        let originalTheme = try XCTUnwrap(themes.first)
-        XCTAssertEqual(custom.id, try string(originalTheme["id"]))
-        XCTAssertEqual(custom.name, try string(originalTheme["name"]))
-        XCTAssertEqual(custom.template, try string(originalTheme["template"]))
-        XCTAssertEqual(custom.output, try string(originalTheme["output"]))
-        XCTAssertEqual(originalTheme["enabled"], .boolean(custom.enabled))
-        XCTAssertEqual(custom.reload, AppThemeCustomReload.none)
     }
 
     private func assertLegacyHotkeysPreserved(
@@ -355,12 +338,12 @@ extension SettingsTOMLImportTests {
             "adoptNativeResize", "adoptNativeMoveAcrossDisplays"
         ]),
         ("niri", ["macOSFusion", "macOSFusionModifier", "naturalWindowDrag", "naturalWindowDragModifier", "edgePeek"]),
-        ("commandPalette", ["modifier"]),
-        ("appTheming", ["herdr"])
+        ("general", RetiredSettings.fieldsBySection["general", default: []].sorted()),
+        ("workspaceBar", RetiredSettings.fieldsBySection["workspaceBar", default: []].sorted())
     ]
 
     private static func removeRetiredTableFields(from authored: inout [String: TOMLNode]) -> [String] {
-        var retired: [String] = []
+        var retired = RetiredSettings.sections.filter { authored.removeValue(forKey: $0) != nil }.sorted()
         for (section, keys) in retiredTableFields {
             guard case var .table(fields)? = authored[section] else { continue }
             for key in keys where fields.removeValue(forKey: key) != nil {
@@ -377,6 +360,10 @@ extension SettingsTOMLImportTests {
         }
         let byID = Dictionary(grouping: actualRows) { $0["id"] }
         for var row in expectedRows {
+            if case let .string(id)? = row["id"], RetiredSettings.containsHotkey(id) {
+                XCTAssertNil(byID[.string(id)], id)
+                continue
+            }
             if row["id"] == .string("centerColumn") {
                 row.set(.string("alignColumn.center"), at: ["id"][...])
             }

@@ -4,6 +4,7 @@
 import CoreGraphics
 import Foundation
 @testable import OmniWM
+import QuartzCore
 import XCTest
 
 @MainActor

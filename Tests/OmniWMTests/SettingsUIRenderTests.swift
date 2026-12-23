@@ -46,8 +46,6 @@ import XCTest
                     ),
                     autosaveEnabled: false
                 )
-                settings.workspaceBar.enabled = false
-                settings.island.enabled = false
                 settings.animationsEnabled = false
                 settings.hotkeyBindings = []
                 settings.appRules = [
@@ -58,168 +56,52 @@ import XCTest
                 ]
                 controller = WMController(
                     settings: settings,
-                    clipboardHistoryDirectory: directory.appendingPathComponent("clipboard"),
                     diagnosticsDirectory: directory.appendingPathComponent("diagnostics"),
                     ownedWindowRegistry: OwnedWindowRegistry()
                 )
-                controller.workspaceBarManager.setup(controller: controller, settings: settings)
                 corners = GlobalWindowCornerPreferences(operations: .init(
                     copyMultiple: { [:] }, setMultiple: { _, _ in }, synchronize: { true }, isForced: { _ in false }
                 ), isSupported: false)
             }
 
-            func prepare() async throws {
-                let configuration = controller.workspaceBarManager.shellConfiguration
-                XCTAssertEqual(
-                    configuration.shellDirectory.standardizedFileURL.path,
-                    directory.appendingPathComponent("config/shell", isDirectory: true).standardizedFileURL.path
-                )
-                try ShellStyleFixture.installAll(into: configuration.shellDirectory)
-                try await configuration.refresh()
-                _ = try await configuration.selectProfile("lake")
-                XCTAssertNil(controller.workspaceBarManager.shellHost)
-            }
-
-            func close() async {
-                await controller.workspaceBarManager.shellConfiguration.flush()
+            func close() {
                 try? FileManager.default.removeItem(at: directory)
             }
-        }
-
-        func testLauncherSettingsAndSharedEntryEditorRenderNatively() async throws {
-            try requireNativeRendering()
-            let fixture = try Fixture()
-            try await fixture.prepare()
-            var entry = LauncherEntry()
-            entry.name = "Build Project"
-            entry.command = "swift build"
-            fixture.settings.launcher.entries = [entry]
-            do {
-                for windowClass in windowClasses {
-                    let navigation = SettingsNavigationModel()
-                    navigation.section = .launcher
-                    try await render(
-                        SettingsView(
-                            settings: fixture.settings,
-                            controller: fixture.controller,
-                            windowCornerPreferences: fixture.corners,
-                            updateCoordinator: nil,
-                            navigation: navigation
-                        ),
-                        fixture: fixture, windowClass: windowClass, section: .launcher,
-                        name: "launcher-\(windowClass.suffix)",
-                        requiredText: [
-                            "Saved Entries",
-                            "Build Project",
-                            "Execution Defaults",
-                            "Discovery and Advanced Options"
-                        ]
-                    )
-                }
-                for kind in LauncherEntry.Kind.allCases {
-                    var draft = entry
-                    draft.kind = kind
-                    draft.path = kind == .application ? "/Applications/Ghostty.app" : "/usr/bin/printf"
-                    if kind == .script || kind == .executable { draft.arguments = ["%s", "hello world"] }
-                    if kind == .script { draft.interpreter = "/bin/sh" }
-                    for dark in [true, false] {
-                        try await render(
-                            LauncherEntryEditor(
-                                entry: draft, runOnly: kind == .executable, configuration: fixture.settings.launcher,
-                                save: { _, _ in }, run: { _ in }
-                            ),
-                            fixture: fixture, windowClass: WindowClass(
-                                size: CGSize(width: 620, height: 600),
-                                dark: dark
-                            ),
-                            section: .launcher, name: "launcher-entry-\(kind.rawValue)-\(dark ? "dark" : "light")",
-                            requiredText: [
-                                kind == .executable ? "Run CLI" : "Launcher Entry",
-                                "Build Project",
-                                "Advanced Options",
-                                "Cancel",
-                                kind == .executable ? "Save Entry" : "Save"
-                            ]
-                        )
-                    }
-                }
-            } catch {
-                await fixture.close()
-                throw error
-            }
-            await fixture.close()
         }
 
         func testEverySettingsDestinationRendersNativeContentAtBothWindowClasses() async throws {
             try requireNativeRendering()
             let fixture = try Fixture()
-            try await fixture.prepare()
             do {
-                let originalConfiguration = fixture.controller.workspaceBarManager.shellConfiguration.config
                 for windowClass in windowClasses {
                     for section in SettingsSection.allCases {
                         let navigation = SettingsNavigationModel()
                         navigation.section = section
                         let root = SettingsView(
                             settings: fixture.settings, controller: fixture.controller,
-                            windowCornerPreferences: fixture.corners, updateCoordinator: nil, navigation: navigation
+                            windowCornerPreferences: fixture.corners, navigation: navigation
                         )
                         try await render(
-                            root, fixture: fixture, windowClass: windowClass,
-                            section: section,
+                            root, windowClass: windowClass,
                             name: "settings-\(section.rawValue)-\(windowClass.suffix)",
                             requiredText: [
                                 "Search settings",
                                 section.subtitle,
                                 contentLabel(section)
-                            ],
-                            requiredObservations: paneLabels(section)
-                        )
-                        XCTAssertNil(fixture.controller.workspaceBarManager.shellHost, section.rawValue)
-                        XCTAssertEqual(
-                            fixture.controller.workspaceBarManager.shellConfiguration.config,
-                            originalConfiguration, section.rawValue
+                            ]
                         )
                     }
                 }
             } catch {
-                await fixture.close()
+                fixture.close()
                 throw error
             }
-            await fixture.close()
-        }
-
-        func testNetworkPermissionsPageListsTheStyleWidgetsProgramsAndServices() async throws {
-            try requireNativeRendering()
-            let fixture = try Fixture()
-            try await fixture.prepare()
-            do {
-                for windowClass in windowClasses {
-                    let navigation = SettingsNavigationModel()
-                    navigation.section = .network
-                    let root = SettingsView(
-                        settings: fixture.settings, controller: fixture.controller,
-                        windowCornerPreferences: fixture.corners, updateCoordinator: nil, navigation: navigation
-                    )
-                    try await render(
-                        root, fixture: fixture, windowClass: windowClass, section: .network,
-                        name: "settings-network-permissions-\(windowClass.suffix)",
-                        requiredText: [SettingsSection.network.subtitle, "CI status", "api.github.com"],
-                        requiredObservations: ["Widgets", "Not asked"]
-                    )
-                    XCTAssertNil(fixture.controller.workspaceBarManager.shellHost)
-                }
-            } catch {
-                await fixture.close()
-                throw error
-            }
-            await fixture.close()
+            fixture.close()
         }
 
         func testPopulatedAppRulesAndItsEditorRenderAtNarrowAndWideSizes() async throws {
             try requireNativeRendering()
             let fixture = try Fixture()
-            try await fixture.prepare()
             do {
                 for windowClass in windowClasses {
                     let editorState = AppRulesEditorState()
@@ -229,7 +111,7 @@ import XCTest
                             controller: fixture.controller,
                             editorState: editorState
                         ),
-                        fixture: fixture, windowClass: windowClass,
+                        windowClass: windowClass,
                         name: "app-rules-populated-\(windowClass.suffix)",
                         requiredText: ["Add Rule", "com.example.Chat"]
                     )
@@ -242,7 +124,7 @@ import XCTest
                             rule: .constant(rule), workspaceNames: ["1", "2"], controller: fixture.controller,
                             editorState: editorState, onCreateRuleFromSnapshot: { _ in }, onDelete: {}
                         ),
-                        fixture: fixture, windowClass: editorClass,
+                        windowClass: editorClass,
                         name: "app-rule-editor-\(editorClass.suffix)",
                         requiredText: ["Save", "Revert", "com.example.Editor"]
                     )
@@ -250,45 +132,42 @@ import XCTest
                     XCTAssertFalse(editorState.isDirty)
                 }
             } catch {
-                await fixture.close()
+                fixture.close()
                 throw error
             }
-            await fixture.close()
+            fixture.close()
         }
 
         func testSettingsSearchRendersItsActualResultsWithoutChangingConfiguration() async throws {
             try requireNativeRendering()
             let fixture = try Fixture()
-            try await fixture.prepare()
             do {
-                let configuration = fixture.controller.workspaceBarManager.shellConfiguration
-                let original = configuration.config
+                let original = fixture.settings.toExport()
                 for windowClass in windowClasses {
                     let navigation = SettingsNavigationModel()
-                    navigation.searchText = "island"
+                    navigation.searchText = "gap"
                     let root = SettingsView(
                         settings: fixture.settings, controller: fixture.controller,
-                        windowCornerPreferences: fixture.corners, updateCoordinator: nil, navigation: navigation
+                        windowCornerPreferences: fixture.corners, navigation: navigation
                     )
                     try await render(
-                        root, fixture: fixture, windowClass: windowClass,
-                        name: "settings-search-island-\(windowClass.suffix)",
-                        requiredText: ["Island Widgets", "Island Appearance"]
+                        root, windowClass: windowClass,
+                        name: "settings-search-gap-\(windowClass.suffix)",
+                        requiredText: ["Inner Gaps", "Dwindle Gaps"]
                     )
-                    XCTAssertEqual(configuration.config, original)
+                    XCTAssertEqual(fixture.settings.toExport(), original)
                     XCTAssertEqual(navigation.section, .general)
                 }
             } catch {
-                await fixture.close()
+                fixture.close()
                 throw error
             }
-            await fixture.close()
+            fixture.close()
         }
 
         func testUnappliedGestureProposalStaysCurrentWhileItsTabIsHidden() async throws {
             try requireNativeRendering()
             let fixture = try Fixture()
-            try await fixture.prepare()
             do {
                 let gestures = fixture.settings.gestures
                 gestures.scrollEnabled = true
@@ -311,7 +190,7 @@ import XCTest
                     settings: fixture.settings, controller: fixture.controller, gestureEditor: editor
                 ).environment(navigation)
                 try await render(
-                    root, fixture: fixture, windowClass: windowClasses[1], name: "gesture-proposal-tab-round-trip",
+                    root, windowClass: windowClasses[1], name: "gesture-proposal-tab-round-trip",
                     requiredText: ["Cancel"],
                     beforeCapture: { _ in
                         let window = try XCTUnwrap(
@@ -328,25 +207,24 @@ import XCTest
                 )
                 XCTAssertEqual(editor.proposal?.refreshed, true)
             } catch {
-                await fixture.close()
+                fixture.close()
                 throw error
             }
-            await fixture.close()
+            fixture.close()
         }
 
         func testTabKeepsItsScrollPositionAcrossTabSwitches() async throws {
             try requireNativeRendering()
             let fixture = try Fixture()
-            try await fixture.prepare()
             do {
                 let navigation = SettingsNavigationModel()
                 navigation.request(SettingsRoute(section: .layouts, tab: "niri"))
                 let root = SettingsView(
                     settings: fixture.settings, controller: fixture.controller,
-                    windowCornerPreferences: fixture.corners, updateCoordinator: nil, navigation: navigation
+                    windowCornerPreferences: fixture.corners, navigation: navigation
                 )
                 try await render(
-                    root, fixture: fixture, windowClass: windowClasses[1], name: "settings-tab-scroll-round-trip",
+                    root, windowClass: windowClasses[1], name: "settings-tab-scroll-round-trip",
                     requiredText: [],
                     beforeCapture: { _ in
                         @MainActor func scrollViews(in view: NSView) -> [NSScrollView] {
@@ -375,16 +253,15 @@ import XCTest
                     }
                 )
             } catch {
-                await fixture.close()
+                fixture.close()
                 throw error
             }
-            await fixture.close()
+            fixture.close()
         }
 
         func testTabbedPagesOpenedInVisibleWindowKeepTabsLegible() async throws {
             try requireNativeRendering()
             let fixture = try Fixture()
-            try await fixture.prepare()
             do {
                 let searchResult = try XCTUnwrap(SettingsSearchIndex.results(for: "gap").first {
                     $0.route.section == .layouts && $0.route.tab == "spacing"
@@ -392,8 +269,6 @@ import XCTest
                 let destinations: [(search: String, route: SettingsRoute, tabs: [String])] = [
                     ("gap", searchResult.route, ["Spacing", "Niri", "Dwindle"]),
                     ("", SettingsRoute(section: .appearance), ["App & Motion", "Window Borders"]),
-                    ("", SettingsRoute(section: .styles), ["Bar", "Island", "Drawers"]),
-                    ("", SettingsRoute(section: .menuBar), ["macOS Status Item", "Hidden Bar"]),
                     ("", SettingsRoute(section: .monitors), ["Arrangement", "Behavior"]),
                     ("", SettingsRoute(section: .mouseTrackpad), ["Trackpad", "Mouse & Focus"])
                 ]
@@ -403,11 +278,11 @@ import XCTest
                         navigation.searchText = destination.search
                         let root = SettingsView(
                             settings: fixture.settings, controller: fixture.controller,
-                            windowCornerPreferences: fixture.corners, updateCoordinator: nil, navigation: navigation
+                            windowCornerPreferences: fixture.corners, navigation: navigation
                         )
                         let name = "settings-open-\(destination.route.section.rawValue)-\(windowClass.suffix)"
                         try await render(
-                            root, fixture: fixture, windowClass: windowClass, name: name,
+                            root, windowClass: windowClass, name: name,
                             requiredText: [],
                             requiredObservations: destination.tabs,
                             beforeCapture: { _ in navigation.request(destination.route) }
@@ -417,16 +292,15 @@ import XCTest
                     }
                 }
             } catch {
-                await fixture.close()
+                fixture.close()
                 throw error
             }
-            await fixture.close()
+            fixture.close()
         }
 
         func render<Content: View>(
-            _ content: Content, fixture: Fixture, windowClass: WindowClass, section: SettingsSection? = nil,
+            _ content: Content, windowClass: WindowClass,
             name: String, requiredText: [String], requiredObservations: [String] = [],
-            forbiddenText: [String] = [], editorFormAnchor: String? = nil,
             beforeCapture: (@MainActor (CGFloat) async throws -> Void)? = nil
         ) async throws {
             let appearance = try XCTUnwrap(NSAppearance(named: windowClass.dark ? .darkAqua : .aqua))
@@ -458,21 +332,8 @@ import XCTest
             window.center()
             window.orderBack(nil)
             hosting.layoutSubtreeIfNeeded()
-            await fixture.controller.workspaceBarManager.shellConfiguration.flush()
             await display(window, appearance: appearance)
-            await fixture.controller.workspaceBarManager.shellConfiguration.flush()
-            try await preparePreviews(
-                fixture: fixture, section: section, dark: windowClass.dark, scale: window.backingScaleFactor
-            )
             try await beforeCapture?(window.backingScaleFactor)
-            if section == .styles {
-                let configuration = fixture.controller.workspaceBarManager.shellConfiguration
-                let revision = configuration.revision
-                NotificationCenter.default.post(name: .shellWidgetsDidChange, object: nil)
-                await display(window, appearance: appearance)
-                await configuration.flush()
-                XCTAssertEqual(configuration.revision, revision, "Widget runtime status must preserve preview identity")
-            }
             let currentSize = window.contentRect(forFrameRect: window.frame).size
             let layoutSize = window.contentLayoutRect.size
             window.setContentSize(CGSize(
@@ -484,27 +345,13 @@ import XCTest
             await display(window, appearance: appearance)
             let viewport = hosting.convert(window.contentLayoutRect, from: nil)
             XCTAssertEqual(viewport.size, windowClass.size, name)
-            if let editorFormAnchor {
-                try positionEditorForm(in: hosting, revealing: editorFormAnchor)
-                await display(window, appearance: appearance)
-            }
             let bitmap = try await capture(window)
             XCTAssertEqual(bitmap.pixelsWide, Int(windowClass.size.width * window.backingScaleFactor), name)
             XCTAssertEqual(bitmap.pixelsHigh, Int(windowClass.size.height * window.backingScaleFactor), name)
             let renderedImage = try XCTUnwrap(bitmap.cgImage)
-            var texts = try recognizedText(in: renderedImage)
+            let texts = try recognizedText(in: renderedImage)
             XCTAssertFalse(texts.isEmpty, "\(name): no native content was produced")
-            var renderedText = normalizedText(texts.joined(separator: " "))
-            if section == .styles, requiredText.contains(where: { !renderedText.contains(normalizedText($0)) })
-                || !containsObservations(requiredObservations, in: texts)
-            {
-                let sidebar = 220 * window.backingScaleFactor
-                let detail = try XCTUnwrap(renderedImage.cropping(to: CGRect(
-                    x: sidebar, y: 0, width: CGFloat(bitmap.pixelsWide) - sidebar, height: CGFloat(bitmap.pixelsHigh)
-                )))
-                texts += try recognizedText(in: detail)
-                renderedText = normalizedText(texts.joined(separator: " "))
-            }
+            let renderedText = normalizedText(texts.joined(separator: " "))
             for text in requiredText {
                 XCTAssertTrue(
                     renderedText.contains(normalizedText(text)),
@@ -515,12 +362,6 @@ import XCTest
                 containsObservations(requiredObservations, in: texts),
                 "\(name): missing labels \(requiredObservations); rendered \(texts)"
             )
-            for text in forbiddenText {
-                XCTAssertFalse(
-                    renderedText.contains(normalizedText(text)),
-                    "\(name): unexpected \(text); rendered \(texts)"
-                )
-            }
             var colors: Set<Int> = []
             for y in stride(from: 0, to: bitmap.pixelsHigh, by: max(1, bitmap.pixelsHigh / 32)) {
                 for x in stride(from: 0, to: bitmap.pixelsWide, by: max(1, bitmap.pixelsWide / 32)) {
@@ -542,72 +383,18 @@ import XCTest
             withExtendedLifetime(window) {}
         }
 
-        private func positionEditorForm(in hosting: NSView, revealing label: String) throws {
-            func scrollViews(in view: NSView) -> [NSScrollView] {
-                let current = (view as? NSScrollView).map { [$0] } ?? []
-                return current + view.subviews.flatMap { scrollViews(in: $0) }
-            }
-            let forms = scrollViews(in: hosting).filter { view in
-                (view.documentView?.bounds.height ?? 0) > view.contentView.bounds.height
-            }
-            let scroll = try XCTUnwrap(forms.max { $0.bounds.width < $1.bounds.width }, "Missing scrollable editor")
-            let document = try XCTUnwrap(scroll.documentView)
-            let bounds = document.bounds
-            let bitmap = try XCTUnwrap(document.bitmapImageRepForCachingDisplay(in: bounds))
-            document.cacheDisplay(in: bounds, to: bitmap)
-            let target = normalizedText(label)
-            let matches = try recognizedLines(in: XCTUnwrap(bitmap.cgImage)).filter { line in
-                normalizedText(line.text).contains(target)
-            }
-            let line = try XCTUnwrap(matches.max { $0.box.midY < $1.box.midY }, "Missing editor row: \(label)")
-            let y = bounds.minY + (document.isFlipped ? 1 - line.box.midY : line.box.midY) * bounds.height
-            let clip = scroll.contentView
-            let offset = min(max(bounds.minY, y - clip.bounds.height / 2), bounds.maxY - clip.bounds.height)
-            clip.scroll(to: CGPoint(x: clip.bounds.minX, y: offset))
-            scroll.reflectScrolledClipView(clip)
-            XCTAssertTrue((scroll.documentVisibleRect.minY ... scroll.documentVisibleRect.maxY).contains(y))
-        }
-
-        private func preparePreviews(
-            fixture: Fixture, section: SettingsSection?, dark: Bool, scale: CGFloat
-        ) async throws {
-            guard section == .styles else { return }
-            let configuration = fixture.controller.workspaceBarManager.shellConfiguration
-            let profiles = configuration.profiles
-            for profile in profiles {
-                let config = try await configuration.previewConfig(profile: profile)
-                if config.leading.isEmpty, config.center.isEmpty, config.trailing.isEmpty {
-                    XCTAssertNotNil(config.island, profile)
-                    continue
-                }
-                _ = try await ShellSettingsPreview.cachedImage(for: .init(
-                    config: config, surface: .bar,
-                    style: ShellSettingsPreview.style(settings: fixture.settings.workspaceBar, config: config),
-                    scale: scale, dark: dark,
-                    fullWidth: config.barOverride?.settings.fullWidth ?? fixture.settings.workspaceBar.fullWidth,
-                    sourceGeneration: configuration.sourceGeneration
-                ))
-            }
-        }
-
         func requireNativeRendering() throws {
             _ = try XCTUnwrap(CGPreflightScreenCaptureAccess() ? true : nil, "Screen Recording permission is required")
         }
 
         private func recognizedText(in image: CGImage) throws -> [String] {
-            try recognizedLines(in: image).map(\.text)
-        }
-
-        private func recognizedLines(in image: CGImage) throws -> [(text: String, box: CGRect)] {
             let request = VNRecognizeTextRequest()
             request.recognitionLevel = .accurate
             request.recognitionLanguages = ["en-US"]
             request.usesLanguageCorrection = true
-            request.customWords = ["OmniWM", "Niri", "Dwindle", "Luau", "OmniShell"]
+            request.customWords = ["OmniWM", "Niri", "Dwindle", "Luau"]
             try VNImageRequestHandler(cgImage: image).perform([request])
-            return (request.results ?? []).compactMap { observation in
-                observation.topCandidates(1).first.map { ($0.string, observation.boundingBox) }
-            }
+            return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
         }
 
         private func containsObservations(_ required: [String], in texts: [String]) -> Bool {
@@ -662,21 +449,10 @@ import XCTest
             return NSBitmapImageRep(cgImage: try XCTUnwrap(image.cropping(to: crop)))
         }
 
-        private func paneLabels(_ section: SettingsSection) -> [String] {
-            switch section {
-            case .styles: ["Bar", "Island", "Drawers"]
-            default: []
-            }
-        }
-
         private func contentLabel(_ section: SettingsSection) -> String {
             switch section {
             case .general: "Start at Login"
             case .appearance: "Tab Rails"
-            case .appTheming: "Apply Now"
-            case .styles: "Bar Widgets"
-            case .menuBar: "Show Workspace"
-            case .network: "Built-in Services"
             case .workspaces: "Layout Algorithm"
             case .layouts: "Spacing"
             case .monitors: "Arrangement"
@@ -685,9 +461,6 @@ import XCTest
             case .windowSwitcher: "Enable Window Switcher"
             case .hotkeys: "System Hyper Trigger"
             case .mouseTrackpad: "Trackpad"
-            case .commandPalette: "Show Results on Open"
-            case .launcher: "Saved Entries"
-            case .quakeTerminal: "Enable Quake Terminal"
             case .diagnostics: "Health"
             case .advanced: "Reveal Settings File"
             }

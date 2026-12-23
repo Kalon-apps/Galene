@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 
-
 import Foundation
 
 extension SettingsExport {
@@ -11,7 +10,9 @@ extension SettingsExport {
         func excludes(_ bundleID: @autoclosure () -> String?) -> Bool {
             guard !excludedBundleIDs.isEmpty, let bundleID = bundleID() else { return false }
             return excludedBundleIDs.contains(bundleID)
-                || excludedBundleIDs.contains { $0.caseInsensitiveCompare(bundleID) == .orderedSame }
+                || excludedBundleIDs.contains {
+                    $0.trimmingCharacters(in: .whitespacesAndNewlines).caseInsensitiveCompare(bundleID) == .orderedSame
+                }
         }
     }
 }

@@ -117,6 +117,14 @@ let package = Package(
             ]
         ),
         .executableTarget(
+            name: "ProgramCaptureFixture",
+            path: "Tests/ProgramCaptureFixture",
+            swiftSettings: [
+                .swiftLanguageMode(.v6),
+                .treatAllWarnings(as: .error)
+            ]
+        ),
+        .executableTarget(
             name: "OmniWMCtl",
             dependencies: ["OmniWMAutomation", "OmniWMIPC"],
             path: "Sources/OmniWMCtl",
@@ -124,13 +132,13 @@ let package = Package(
                 .swiftLanguageMode(.v6),
                 .treatAllWarnings(as: .error)
             ]
-        ),
+        )
     ],
     cxxLanguageStandard: .cxx17
 )
 
 let testDependencies: [Target.Dependency] = [
-    "OmniWM", "OmniWMAutomation", "OmniWMCtl", "OmniWMLayerCorners", "OmniWMScriptHost"
+    "OmniWM", "OmniWMAutomation", "OmniWMCtl", "OmniWMLayerCorners", "OmniWMScriptHost", "ProgramCaptureFixture"
 ]
 let testResources: [Resource] = [.copy("Fixtures")]
 let testSettings: [SwiftSetting] = [
@@ -139,7 +147,17 @@ let testSettings: [SwiftSetting] = [
 ] + (liveChecks ? [.define("OMNIWM_LIVE_CHECKS")] : [])
 
 if usesXCTestStandIn {
+    // Only the test runner of Xcode can link the code of a program, so the stand-in builds the CLI as a library.
+    package.products.removeAll { $0.name == "omniwmctl" }
+    package.targets.removeAll { $0.name == "OmniWMCtl" }
     package.targets += [
+        .target(
+            name: "OmniWMCtl",
+            dependencies: ["OmniWMAutomation", "OmniWMIPC"],
+            path: "Sources/OmniWMCtl",
+            exclude: ["CLIEntry.swift"],
+            swiftSettings: testSettings
+        ),
         .target(name: "XCTest", path: "Tests/XCTestStandIn/XCTest", swiftSettings: testSettings),
         .target(
             name: "OmniWMTests",

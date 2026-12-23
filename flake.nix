@@ -68,14 +68,6 @@
           meta.mainProgram = "luau-check";
         };
 
-      ghosttykit =
-        pkgs:
-        unzipped pkgs "GhosttyKit.xcframework" pins.OMNIWM_GHOSTTY_SOURCE_COMMIT pins.OMNIWM_GHOSTTY_DOWNLOAD_URL
-          pins.OMNIWM_GHOSTTY_ZIP_SHA256 ''
-            cp -R GhosttyKit.xcframework "$out"
-            find "$out" -type f -name '._*' -delete
-          '';
-
       tools =
         pkgs:
         [
@@ -108,9 +100,6 @@
             paths = tools pkgs;
           };
           inherit (pkgs) gettext;
-        }
-        // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
-          ghosttykit = ghosttykit pkgs;
         }
       );
 

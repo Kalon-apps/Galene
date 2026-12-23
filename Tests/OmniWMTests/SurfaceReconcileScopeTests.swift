@@ -242,17 +242,16 @@ final class SurfaceReconcileScopeTests: XCTestCase {
         @MainActor
         var presentedTitle: String? {
             controller.surfaceReconciler.appliedScene.bars
-                .flatMap(\.snapshot.projection.items)
+                .flatMap(\.items)
                 .flatMap(\.windows)
                 .flatMap(\.allWindows)
                 .first { $0.id == token }?.title
         }
     }
 
-    private func parkedTitleFixture() throws -> ParkedTitleFixture {
+    private func parkedTitleFixture() async throws -> ParkedTitleFixture {
         let controller = startedController()
-        controller.settings.workspaceBar.enabled = true
-        controller.settings.island.enabled = false
+        await subscribeToWorkspaceBar(of: controller)
         let manager = controller.workspaceManager
         let visible = try XCTUnwrap(manager.focusWorkspace(named: "1"))
         let parked = try XCTUnwrap(manager.createDynamicWorkspace(named: "91", on: visible.monitor.id))
@@ -286,8 +285,8 @@ final class SurfaceReconcileScopeTests: XCTestCase {
         )
     }
 
-    func testParkedTitleRefreshUpdatesBarAndMetadataWithOneBarScope() throws {
-        let fixture = try parkedTitleFixture()
+    func testParkedTitleRefreshUpdatesBarAndMetadataWithOneBarScope() async throws {
+        let fixture = try await parkedTitleFixture()
         let reconciler = fixture.controller.surfaceReconciler
         XCTAssertEqual(fixture.presentedTitle, fixture.oldTitle)
 
@@ -302,8 +301,8 @@ final class SurfaceReconcileScopeTests: XCTestCase {
         XCTAssertEqual(fixture.presentedTitle, fixture.newTitle)
     }
 
-    func testVisibleWorkspaceTitleRefreshKeepsFullScene() throws {
-        let fixture = try parkedTitleFixture()
+    func testVisibleWorkspaceTitleRefreshKeepsFullScene() async throws {
+        let fixture = try await parkedTitleFixture()
         let reconciler = fixture.controller.surfaceReconciler
         _ = try XCTUnwrap(fixture.controller.workspaceManager.focusWorkspace(id: fixture.workspaceId))
         reconciler.reconcileNow()
@@ -313,8 +312,8 @@ final class SurfaceReconcileScopeTests: XCTestCase {
         XCTAssertEqual(reconciler.pendingReconcileScope, .fullScene)
     }
 
-    func testParkedTitleRefreshDuringWorkspaceMotionKeepsFullScene() throws {
-        let fixture = try parkedTitleFixture()
+    func testParkedTitleRefreshDuringWorkspaceMotionKeepsFullScene() async throws {
+        let fixture = try await parkedTitleFixture()
         let driver = fixture.controller.workspaceManager.animationDriver
         _ = try XCTUnwrap(driver.beginGesture(in: fixture.workspaceId, isTrackpad: true))
         defer { driver.removeMotions(for: [fixture.workspaceId]) }
@@ -324,8 +323,8 @@ final class SurfaceReconcileScopeTests: XCTestCase {
         XCTAssertEqual(fixture.controller.surfaceReconciler.pendingReconcileScope, .fullScene)
     }
 
-    func testParkedTitleRefreshWhileParkWriteIsPendingKeepsFullScene() throws {
-        let fixture = try parkedTitleFixture()
+    func testParkedTitleRefreshWhileParkWriteIsPendingKeepsFullScene() async throws {
+        let fixture = try await parkedTitleFixture()
         let axManager = fixture.controller.axManager
         axManager.markParkPending(for: fixture.token.windowId, pid: fixture.token.pid)
         defer { axManager.clearParkPending(for: fixture.token.windowId, pid: fixture.token.pid) }
@@ -335,8 +334,8 @@ final class SurfaceReconcileScopeTests: XCTestCase {
         XCTAssertEqual(fixture.controller.surfaceReconciler.pendingReconcileScope, .fullScene)
     }
 
-    func testParkedTitleRefreshWithFullscreenRecordKeepsFullScene() throws {
-        let fixture = try parkedTitleFixture()
+    func testParkedTitleRefreshWithFullscreenRecordKeepsFullScene() async throws {
+        let fixture = try await parkedTitleFixture()
         let manager = fixture.controller.workspaceManager
         let reconciler = fixture.controller.surfaceReconciler
         XCTAssertTrue(manager.requestNativeFullscreenEnter(fixture.token, in: fixture.workspaceId))
@@ -352,8 +351,8 @@ final class SurfaceReconcileScopeTests: XCTestCase {
         }?.windowTitle, fixture.newTitle)
     }
 
-    func testParkedTitleRefreshWithUnresolvedMonitorSessionKeepsFullScene() throws {
-        let fixture = try parkedTitleFixture()
+    func testParkedTitleRefreshWithUnresolvedMonitorSessionKeepsFullScene() async throws {
+        let fixture = try await parkedTitleFixture()
         let reconciler = fixture.controller.surfaceReconciler
         fixture.controller.workspaceManager.commitMonitorSessions([:])
         reconciler.reconcileNow()
@@ -363,8 +362,8 @@ final class SurfaceReconcileScopeTests: XCTestCase {
         XCTAssertEqual(reconciler.pendingReconcileScope, .fullScene)
     }
 
-    func testParkedTitleRefreshCoalescesWithBorderRestackInEitherOrder() throws {
-        let fixture = try parkedTitleFixture()
+    func testParkedTitleRefreshCoalescesWithBorderRestackInEitherOrder() async throws {
+        let fixture = try await parkedTitleFixture()
         let reconciler = fixture.controller.surfaceReconciler
 
         fixture.sendTitleEvent()
@@ -380,24 +379,6 @@ final class SurfaceReconcileScopeTests: XCTestCase {
         XCTAssertEqual(reconciler.pendingReconcileScope, .fullScene)
         XCTAssertTrue(reconciler.forceOrderingOnNextReconcile)
         reconciler.reconcileNow()
-        XCTAssertEqual(fixture.presentedTitle, fixture.newTitle)
-    }
-
-    func testWorkspacePresentationWithPendingTitleWorkReconcilesAuxiliarySurfaces() throws {
-        let fixture = try parkedTitleFixture()
-        let reconciler = fixture.controller.surfaceReconciler
-        XCTAssertTrue(reconciler.appliedScene.islands.isEmpty)
-        fixture.sendTitleEvent()
-        XCTAssertEqual(reconciler.pendingReconcileScope, .barsOnly)
-
-        fixture.controller.settings.island.enabled = true
-        XCTAssertEqual(reconciler.pendingReconcileScope, .barsOnly)
-        reconciler.reconcileWorkspacePresentationNow()
-
-        XCTAssertEqual(
-            reconciler.appliedScene.islands.map(\.monitor.id),
-            fixture.controller.workspaceManager.monitors.map(\.id)
-        )
         XCTAssertEqual(fixture.presentedTitle, fixture.newTitle)
     }
 
@@ -488,7 +469,7 @@ final class SurfaceReconcileScopeTests: XCTestCase {
         XCTAssertFalse(masks.isEmpty)
         masks.forEach { $0.orderOut(nil) }
 
-        controller.focusPolicyEngine.beginLease(owner: .nativeMenu, reason: "test")
+        controller.focusPolicyEngine.beginLease(owner: .foreignTransientUI, reason: "test")
 
         XCTAssertEqual(reconciler.pendingReconcileScope, .borderOnly)
         XCTAssertTrue(masks.allSatisfy(\.isVisible))

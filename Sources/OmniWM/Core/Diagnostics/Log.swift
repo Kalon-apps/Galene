@@ -42,7 +42,6 @@ struct LogChannel: Sendable {
 
 enum Log {
     static let config = LogChannel(category: "config")
-    static let terminal = LogChannel(category: "terminal")
     static let ax = LogChannel(category: "ax")
     static let layout = LogChannel(category: "layout")
     static let reconcile = LogChannel(category: "reconcile")

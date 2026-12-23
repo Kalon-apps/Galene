@@ -56,7 +56,6 @@ final class ConfigScriptGeometryQueueTests: XCTestCase {
                     edge: .geometry(frame: sample.frame, previousFrame: sample.previous, visibleFrame: nil)
                 ))
             }
-            observer.recordMissedMinimizations(batch.count)
             await queue.waitUntilParked()
             XCTAssertNil(fixture.script.diagnostic)
         }

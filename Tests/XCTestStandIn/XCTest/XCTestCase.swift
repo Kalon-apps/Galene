@@ -18,13 +18,13 @@ open class XCTestCase: NSObject {
     open class func setUp() {}
     open class func tearDown() {}
 
-    open func setUp() async throws {}
+    nonisolated(nonsending) open func setUp() async throws {}
     open func setUpWithError() throws {}
     open func setUp() {}
 
     open func tearDown() {}
     open func tearDownWithError() throws {}
-    open func tearDown() async throws {}
+    nonisolated(nonsending) open func tearDown() async throws {}
 
     @nonobjc
     public func addTeardownBlock(_ block: @escaping () async throws -> Void) {

@@ -23,8 +23,8 @@ extension View {
         modifier(SettingsFieldMark(fields: [path], member: .row(row), leaves: leaf))
     }
 
-    func settingsField(_ path: SettingsFieldID, index: Int?, element: String? = nil, leaf: String...) -> some View {
-        modifier(SettingsFieldMark(fields: [path], member: .index(index), leaves: leaf, element: element))
+    func settingsField(_ path: SettingsFieldID, index: Int?, leaf: String...) -> some View {
+        modifier(SettingsFieldMark(fields: [path], member: .index(index), leaves: leaf))
     }
 }
 
@@ -33,10 +33,9 @@ struct SettingsFieldMark: ViewModifier {
     let fields: [SettingsFieldID]
     var member: SettingsFieldMember?
     var leaves: [String] = []
-    var element: String?
 
     func body(content: Content) -> some View {
-        let sites = settings?.fieldSources.sites(for: fields, member: member, leaves: leaves, element: element) ?? []
+        let sites = settings?.fieldSources.sites(for: fields, member: member, leaves: leaves) ?? []
         if !sites.isEmpty, let settings, let document = settings.fieldSources.document {
             VStack(alignment: .leading, spacing: 2) {
                 content

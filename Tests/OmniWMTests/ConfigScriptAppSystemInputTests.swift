@@ -103,41 +103,6 @@ final class ConfigScriptAppSystemInputTests: XCTestCase {
         XCTAssertEqual(received, [app])
     }
 
-    func testAQueuedApplicationEventReachesSurvivingRootsAfterARecipeIsReplaced() {
-        let controller = InputControllerTestSupport.controller(for: self)
-        let intake = controller.eventIntake
-        intake.open(sink: controller.eventInterpreter)
-        defer { intake.close() }
-
-        let kinds: Set<ConfigScriptEventKind> = [.appActivated]
-        let event = ApplicationIntakeEvent.activated(pid: pid)
-        var received: [String] = []
-        let surviving = ConfigScriptEventObservers(controller: controller, kinds: kinds, recipeOrder: 0) { _, _ in
-            received.append("surviving")
-        }
-        defer { surviving.stop() }
-        let old = ConfigScriptEventObservers(controller: controller, kinds: kinds, recipeOrder: 1) { _, _ in
-            XCTFail("Delivered an app event to a retired recipe")
-        }
-        XCTAssertTrue(EventIntake.postApplication(event, bundleId: app.bundleId, name: app.name))
-        old.stop()
-        let replacement = ConfigScriptEventObservers(controller: controller, kinds: kinds, recipeOrder: 1) { _, _ in
-            received.append("replacement")
-        }
-        defer { replacement.stop() }
-        intake.drainNow()
-        XCTAssertEqual(received, ["surviving"])
-
-        XCTAssertTrue(EventIntake.postApplication(event, bundleId: app.bundleId, name: app.name))
-        intake.drainNow()
-        XCTAssertEqual(received, ["surviving", "surviving", "replacement"])
-
-        surviving.stop()
-        XCTAssertTrue(EventIntake.postApplication(event, bundleId: app.bundleId, name: app.name))
-        intake.drainNow()
-        XCTAssertEqual(received, ["surviving", "surviving", "replacement", "replacement"])
-    }
-
     func testSleepAndWakeUseTheirOwnIntakeEdges() {
         let controller = InputControllerTestSupport.controller(for: self)
         let cases: [(ConfigScriptEventKind, IntakeEvent)] = [
@@ -163,9 +128,8 @@ final class ConfigScriptAppSystemInputTests: XCTestCase {
         XCTAssertEqual(received, cases.map(\.0))
     }
 
-    func testThemePublishesAfterNativeAppearanceWithAppThemingOff() {
+    func testThemePublishesAfterNativeAppearance() {
         let controller = InputControllerTestSupport.controller(for: self)
-        XCTAssertFalse(controller.settings.appTheming.values.anyEnabled)
         let initial = WMController.effectiveAppearanceUsesDarkAqua
         controller.refreshEffectiveAppearance(dark: initial)
         var observed: [Bool] = []

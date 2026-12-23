@@ -46,7 +46,8 @@ final class SecureInputExplanationTests: XCTestCase {
     }
 
     func testExplanationWaitsForTheDelayThenHidesWhenSecureInputEnds() async throws {
-        XCTAssertTrue(indicator.setIndicated(true))
+        indicator.setIndicated(true)
+        XCTAssertTrue(indicator.isIndicated)
         let task = try XCTUnwrap(indicator.explanationTask)
         XCTAssertFalse(indicator.isExplanationVisible)
 
@@ -56,7 +57,8 @@ final class SecureInputExplanationTests: XCTestCase {
         XCTAssertTrue(indicator.isExplanationVisible)
         XCTAssertNil(indicator.explanationTask)
 
-        XCTAssertTrue(indicator.setIndicated(false))
+        indicator.setIndicated(false)
+        XCTAssertFalse(indicator.isIndicated)
         XCTAssertFalse(indicator.isExplanationVisible)
     }
 
@@ -73,10 +75,11 @@ final class SecureInputExplanationTests: XCTestCase {
     }
 
     func testRepeatedIndicationKeepsTheFirstSchedule() throws {
-        XCTAssertTrue(indicator.setIndicated(true))
+        indicator.setIndicated(true)
+        XCTAssertTrue(indicator.isIndicated)
         let first = try XCTUnwrap(indicator.explanationTask)
 
-        XCTAssertFalse(indicator.setIndicated(true))
+        indicator.setIndicated(true)
         XCTAssertEqual(indicator.explanationTask, first)
     }
 

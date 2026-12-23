@@ -77,8 +77,7 @@ final class SettingsFieldSources {
     func sites(
         for ids: [SettingsFieldID],
         member: SettingsFieldMember? = nil,
-        leaves: [String] = [],
-        element: String? = nil
+        leaves: [String] = []
     ) -> [SettingsCodeSite] {
         guard let document, document.hasFormulas else { return [] }
         let fields = ids.flatMap { id -> [[String]] in
@@ -92,14 +91,7 @@ final class SettingsFieldSources {
             case nil: break
             }
             if leaves.isEmpty { return [path] }
-            return leaves.map {
-                var child = path + $0.split(separator: ".").map(String.init)
-                if let element {
-                    let index = document.formulaRows[child]?[SettingsLuauDocument.rowKey(element)]
-                    child.append(index.map(String.init) ?? "-")
-                }
-                return child
-            }
+            return leaves.map { path + $0.split(separator: ".").map(String.init) }
         }
         return sites(for: fields)
     }

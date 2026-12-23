@@ -73,29 +73,29 @@ final class SettingsCollectionEditTests: XCTestCase {
 
     func testMapUpdatesKeepKeySpellingCommentsAndSurvivingOrder() throws {
         let source = """
-        return { workspaceBar = { iconOverrides = {
-          ["com.App.First"] = 'one'; -- first icon
-          ["com.App.Last"] = 'last'; -- last icon
+        return { scratchpads = { labels = {
+          ["1"] = 'one'; -- first label
+          ["2"] = 'last'; -- last label
         } } }
         """
         let document = try SettingsLuauDocument(Data(source.utf8))
         var desired = document.export
-        desired.workspaceBar.iconOverrides["com.App.First"] = "changed"
+        desired.scratchpads.labels["1"] = "changed"
         let patch = try document.edit(from: document.export, to: desired)
         XCTAssertEqual(
             String(decoding: patch.source, as: UTF8.self),
             source.replacingOccurrences(of: "'one'", with: "\"changed\"")
         )
         let intermediate = try SettingsLuauDocument(patch.source)
-        desired.workspaceBar.iconOverrides.removeValue(forKey: "com.App.First")
-        desired.workspaceBar.iconOverrides["com.New"] = "added"
+        desired.scratchpads.labels.removeValue(forKey: "1")
+        desired.scratchpads.labels["3"] = "added"
         let second = try intermediate.edit(from: intermediate.export, to: desired)
         let saved = String(decoding: second.source, as: UTF8.self)
-        XCTAssertTrue(saved.contains("\n  -- first icon\n  [\"com.App.Last\"] = 'last'; -- last icon"), saved)
-        XCTAssertTrue(saved.contains("[\"com.New\"] = \"added\";"), saved)
+        XCTAssertTrue(saved.contains("\n  -- first label\n  [\"2\"] = 'last'; -- last label"), saved)
+        XCTAssertTrue(saved.contains("[\"3\"] = \"added\";"), saved)
         XCTAssertEqual(
-            try SettingsLuauDocument(second.source).export.workspaceBar.iconOverrides,
-            desired.workspaceBar.iconOverrides
+            try SettingsLuauDocument(second.source).export.scratchpads.labels,
+            desired.scratchpads.labels
         )
     }
 
@@ -119,28 +119,28 @@ final class SettingsCollectionEditTests: XCTestCase {
     }
 
     func testCalculatedListAndCalculatedRowPreviewTheirScopeAndCancelLeavesTheSourceAlone() throws {
-        let local = "local function folders() return {'First', 'Second'} end\n"
+        let local = "local function apps() return {'First', 'Second'} end\n"
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
         let storage = SettingsFilePersistence(directory: root, startWatching: false, deferSaves: false)
-        let source = Data((local + "return {launcher = {appFolders = folders()}}").utf8)
+        let source = Data((local + "return {workspaceBar = {excludedBundleIDs = apps()}}").utf8)
         try source.write(to: storage.fileURL)
         let settings = SettingsStore(persistence: storage, runtimeState: RuntimeStateStore(directory: root))
         storage.confirmation.canPresent = { true }
-        var edited = settings.launcher
-        edited.appFolders[0] = "Replacement"
-        settings.launcher = edited
+        var edited = settings.workspaceBar
+        edited.excludedBundleIDs[0] = "Replacement"
+        settings.workspaceBar = edited
         let question = try XCTUnwrap(storage.confirmation.question)
-        for preview in ["folders()", "Replacement", "Second"] { XCTAssertTrue(question.message.contains(preview)) }
+        for preview in ["apps()", "Replacement", "Second"] { XCTAssertTrue(question.message.contains(preview)) }
         storage.confirmation.answer(question.id, replace: false)
-        XCTAssertEqual(settings.launcher.appFolders, ["First", "Second"])
+        XCTAssertEqual(settings.workspaceBar.excludedBundleIDs, ["First", "Second"])
         XCTAssertEqual(try Data(contentsOf: storage.fileURL), source)
-        settings.launcher = edited
+        settings.workspaceBar = edited
         storage.confirmation.answer(try XCTUnwrap(storage.confirmation.question).id, replace: true)
         XCTAssertEqual(
-            try SettingsLuauDocument(Data(contentsOf: storage.fileURL)).export.launcher.appFolders,
-            edited.appFolders
+            try SettingsLuauDocument(Data(contentsOf: storage.fileURL)).export.workspaceBar.excludedBundleIDs,
+            edited.excludedBundleIDs
         )
 
         let row = "local function rule() return {id = '\(UUID())', bundleId = 'One', layout = 'tile'} end\n"
@@ -186,42 +186,20 @@ extension SettingsCollectionEditTests {
         XCTAssertEqual(ids.filter { $0 == "redo" || $0 == "undo" }, ["redo", "undo"])
     }
 
-    func testStatusMenuRemovingANormalizedEntryDoesNotReviveADuplicate() throws {
-        let source = """
-        return { statusMenu = { hiddenControls = {
-          ' One ', -- one
-          'Two', -- two
-          'One', -- also one
-        } } }
-        """
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: root) }
-        let storage = SettingsFilePersistence(directory: root, startWatching: false, deferSaves: false)
-        try Data(source.utf8).write(to: storage.fileURL)
-        let settings = SettingsStore(persistence: storage, runtimeState: RuntimeStateStore(directory: root))
-        settings.statusMenu.setControl("One", isVisible: true)
-        XCTAssertNil(settings.configNotice)
-        let saved = try String(contentsOf: storage.fileURL, encoding: .utf8)
-        XCTAssertTrue(saved.contains("\n  -- one\n  'Two', -- two\n  -- also one\n"), saved)
-        let actual = try SettingsLuauDocument(Data(saved.utf8))
-        XCTAssertEqual(actual.export.statusMenu.hiddenControls, ["Two"])
-    }
-
     func testMovedTrailingLineCommentCannotSwallowAnInlineSibling() throws {
-        let source = "return {launcher = {appFolders = {'A','B', -- B\n'C'}}}"
+        let source = "return {workspaceBar = {excludedBundleIDs = {'A','B', -- B\n'C'}}}"
         let document = try SettingsLuauDocument(Data(source.utf8))
         var desired = document.export
-        desired.launcher.appFolders.swapAt(0, 1)
+        desired.workspaceBar.excludedBundleIDs.swapAt(0, 1)
         let edit = try document.edit(from: document.export, to: desired)
         let actual = try SettingsLuauDocument(edit.source)
-        XCTAssertEqual(actual.export.launcher.appFolders, desired.launcher.appFolders)
+        XCTAssertEqual(actual.export.workspaceBar.excludedBundleIDs, desired.workspaceBar.excludedBundleIDs)
         XCTAssertTrue(String(decoding: edit.source, as: UTF8.self).contains("'B', -- B\n"))
     }
 
-    func testCoalescedFolderDeletionsRetainTheCorrectEqualOccurrence() throws {
+    func testCoalescedDeletionsRetainTheCorrectEqualOccurrence() throws {
         let rows = ["'D', -- first", "'D', -- second", "'D', -- third"]
-        let source = "return {launcher = {appFolders = {\n  " + rows.joined(separator: "\n  ") + "\n}}}"
+        let source = "return {workspaceBar = {excludedBundleIDs = {\n  " + rows.joined(separator: "\n  ") + "\n}}}"
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
@@ -229,10 +207,10 @@ extension SettingsCollectionEditTests {
         try Data(source.utf8).write(to: storage.fileURL)
         let settings = SettingsStore(persistence: storage, runtimeState: RuntimeStateStore(directory: root))
         for _ in rows.dropLast() {
-            let survivors = settings.launcher.appFolders.indices.dropFirst().map(Optional.some)
+            let survivors = settings.workspaceBar.excludedBundleIDs.indices.dropFirst().map(Optional.some)
             settings
-                .editList(at: ["launcher", "appFolders"], keeping: survivors) {
-                    settings.launcher.appFolders.removeFirst()
+                .editList(at: ["workspaceBar", "excludedBundleIDs"], keeping: survivors) {
+                    settings.workspaceBar.excludedBundleIDs.removeFirst()
                 }
         }
         storage.flushNow()
@@ -263,17 +241,17 @@ extension SettingsCollectionEditTests {
 
 extension SettingsCollectionEditTests {
     func testCallReturningMultipleListRowsOffersFullListPreview() throws {
-        let source = "local function folders() return 'First', 'Second' end\nreturn {launcher = {appFolders = {folders()}}}"
+        let source = "local function apps() return 'First', 'Second' end\nreturn {workspaceBar = {excludedBundleIDs = {apps()}}}"
         let document = try SettingsLuauDocument(Data(source.utf8))
         var desired = document.export
-        desired.launcher.appFolders.reverse()
+        desired.workspaceBar.excludedBundleIDs.reverse()
         let edit = try document.edit(from: document.export, to: desired)
         let question = try XCTUnwrap(edit.question)
-        XCTAssertTrue(question.contains("folders()"))
+        XCTAssertTrue(question.contains("apps()"))
         XCTAssertTrue(question.contains("First"))
         XCTAssertTrue(question.contains("Second"))
         let candidate = try SettingsLuauDocument(edit.source)
-        XCTAssertEqual(candidate.export.launcher.appFolders, desired.launcher.appFolders)
+        XCTAssertEqual(candidate.export.workspaceBar.excludedBundleIDs, desired.workspaceBar.excludedBundleIDs)
         XCTAssertNotNil(try edit.preview(candidate, applying: desired))
     }
 }
@@ -281,22 +259,22 @@ extension SettingsCollectionEditTests {
 extension SettingsCollectionEditTests {
     func testExplicitArrayIndicesKeepTheirKeySpellingOnEditAndRenumberOnMove() throws {
         let source = """
-        return {launcher = {appFolders = {
-          [0x2] = 'Second', -- second
-          [1] = 'First', -- first
+        return {niri = {containerPrimarySpanPresets = {
+          [0x2] = 0.5, -- second
+          [1] = 0.25, -- first
         }}}
         """
         let document = try SettingsLuauDocument(Data(source.utf8))
         var desired = document.export
-        desired.launcher.appFolders[0] = "Edited"
+        desired.niri.containerPrimarySpanPresets?[0] = 0.3
         let field = try document.edit(from: document.export, to: desired)
         XCTAssertNil(field.question)
         XCTAssertEqual(
             String(decoding: field.source, as: UTF8.self),
-            source.replacingOccurrences(of: "'First'", with: "\"Edited\"")
+            source.replacingOccurrences(of: "0.25", with: "0.3")
         )
         desired = document.export
-        desired.launcher.appFolders.reverse()
+        desired.niri.containerPrimarySpanPresets?.reverse()
         let move = try document.edit(from: document.export, to: desired)
         XCTAssertNil(move.question)
         let expected = source.replacingOccurrences(of: "[1]", with: "[2]").replacingOccurrences(
@@ -304,18 +282,18 @@ extension SettingsCollectionEditTests {
             with: "[1]"
         )
         XCTAssertEqual(String(decoding: move.source, as: UTF8.self), expected)
-        XCTAssertEqual(try SettingsLuauDocument(move.source).export.launcher.appFolders, desired.launcher.appFolders)
+        XCTAssertEqual(try SettingsLuauDocument(move.source).export.niri.containerPrimarySpanPresets, desired.niri.containerPrimarySpanPresets)
     }
 
     func testMixedExplicitAndPositionalArrayKeysStillDescribeTheEditedOrder() throws {
-        let source = "return {launcher = {appFolders = {'First', [3] = 'Third', 'Second'}}}"
+        let source = "return {workspaceBar = {excludedBundleIDs = {'First', [3] = 'Third', 'Second'}}}"
         let document = try SettingsLuauDocument(Data(source.utf8))
         var desired = document.export
-        desired.launcher.appFolders.reverse()
-        desired.launcher.appFolders.append("New")
+        desired.workspaceBar.excludedBundleIDs.reverse()
+        desired.workspaceBar.excludedBundleIDs.append("New")
         let edit = try document.edit(from: document.export, to: desired)
         XCTAssertNil(edit.question)
-        XCTAssertEqual(try SettingsLuauDocument(edit.source).export.launcher.appFolders, desired.launcher.appFolders)
+        XCTAssertEqual(try SettingsLuauDocument(edit.source).export.workspaceBar, desired.workspaceBar)
     }
 }
 
@@ -327,18 +305,18 @@ extension SettingsCollectionEditTests {
             name = 'changed'
             return 'First'
         end
-        return { launcher = { appFolders = {first(), name} } }
+        return { workspaceBar = { excludedBundleIDs = {first(), name} } }
         """
         let document = try SettingsLuauDocument(Data(source.utf8))
         var desired = document.export
-        desired.launcher.appFolders.removeFirst()
+        desired.workspaceBar.excludedBundleIDs.removeFirst()
         let patch = try document.edit(from: document.export, to: desired)
         let candidate = try SettingsLuauDocument(patch.source)
         let (message, result) = try XCTUnwrap(patch.preview(candidate, applying: desired))
         XCTAssertTrue(message.contains("first()"))
         XCTAssertTrue(message.contains("changed"))
         XCTAssertTrue(message.contains("initial"))
-        XCTAssertEqual(result.launcher.appFolders, ["initial"])
+        XCTAssertEqual(result.workspaceBar.excludedBundleIDs, ["initial"])
         XCTAssertTrue(String(decoding: patch.source, as: UTF8.self).contains("{name}"))
     }
 }

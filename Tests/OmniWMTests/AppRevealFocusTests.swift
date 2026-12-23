@@ -158,7 +158,7 @@ final class AppRevealFocusTests: XCTestCase {
         fixture.controller.axEventHandler.updateWindowMinimizedState(true, token: fixture.token, requestRefresh: false)
         XCTAssertFalse(fixture.controller.canFocusWindow(pid: fixture.token.pid, windowId: fixture.token.windowId))
 
-        XCTAssertTrue(handler.focusWindowFromBar(handle: fixture.handle, focusOrigin: .pointerSelection))
+        XCTAssertTrue(handler.focusWindow(handle: fixture.handle, focusOrigin: .pointerSelection))
 
         XCTAssertEqual(unminimizedWindowIds, [fixture.token.windowId])
         XCTAssertEqual(fixture.controller.workspaceManager.entry(for: fixture.token)?.observedState.isMinimized, false)
@@ -175,7 +175,7 @@ final class AppRevealFocusTests: XCTestCase {
         XCTAssertTrue(events.updateWindowNativeWithdrawalState(true, token: fixture.token, requestRefresh: false))
         XCTAssertTrue(events.updateWindowMinimizedState(true, token: fixture.token, requestRefresh: false))
 
-        XCTAssertTrue(handler.focusWindowFromBar(handle: fixture.handle))
+        XCTAssertTrue(handler.focusWindow(handle: fixture.handle, focusOrigin: .keyboardOrProgrammatic))
         XCTAssertTrue(controller.axManager.isWindowNativeSuppressed(fixture.token))
         XCTAssertNil(controller.workspaceManager.pendingFocusedToken)
 
@@ -195,7 +195,7 @@ final class AppRevealFocusTests: XCTestCase {
             XCTAssertTrue(events.updateWindowMinimizedState(true, token: fixture.token, requestRefresh: false))
             controller.workspaceManager.setAppHidden(true, pid: fixture.token.pid, source: .service)
 
-            XCTAssertTrue(handler.focusWindowFromBar(handle: fixture.handle))
+            XCTAssertTrue(handler.focusWindow(handle: fixture.handle, focusOrigin: .keyboardOrProgrammatic))
             let ledger = controller.intentLedger
             let id = try XCTUnwrap(ledger.openAppRevealFocusIntent(pid: fixture.token.pid)?.intent.id)
             for unhide in [unhideFirst, !unhideFirst] {
@@ -221,9 +221,9 @@ final class AppRevealFocusTests: XCTestCase {
         let handler = makeHandler(controller: controller) { _ in false }
         let events = controller.axEventHandler
         XCTAssertTrue(events.updateWindowNativeWithdrawalState(true, token: fixture.token, requestRefresh: false))
-        XCTAssertFalse(handler.focusWindowFromBar(handle: fixture.handle))
+        XCTAssertFalse(handler.focusWindow(handle: fixture.handle, focusOrigin: .keyboardOrProgrammatic))
         XCTAssertTrue(events.updateWindowMinimizedState(true, token: fixture.token, requestRefresh: false))
-        XCTAssertTrue(handler.focusWindowFromBar(handle: fixture.handle))
+        XCTAssertTrue(handler.focusWindow(handle: fixture.handle, focusOrigin: .keyboardOrProgrammatic))
 
         let manager = controller.workspaceManager
         let other = try XCTUnwrap(manager.workspaceId(for: "2", createIfMissing: true))
@@ -240,7 +240,7 @@ final class AppRevealFocusTests: XCTestCase {
         let events = controller.axEventHandler
         XCTAssertTrue(events.updateWindowNativeWithdrawalState(true, token: fixture.token, requestRefresh: false))
         XCTAssertTrue(events.updateWindowMinimizedState(true, token: fixture.token, requestRefresh: false))
-        XCTAssertTrue(handler.focusWindowFromBar(handle: fixture.handle))
+        XCTAssertTrue(handler.focusWindow(handle: fixture.handle, focusOrigin: .keyboardOrProgrammatic))
         let intent = try XCTUnwrap(controller.intentLedger.lastIntent {
             guard case let .appRevealFocus(payload) = $0.kind else { return false }
             return payload.token == fixture.token
@@ -262,7 +262,7 @@ final class AppRevealFocusTests: XCTestCase {
         )
         fixture.controller.axEventHandler.updateWindowMinimizedState(true, token: fixture.token, requestRefresh: false)
 
-        XCTAssertFalse(handler.focusWindowFromBar(handle: fixture.handle, focusOrigin: .pointerSelection))
+        XCTAssertFalse(handler.focusWindow(handle: fixture.handle, focusOrigin: .pointerSelection))
 
         XCTAssertEqual(fixture.controller.workspaceManager.entry(for: fixture.token)?.observedState.isMinimized, true)
     }
@@ -279,7 +279,7 @@ final class AppRevealFocusTests: XCTestCase {
             unhideApplication: { _ in true }
         )
 
-        _ = handler.focusWindowFromBar(handle: fixture.handle, focusOrigin: .pointerSelection)
+        _ = handler.focusWindow(handle: fixture.handle, focusOrigin: .pointerSelection)
 
         XCTAssertEqual(unminimizeCount, 0)
     }
@@ -789,39 +789,7 @@ final class AppRevealFocusTests: XCTestCase {
         XCTAssertEqual(fixture.controller.intentLedger.intent(id: intentId)?.phase, .confirmed)
     }
 
-    func testHiddenScratchpadSelectionDefersScratchpadMutationUntilUnhide() throws {
-        let fixture = try makeFixture(pid: 91_012, windowId: 91_112)
-        let handler = makeHandler(controller: fixture.controller) { _ in true }
-        XCTAssertTrue(fixture.controller.workspaceManager.setScratchpadMembership(fixture.token, to: 1))
-        let hiddenState = HiddenState(
-            proportionalPosition: .zero,
-            referenceMonitorId: fixture.monitor.id,
-            reason: .scratchpad
-        )
-        fixture.controller.workspaceManager.setHiddenState(hiddenState, for: fixture.token)
-        fixture.controller.workspaceManager.setAppHidden(
-            true,
-            pid: fixture.token.pid,
-            source: .service
-        )
-
-        XCTAssertTrue(
-            handler.revealScratchpadFromBar(
-                handle: fixture.handle,
-                index: 1,
-                monitorId: fixture.monitor.id
-            )
-        )
-
-        let open = try XCTUnwrap(
-            fixture.controller.intentLedger.openAppRevealFocusIntent(pid: fixture.token.pid)
-        )
-        XCTAssertEqual(open.payload.destination, .scratchpad(index: 1, monitorId: fixture.monitor.id))
-        XCTAssertEqual(fixture.controller.workspaceManager.hiddenState(for: fixture.token), hiddenState)
-        XCTAssertTrue(fixture.controller.workspaceManager.isAppHidden(pid: fixture.token.pid))
-    }
-
-    func testCommandPaletteSelectionUsesScratchpadRevealDestination() throws {
+    func testExplicitSelectionUsesScratchpadRevealDestination() throws {
         let fixture = try makeFixture(pid: 91_014, windowId: 91_114)
         let handler = makeHandler(controller: fixture.controller) { _ in true }
         XCTAssertTrue(fixture.controller.workspaceManager.setScratchpadMembership(fixture.token, to: 1))

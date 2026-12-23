@@ -42,33 +42,13 @@ final class WorkspaceSwipePresentationTests: XCTestCase {
         XCTAssertEqual(swipe.flights[monitor.id]?.preparation.frame, expected)
     }
 
-    func testSlideFrameExcludesSideAndBottomBarReservations() throws {
-        let (controller, swipe, monitor, _) = try fixture()
-        let bar = controller.settings.workspaceBar
-        bar.enabled = true
-        bar.reserveLayoutSpace = true
-        bar.revealModifier = .off
-        let thickness = CGFloat(bar.height)
-        let scale = controller.backingScaleFactor(for: monitor)
-        let cases: [(WorkspaceBarPosition, Struts)] = [
-            (.left, .init(left: thickness)),
-            (.right, .init(right: thickness)),
-            (.bottom, .init(bottom: thickness))
-        ]
-        for (position, reservation) in cases {
-            bar.position = position
-            let expected = computeWorkingArea(parentArea: monitor.visibleFrame, scale: scale, struts: reservation)
-            XCTAssertEqual(swipe.makePreparation(monitorId: monitor.id)?.frame, expected, position.rawValue)
-        }
-    }
-
     func testSlideFrameCountsTheMenuBarInsetOnce() throws {
         let menuBarInset = Self.sourceFrame.minY
         let (controller, swipe, monitor, _) = try fixture(menuBarInset: menuBarInset)
         let outerTop = menuBarInset + Self.sourceFrame.minY
         controller.settings.gaps.outerGapTop = Double(outerTop)
         controller.settings.gaps.fullscreenUsesOuterGaps = true
-        let remainingTop = normalizedTopStrut(top: outerTop, menuBarInset: menuBarInset, reservedTopInset: 0)
+        let remainingTop = normalizedTopStrut(top: outerTop, menuBarInset: menuBarInset)
         let expected = computeWorkingArea(
             parentArea: monitor.visibleFrame, scale: controller.backingScaleFactor(for: monitor),
             struts: .init(top: remainingTop)
@@ -589,7 +569,6 @@ final class WorkspaceSwipePresentationTests: XCTestCase {
                 wrapAround: true
             ))
             controller.settings.borders.enabled = true
-            controller.settings.workspaceBar.enabled = false
             controller.settings.workspaces.focusBorderFadeIn = true
             let token = WindowToken(pid: 764_945, windowId: 764_946)
             _ = WindowAdmissionTestSupport.track(token, in: destination.id, controller: controller)
@@ -1151,36 +1130,6 @@ final class WorkspaceSwipePresentationTests: XCTestCase {
         return (controller, swipe, monitor, other, source, otherSource)
     }
 
-    func testRefusedChainDetachesTheGestureAndLetsTheFirstSwitchFinish() throws {
-        var mediaTime = 1.06
-        let (controller, swipe, monitor, _) = try fixture(mediaTimeProvider: { mediaTime })
-        let manager = controller.workspaceManager
-        controller.settings.workspaces.configurations = ["1", "2"].map { WorkspaceConfiguration(name: $0) }
-        controller.settings.workspaceBar.hideEmptyWorkspaces = true
-        manager.applySettings()
-        let empty = try XCTUnwrap(manager.workspaceId(for: "1", createIfMissing: true))
-        let occupied = try XCTUnwrap(manager.workspaceId(for: "2", createIfMissing: true))
-        _ = WindowAdmissionTestSupport.track(
-            WindowToken(pid: 983_001, windowId: 983_002), in: occupied, controller: controller
-        )
-        XCTAssertTrue(manager.setActiveWorkspace(empty, on: monitor.id))
-        let first = try settleForwardSwipe(swipe, on: monitor)
-        XCTAssertEqual(first.destination.id, occupied)
-        mediaTime = 1.1
-        XCTAssertFalse(swipe.prepare(monitorId: monitor.id, timestamp: 1.1))
-
-        XCTAssertTrue(swipe.begin(axis: .horizontal, cumulative: -20, timestamp: 1.12))
-
-        XCTAssertNil(swipe.flight)
-        XCTAssertFalse(swipe.release(timestamp: 1.15, allowFlick: true))
-        XCTAssertTrue(swipe.flights[monitor.id] === first)
-        XCTAssertEqual(first.motion.target, 1)
-        swipe.tick(displayId: monitor.displayId, timestamp: 3)
-        XCTAssertEqual(manager.activeWorkspace(on: monitor.id)?.id, occupied)
-        XCTAssertEqual(first.phase, .waitingForPlacement)
-        swipe.cancelAll(reason: "test-complete")
-    }
-
     func testChainPastANoneEdgeDetachesAndKeepsTheFirstSwitch() throws {
         var mediaTime = 1.06
         let (controller, swipe, monitor, ids) = try edgeFixture(.none, active: "1") { mediaTime }
@@ -1466,7 +1415,6 @@ final class WorkspaceSwipePresentationTests: XCTestCase {
         let restore = try titleRestoreCatalog()
         let (controller, swipe, monitor, source) = try fixture(bootRestoreCatalog: restore.catalog)
         defer { swipe.cancel(reason: "test-complete") }
-        controller.settings.workspaceBar.hideEmptyWorkspaces = false
         let manager = controller.workspaceManager
         let other = try XCTUnwrap(manager.createDynamicWorkspace(named: "3", on: monitor.id))
         let token = Self.previewToken

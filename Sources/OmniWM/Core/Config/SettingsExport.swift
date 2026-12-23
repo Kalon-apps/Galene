@@ -53,9 +53,6 @@ struct SettingsExport: Equatable {
     var focusBorderFadeInDuration = FocusBorderFadeDuration.defaultValue
     var showSecureInputExplanation = true
 
-
-
-
     var tabRailAppIcons = false
     var tabRailMode = TabRailMode.reserved
 

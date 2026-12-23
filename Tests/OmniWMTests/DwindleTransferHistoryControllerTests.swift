@@ -147,35 +147,6 @@ extension CrossDisplayDragTests {
         }
     }
 
-    func testDwindleBarMultiTokenTransferRecordsOneHistoryEntry() throws {
-        let (fixture, tokens) = try makeDwindleTransferHistoryFixture()
-        let blocker = blockDwindleTransferHistoryRefreshes(fixture)
-        defer { finishDwindleTransferHistoryRefreshes(fixture, blocker) }
-        completeDwindleTransferHistoryLayout(fixture)
-        focusDwindleTransferHistoryToken(tokens[1], index: 0, fixture)
-        XCTAssertTrue(fixture.controller.workspaceNavigationHandler.moveWindowsFromBar(
-            [tokens[0], tokens[1]], toWorkspaceId: fixture.target
-        ))
-        completeDwindleTransferHistoryLayout(fixture)
-        assertDwindleTransferHistoryMembership(fixture, index: 0, groups: [])
-        assertDwindleTransferHistoryMembership(fixture, index: 1, groups: [[tokens[2]], [tokens[0]], [tokens[1]]])
-        XCTAssertEqual(fixture.dwindle.root(for: fixture.target)?.splitOrientation, .horizontal)
-        XCTAssertEqual(fixture.dwindle.root(for: fixture.target)?.secondChild()?.splitOrientation, .horizontal)
-        assertDwindleTransferHistoryCounts(fixture, index: 0, undo: 1, redo: 0)
-        assertDwindleTransferHistoryCounts(fixture, index: 1, undo: 1, redo: 0)
-        focusDwindleTransferHistoryToken(tokens[2], index: 1, fixture)
-        stepDwindleTransferHistoryCommand(.sizing(.undo), fixture)
-        assertDwindleTransferHistoryWorkspace(fixture, index: 0, groups: [[tokens[0]], [tokens[1]]], ratio: 1)
-        assertDwindleTransferHistoryWorkspace(fixture, index: 1, groups: [[tokens[2]]])
-        assertDwindleTransferHistoryCounts(fixture, index: 1, undo: 0, redo: 1)
-        focusDwindleTransferHistoryToken(tokens[2], index: 1, fixture)
-        stepDwindleTransferHistoryCommand(.sizing(.redo), fixture)
-        assertDwindleTransferHistoryMembership(fixture, index: 0, groups: [])
-        assertDwindleTransferHistoryMembership(fixture, index: 1, groups: [[tokens[2]], [tokens[0]], [tokens[1]]])
-        assertDwindleTransferHistoryCounts(fixture, index: 1, undo: 1, redo: 0)
-        try assertDwindleEmptyPortraitBarTransfer()
-    }
-
     func testDwindleTransferHistorySkipsClosedTokenWithoutResurrection() throws {
         let (fixture, tokens) = try makeDwindleTransferHistoryFixture()
         let blocker = blockDwindleTransferHistoryRefreshes(fixture)
@@ -332,37 +303,6 @@ extension CrossDisplayDragTests {
         }
     }
 
-    func testDwindleFloatingBarTransferKeepsFloatingRouteOutsideTiledHistory() throws {
-        let (fixture, tokens) = try makeDwindleTransferHistoryFixture()
-        let blocker = blockDwindleTransferHistoryRefreshes(fixture)
-        defer { finishDwindleTransferHistoryRefreshes(fixture, blocker) }
-        let area = fixture.controller.insetWorkingFrame(for: fixture.monitors[0])
-        let floatingFrame = CGRect(origin: area.origin, size: CGSize(width: area.width / 3, height: area.height / 3))
-        XCTAssertTrue(fixture.manager.setWindowMode(.floating, for: tokens[1]))
-        fixture.manager.updateFloatingGeometry(
-            frame: floatingFrame,
-            for: tokens[1],
-            referenceMonitor: fixture.monitors[0]
-        )
-        completeDwindleTransferHistoryLayout(fixture)
-        focusDwindleTransferHistoryToken(tokens[1], index: 0, fixture)
-        XCTAssertEqual(fixture.manager.windowMode(for: tokens[1]), .floating)
-        XCTAssertTrue(fixture.controller.workspaceNavigationHandler.moveWindowsFromBar(
-            [tokens[1]],
-            toWorkspaceId: fixture.target
-        ))
-        completeDwindleTransferHistoryLayout(fixture)
-        XCTAssertEqual(fixture.manager.workspace(for: tokens[1]), fixture.target)
-        XCTAssertEqual(fixture.manager.windowMode(for: tokens[1]), .floating)
-        XCTAssertEqual(fixture.manager.floatingState(for: tokens[1])?.referenceMonitorId, fixture.monitors[1].id)
-        XCTAssertEqual(fixture.manager.floatingState(for: tokens[1])?.lastFrame.size, floatingFrame.size)
-        XCTAssertNil(fixture.dwindle.findNode(for: tokens[1], in: fixture.source))
-        XCTAssertNil(fixture.dwindle.findNode(for: tokens[1], in: fixture.target))
-        XCTAssertEqual(Set(fixture.manager.entries(in: fixture.target).map(\.token)), Set([tokens[1], tokens[2]]))
-        assertDwindleTransferHistoryCounts(fixture, index: 0, undo: 0, redo: 0)
-        assertDwindleTransferHistoryCounts(fixture, index: 1, undo: 0, redo: 0)
-    }
-
     private func performDwindleTransferHistoryDrop(
         _ fixture: Fixture, token: WindowToken, placement: CrossDisplayDrop.Placement
     ) {
@@ -374,61 +314,6 @@ extension CrossDisplayDragTests {
         XCTAssertNotNil(fixture.controller.crossDisplayDropPlan(for: drop))
         fixture.controller.performCrossDisplayDrop(drop)
         completeDwindleTransferHistoryLayout(fixture)
-    }
-
-    private func assertDwindleEmptyPortraitBarTransfer() throws {
-        let fixture = try makeNativeFixture(
-            [.dwindle, .dwindle], orientations: [.horizontal, .vertical],
-            frames: [
-                CGRect(x: 137, y: -241, width: 1512, height: 912),
-                CGRect(x: 1649, y: 173, width: 912, height: 1512)
-            ]
-        )
-        fixture.controller.settings.focus.followsWindowToMonitor = false
-        fixture.controller.motionPolicy.animationsEnabled = false
-        let blocker = blockDwindleTransferHistoryRefreshes(fixture)
-        defer { finishDwindleTransferHistoryRefreshes(fixture, blocker) }
-        let first = addWindow(1, to: fixture.source, fixture)
-        fixture.manager.withEngineMutationScope(in: fixture.source) {
-            _ = fixture.dwindle.setPreselection(.right, in: fixture.source)
-        }
-        let second = addWindow(2, to: fixture.source, fixture)
-        fixture.manager.withEngineMutationScope(in: fixture.source) {
-            _ = fixture.dwindle.setPreselection(.right, in: fixture.source)
-        }
-        let resident = addWindow(3, to: fixture.source, fixture)
-        completeDwindleTransferHistoryLayout(fixture)
-        focusDwindleTransferHistoryToken(resident, index: 0, fixture)
-        XCTAssertTrue(fixture.controller.workspaceNavigationHandler.moveWindowsFromBar(
-            [first, second], toWorkspaceId: fixture.target
-        ))
-        completeDwindleTransferHistoryLayout(fixture)
-        assertDwindleTransferHistoryWorkspace(fixture, index: 0, groups: [[resident]])
-        assertDwindleTransferHistoryWorkspace(
-            fixture,
-            index: 1,
-            groups: [[second], [first]],
-            ratio: 1,
-            orientation: .vertical
-        )
-        assertDwindleTransferHistoryCounts(fixture, index: 0, undo: 1, redo: 0)
-        assertDwindleTransferHistoryCounts(fixture, index: 1, undo: 1, redo: 0)
-        stepDwindleTransferHistoryCommand(.sizing(.undo), fixture)
-        assertDwindleTransferHistoryMembership(fixture, index: 0, groups: [[first], [second], [resident]])
-        XCTAssertEqual(fixture.dwindle.root(for: fixture.source)?.splitOrientation, .horizontal)
-        XCTAssertEqual(fixture.dwindle.root(for: fixture.source)?.secondChild()?.splitOrientation, .horizontal)
-        assertDwindleTransferHistoryMembership(fixture, index: 1, groups: [])
-        focusDwindleTransferHistoryToken(resident, index: 0, fixture)
-        stepDwindleTransferHistoryCommand(.sizing(.redo), fixture)
-        assertDwindleTransferHistoryWorkspace(fixture, index: 0, groups: [[resident]])
-        assertDwindleTransferHistoryWorkspace(
-            fixture,
-            index: 1,
-            groups: [[second], [first]],
-            ratio: 1,
-            orientation: .vertical
-        )
-        assertDwindleTransferHistoryCounts(fixture, index: 0, undo: 1, redo: 0)
     }
 
     private func assertDwindleTransferHistoryCounts(_ fixture: Fixture, index: Int, undo: Int, redo: Int) {

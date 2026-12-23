@@ -3,6 +3,7 @@
 
 import CoreGraphics
 @testable import OmniWM
+import QuartzCore
 import XCTest
 
 @MainActor

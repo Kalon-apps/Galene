@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 
+import AppKit
+import ApplicationServices
 import CoreGraphics
 import Foundation
 @testable import OmniWM
@@ -9,11 +11,10 @@ import XCTest
 
 final class GapSettingsTests: XCTestCase {
     func testNormalizedTopStrutMeasuresFromPhysicalTop() {
-        XCTAssertEqual(normalizedTopStrut(top: 46, menuBarInset: 33, reservedTopInset: 0), 13)
-        XCTAssertEqual(normalizedTopStrut(top: 46, menuBarInset: 0, reservedTopInset: 0), 46)
-        XCTAssertEqual(normalizedTopStrut(top: 46, menuBarInset: 24, reservedTopInset: 0), 22)
-        XCTAssertEqual(normalizedTopStrut(top: 10, menuBarInset: 24, reservedTopInset: 0), 0)
-        XCTAssertEqual(normalizedTopStrut(top: 46, menuBarInset: 33, reservedTopInset: 28), 41)
+        XCTAssertEqual(normalizedTopStrut(top: 46, menuBarInset: 33), 13)
+        XCTAssertEqual(normalizedTopStrut(top: 46, menuBarInset: 0), 46)
+        XCTAssertEqual(normalizedTopStrut(top: 46, menuBarInset: 24), 22)
+        XCTAssertEqual(normalizedTopStrut(top: 10, menuBarInset: 24), 0)
     }
 
     func testNormalizedTopStrutKeepsTopGapConsistentAcrossDisplays() {
@@ -22,14 +23,14 @@ final class GapSettingsTests: XCTestCase {
 
         for inset: CGFloat in [0, 24, 33] {
             let visibleFrameMaxY = frameMaxY - inset
-            let windowTop = visibleFrameMaxY - normalizedTopStrut(top: top, menuBarInset: inset, reservedTopInset: 0)
+            let windowTop = visibleFrameMaxY - normalizedTopStrut(top: top, menuBarInset: inset)
             XCTAssertEqual(frameMaxY - windowTop, top)
         }
     }
 
     func testNormalizedTopStrutNeverPlacesWindowAboveVisibleFrame() {
         for inset: CGFloat in [0, 24, 33, 50] {
-            XCTAssertGreaterThanOrEqual(normalizedTopStrut(top: 8, menuBarInset: inset, reservedTopInset: 0), 0)
+            XCTAssertGreaterThanOrEqual(normalizedTopStrut(top: 8, menuBarInset: inset), 0)
         }
     }
 
@@ -401,7 +402,6 @@ final class GapSettingsTests: XCTestCase {
     func testTopGapIsMeasuredFromPhysicalTopAcrossDisplays() {
         let settings = makeSettingsStore()
         settings.borders.enabled = false
-        settings.workspaceBar.enabled = false
         settings.gaps.outerGapLeft = 0
         settings.gaps.outerGapRight = 0
         settings.gaps.outerGapBottom = 0
@@ -435,7 +435,6 @@ final class GapSettingsTests: XCTestCase {
     func testLiveReloadOfDisplayTopGapOverrideMovesNextLayout() throws {
         let settings = makeSettingsStore()
         settings.borders.enabled = false
-        settings.workspaceBar.enabled = false
         settings.gaps.size = 0
         settings.gaps.outerGapTop = 50
         let left = makeMonitor(displayId: 1, name: "Left", originX: 0)
@@ -457,7 +456,6 @@ final class GapSettingsTests: XCTestCase {
         controller.workspaceManager.applySettings()
         controller.niriLayoutHandler.enableNiriLayout()
         controller.syncMonitorsToNiriEngine()
-        settings.quakeTerminal.enabled = false
         controller.applyPersistedSettings(settings, startServices: false)
         controller.layoutRefreshController.resetState()
         let leftWorkspace = try XCTUnwrap(controller.workspaceManager.workspaceId(named: "1"))
@@ -521,7 +519,6 @@ final class GapSettingsTests: XCTestCase {
         settings.gaps.outerGapRight = 0
         settings.gaps.outerGapTop = 0
         settings.gaps.outerGapBottom = 0
-        settings.workspaceBar.enabled = false
         settings.gaps.update(
             MonitorGapSettings(
                 monitorName: monitor.name,
@@ -562,7 +559,6 @@ final class GapSettingsTests: XCTestCase {
         settings.gaps.outerGapRight = 0
         settings.gaps.outerGapTop = 0
         settings.gaps.outerGapBottom = 0
-        settings.workspaceBar.enabled = false
         settings.gaps.update(
             MonitorGapSettings(
                 monitorName: monitor.name,
@@ -594,7 +590,6 @@ final class GapSettingsTests: XCTestCase {
         settings.gaps.outerGapRight = 0
         settings.gaps.outerGapTop = 0
         settings.gaps.outerGapBottom = 0
-        settings.workspaceBar.enabled = false
         settings.gaps.update(
             MonitorGapSettings(
                 monitorName: monitor.name,
@@ -621,7 +616,6 @@ final class GapSettingsTests: XCTestCase {
         settings.gaps.outerGapRight = 0
         settings.gaps.outerGapTop = 46
         settings.gaps.outerGapBottom = 0
-        settings.workspaceBar.enabled = false
         let monitor = Monitor(
             id: .init(displayId: 1),
             displayId: 1,
@@ -653,14 +647,12 @@ final class GapSettingsTests: XCTestCase {
     }
 
     @MainActor
-    func testFullscreenLayoutFrameIgnoresOuterGapsButKeepsWorkspaceBarReserve() {
+    func testFullscreenLayoutFrameIgnoresOuterGaps() {
         let settings = makeSettingsStore()
         settings.gaps.outerGapLeft = 12
         settings.gaps.outerGapRight = 12
         settings.gaps.outerGapTop = 46
         settings.gaps.outerGapBottom = 14
-        settings.workspaceBar.reserveLayoutSpace = true
-        settings.workspaceBar.height = 24
         let controller = WMController(settings: settings)
         let monitor = Monitor(
             id: .init(displayId: 1),
@@ -672,61 +664,10 @@ final class GapSettingsTests: XCTestCase {
         )
 
         settings.borders.enabled = false
-        let cases: [(WorkspaceBarPosition, CGRect, CGRect)] = [
-            (
-                .overlappingMenuBar,
-                CGRect(x: 12, y: 14, width: 1416, height: 840),
-                CGRect(x: 0, y: 0, width: 1440, height: 860)
-            ),
-            (
-                .belowMenuBar,
-                CGRect(x: 12, y: 14, width: 1416, height: 816),
-                CGRect(x: 0, y: 0, width: 1440, height: 836)
-            ),
-            (.bottom, CGRect(x: 12, y: 38, width: 1416, height: 816), CGRect(x: 0, y: 24, width: 1440, height: 836)),
-            (.left, CGRect(x: 36, y: 14, width: 1392, height: 840), CGRect(x: 24, y: 0, width: 1416, height: 860)),
-            (.right, CGRect(x: 12, y: 14, width: 1392, height: 840), CGRect(x: 0, y: 0, width: 1416, height: 860))
-        ]
-        for (position, working, fullscreen) in cases {
-            settings.workspaceBar.position = position
-            let frames = controller.layoutFrames(for: monitor, scale: 1)
-            XCTAssertEqual(frames.workingFrame, working)
-            XCTAssertEqual(frames.fullscreenLayoutFrame, fullscreen)
-            XCTAssertEqual(frames.borderSafeFillFrame, fullscreen)
-        }
-    }
-
-    @MainActor
-    func testOverlappingBarReservesOnlyDisplayedIntrusionInLayoutFrames() {
-        let settings = makeSettingsStore()
-        settings.borders.enabled = false
-        settings.gaps.outerGapLeft = 0
-        settings.gaps.outerGapRight = 0
-        settings.gaps.outerGapTop = 0
-        settings.gaps.outerGapBottom = 0
-        settings.workspaceBar.enabled = true
-        settings.workspaceBar.position = .overlappingMenuBar
-        settings.workspaceBar.notchMode = .off
-        settings.workspaceBar.reserveLayoutSpace = true
-        let controller = WMController(settings: settings)
-        let monitor = Monitor(
-            id: .init(displayId: 1), displayId: 1,
-            frame: CGRect(x: 0, y: 0, width: 1440, height: 900),
-            visibleFrame: CGRect(x: 0, y: 0, width: 1440, height: 870),
-            hasNotch: false, name: "Built-in"
-        )
-        let cases: [(height: Double, yOffset: Double, reservedTop: CGFloat)] = [
-            (24, 0, 0), (32, 0, 2), (32, -5, 5), (32, 5, 2)
-        ]
-        for testCase in cases {
-            settings.workspaceBar.height = testCase.height
-            settings.workspaceBar.yOffset = testCase.yOffset
-            let frames = controller.layoutFrames(for: monitor, scale: 1)
-            let expected = CGRect(x: 0, y: 0, width: 1440, height: 870 - testCase.reservedTop)
-            XCTAssertEqual(frames.workingFrame, expected)
-            XCTAssertEqual(frames.fullscreenLayoutFrame, expected)
-            XCTAssertEqual(frames.borderSafeFillFrame, expected)
-        }
+        let frames = controller.layoutFrames(for: monitor, scale: 1)
+        XCTAssertEqual(frames.workingFrame, CGRect(x: 12, y: 14, width: 1416, height: 840))
+        XCTAssertEqual(frames.fullscreenLayoutFrame, monitor.visibleFrame)
+        XCTAssertEqual(frames.borderSafeFillFrame, monitor.visibleFrame)
     }
 
     @MainActor
@@ -736,9 +677,6 @@ final class GapSettingsTests: XCTestCase {
         settings.gaps.outerGapRight = 12
         settings.gaps.outerGapTop = 46
         settings.gaps.outerGapBottom = 14
-        settings.workspaceBar.reserveLayoutSpace = true
-        settings.workspaceBar.height = 24
-        settings.workspaceBar.position = .belowMenuBar
         let controller = WMController(settings: settings)
         let monitor = Monitor(
             id: .init(displayId: 1),
@@ -749,11 +687,11 @@ final class GapSettingsTests: XCTestCase {
             name: "Built-in"
         )
 
-        let workingFrame = CGRect(x: 12, y: 14, width: 1416, height: 816)
+        let workingFrame = CGRect(x: 12, y: 14, width: 1416, height: 840)
         XCTAssertEqual(controller.insetWorkingFrame(for: monitor), workingFrame)
         XCTAssertEqual(
             controller.fullscreenLayoutFrame(for: monitor),
-            CGRect(x: 0, y: 0, width: 1440, height: 836)
+            monitor.visibleFrame
         )
 
         settings.gaps.fullscreenUsesOuterGaps = true
@@ -773,7 +711,6 @@ final class GapSettingsTests: XCTestCase {
         settings.gaps.outerGapRight = 12
         settings.gaps.outerGapTop = 12
         settings.gaps.outerGapBottom = 12
-        settings.workspaceBar.enabled = false
         let left = makeMonitor(displayId: 1, name: "Left", originX: 0)
         let right = makeMonitor(displayId: 2, name: "Right", originX: 1440)
         settings.gaps.update(

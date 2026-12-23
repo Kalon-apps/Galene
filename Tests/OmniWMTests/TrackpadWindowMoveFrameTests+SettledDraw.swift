@@ -76,14 +76,10 @@ extension TrackpadWindowMoveFrameTests {
         fixture.cancel()
     }
 
-    func testSettledCarrySkipsBadgeWorkAndPreservesPendingLayoutChanges() throws {
+    func testSettledCarryReconcilesOnlyTheBorder() throws {
         let fixture = try makeMoveFixture(.horizontal, adjacentDisplay: true)
         let controller = fixture.controller
-        controller.settings.workspaceBar.enabled = false
         controller.settings.tabRailMode = .hidden
-        controller.settings.statusBar.pillStyle = true
-        controller.settings.statusBar.showAllMonitors = true
-        controller.settings.statusBar.showStateBadges = true
         let reconciler = controller.surfaceReconciler
         startSettledCarry(fixture)
         defer { fixture.cancel() }
@@ -93,19 +89,12 @@ extension TrackpadWindowMoveFrameTests {
 
         let moveCount = 4
         let step = settledCarryStart / CGFloat(moveCount + 1)
-        for index in (2 ... moveCount).reversed() {
+        for index in (1 ... moveCount).reversed() {
             let fraction = CGFloat(index) * step
             fixture.send(fixture.event(at: fixture.slideWithinStartingWindow(fraction)))
             XCTAssertEqual(reconciler.pendingReconcileScope, .borderOnly)
-            XCTAssertFalse(reconciler.pendingStatusBarBadgeRefresh)
             reconciler.reconcileNow()
         }
-
-        reconciler.noteInvalidation(.layoutEdge)
-        fixture.send(fixture.event(at: fixture.slideWithinStartingWindow(step)))
-        XCTAssertTrue(reconciler.pendingStatusBarBadgeRefresh)
-        reconciler.reconcileNow()
-        XCTAssertFalse(reconciler.pendingStatusBarBadgeRefresh)
     }
 
     func testSettledCarryRebuildsAfterAPeerChangesWidth() throws {

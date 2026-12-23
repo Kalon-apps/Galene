@@ -25,8 +25,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         controller: WMController,
         section: SettingsSection? = nil,
         anchor: String? = nil,
-        presentMonitorSetup: Bool = false,
-        appRuleDraft: AppRuleDraft? = nil
+        presentMonitorSetup: Bool = false
     ) {
         windowCornerPreferences.refresh()
         if presentMonitorSetup {
@@ -34,7 +33,6 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         } else if let section {
             navigation.request(SettingsRoute(section: section, anchor: anchor))
         }
-        if let appRuleDraft { navigation.presentRuleDraft(appRuleDraft) }
 
         presenter.present(
             title: "OmniWM Settings",

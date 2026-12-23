@@ -44,12 +44,12 @@ final class ConfigScriptShortcutPrecedenceTests: XCTestCase {
         XCTAssertEqual(fixture.plannedCommands(for: chord), [saved.command])
     }
 
-    func testDisabledFlexCommandCannotMaskTheSettingsChord() async throws {
+    func testDisabledOverviewCommandCannotMaskTheSettingsChord() async throws {
         let fixture = Fixture(test: self)
         let text = "Control+Option+U"
         let chord = try XCTUnwrap(KeySymbolMapper.fromHumanReadable(text))
         let saved = HotkeyBinding(id: "focus.right", command: .focus(.right), binding: chord)
-        let winner = HotkeyCommand.presentation(.overview)
+        let winner = HotkeyCommand.toggleOverview
         fixture.settings.overview.enabled = false
         fixture.setSettings([saved])
         try await fixture.load("omniwm.keymap.set('\(text)', omniwm.cmd.toggleOverview())")

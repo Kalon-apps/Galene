@@ -17,10 +17,6 @@ final class TOMLImportLaunchTests: XCTestCase {
     private let configDirectory = FileManager.default.temporaryDirectory
         .appendingPathComponent("TOMLImportLaunchTests-\(UUID().uuidString)", isDirectory: true)
 
-    private var shellDirectory: URL {
-        ShellWidgetHost.shellDirectory(in: configDirectory)
-    }
-
     private var settingsTOML: URL {
         configDirectory.appendingPathComponent("settings.toml")
     }
@@ -29,16 +25,8 @@ final class TOMLImportLaunchTests: XCTestCase {
         configDirectory.appendingPathComponent(SettingsFilePersistence.fileName)
     }
 
-    private var shellTOML: URL {
-        shellDirectory.appendingPathComponent("shell.toml")
-    }
-
-    private var shellLuau: URL {
-        shellDirectory.appendingPathComponent("shell.luau")
-    }
-
     override func setUp() async throws {
-        try FileManager.default.createDirectory(at: shellDirectory, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: configDirectory, withIntermediateDirectories: true)
     }
 
     override func tearDown() async throws {
@@ -48,77 +36,62 @@ final class TOMLImportLaunchTests: XCTestCase {
     func testWithoutTOMLFilesNothingRunsOrChanges() throws {
         let outcome = TOMLImportLaunch.run(
             configDirectory: configDirectory,
-            settings: { _ in throw Failure(message: "settings converter ran") },
-            shell: { _ in throw Failure(message: "shell converter ran") }
+            settings: { _ in throw Failure(message: "settings converter ran") }
         )
 
         XCTAssertEqual(outcome, TOMLImportOutcome())
         XCTAssertFalse(FileManager.default.fileExists(atPath: settingsLuau.path))
-        XCTAssertFalse(FileManager.default.fileExists(atPath: shellLuau.path))
     }
 
-    func testConvertsEachFileOnceKeepsTheOriginalsAndNamesTheReport() throws {
+    func testConvertsTheFileOnceKeepsTheOriginalAndNamesTheReport() throws {
         let settingsInput = Data("settings input".utf8)
-        let shellInput = Data("shell input".utf8)
         try settingsInput.write(to: settingsTOML)
-        try shellInput.write(to: shellTOML)
         let settingsSource = Data("return { settings = true }\n".utf8)
-        let shellSource = Data("return { shell = true }\n".utf8)
-        let settingsReport = TOMLImportReport(changed: ["changed entry"], retired: ["retired entry"])
-        let shellReport = TOMLImportReport(unknown: ["unknown entry"], unresolved: ["unresolved entry"])
+        let settingsReport = TOMLImportReport(
+            changed: ["changed entry"], retired: ["retired entry"],
+            unknown: ["unknown entry"], unresolved: ["unresolved entry"]
+        )
         var inputs: [Data] = []
 
         let outcome = TOMLImportLaunch.run(
             configDirectory: configDirectory,
             settings: { inputs.append($0)
                 return (settingsSource, settingsReport)
-            },
-            shell: { inputs.append($0)
-                return (shellSource, shellReport)
             }
         )
 
-        XCTAssertEqual(inputs, [settingsInput, shellInput])
+        XCTAssertEqual(inputs, [settingsInput])
         XCTAssertNil(outcome.settingsFailure)
         XCTAssertEqual(try Data(contentsOf: settingsLuau), settingsSource)
-        XCTAssertEqual(try Data(contentsOf: shellLuau), shellSource)
         XCTAssertEqual(try Data(contentsOf: settingsTOML), settingsInput)
-        XCTAssertEqual(try Data(contentsOf: shellTOML), shellInput)
         let notice = try XCTUnwrap(outcome.notice)
         XCTAssertEqual(notice.file, settingsLuau)
-        XCTAssertFalse(notice.shellFailed)
-        let entries = settingsReport.changed + settingsReport.retired + shellReport.unknown + shellReport.unresolved
-        for entry in entries + ["settings.toml", "shell/shell.toml"] {
+        let entries = settingsReport.changed + settingsReport.retired + settingsReport.unknown + settingsReport.unresolved
+        for entry in entries + ["settings.toml"] {
             XCTAssertTrue(notice.message.contains(entry), entry)
         }
 
         let again = TOMLImportLaunch.run(
             configDirectory: configDirectory,
-            settings: { _ in throw Failure(message: "settings converter ran again") },
-            shell: { _ in throw Failure(message: "shell converter ran again") }
+            settings: { _ in throw Failure(message: "settings converter ran again") }
         )
         XCTAssertEqual(again, TOMLImportOutcome())
     }
 
     func testAnExistingOrDanglingLuauEntryWins() throws {
         try Data("settings input".utf8).write(to: settingsTOML)
-        try Data("shell input".utf8).write(to: shellTOML)
         try FileManager.default.createSymbolicLink(
             at: settingsLuau,
             withDestinationURL: configDirectory.appendingPathComponent("missing.luau")
         )
-        let existingShell = Data("return {}\n".utf8)
-        try existingShell.write(to: shellLuau)
 
         let outcome = TOMLImportLaunch.run(
             configDirectory: configDirectory,
-            settings: { _ in throw Failure(message: "settings converter ran") },
-            shell: { _ in throw Failure(message: "shell converter ran") }
+            settings: { _ in throw Failure(message: "settings converter ran") }
         )
 
         XCTAssertEqual(outcome, TOMLImportOutcome())
         XCTAssertNotNil(try? FileManager.default.destinationOfSymbolicLink(atPath: settingsLuau.path))
-        XCTAssertEqual(try Data(contentsOf: shellLuau), existingShell)
     }
 
     func testALuauFileCreatedDuringConversionWins() throws {
@@ -130,72 +103,31 @@ final class TOMLImportLaunchTests: XCTestCase {
             settings: { [settingsLuau] _ in
                 try concurrent.write(to: settingsLuau)
                 return (Data("return { converted = true }\n".utf8), TOMLImportReport())
-            },
-            shell: { _ in throw Failure(message: "shell converter ran") }
+            }
         )
 
         XCTAssertEqual(outcome, TOMLImportOutcome())
         XCTAssertEqual(try Data(contentsOf: settingsLuau), concurrent)
     }
 
-    func testFailuresKeepTheTOMLFilesAndCreateNoLuauFiles() throws {
+    func testAFailureKeepsTheTOMLFileAndCreatesNoLuauFile() throws {
         let settingsInput = Data("settings input".utf8)
-        let shellInput = Data("shell input".utf8)
         try settingsInput.write(to: settingsTOML)
-        try shellInput.write(to: shellTOML)
         let settingsReason = "settings reason."
-        let shellReason = "shell reason."
 
         let outcome = TOMLImportLaunch.run(
             configDirectory: configDirectory,
-            settings: { _ in throw Failure(message: settingsReason) },
-            shell: { _ in throw Failure(message: shellReason) }
+            settings: { _ in throw Failure(message: settingsReason) }
         )
 
-        XCTAssertEqual(outcome.settingsFailure, settingsReason)
-        let notice = try XCTUnwrap(outcome.notice)
-        XCTAssertEqual(notice.file, shellTOML)
-        XCTAssertTrue(notice.shellFailed)
-        XCTAssertTrue(notice.message.contains(shellReason))
-        XCTAssertFalse(notice.message.contains(settingsReason))
+        XCTAssertEqual(outcome, TOMLImportOutcome(settingsFailure: settingsReason))
         XCTAssertFalse(FileManager.default.fileExists(atPath: settingsLuau.path))
-        XCTAssertFalse(FileManager.default.fileExists(atPath: shellLuau.path))
         XCTAssertEqual(try Data(contentsOf: settingsTOML), settingsInput)
-        XCTAssertEqual(try Data(contentsOf: shellTOML), shellInput)
     }
 
-    func testAShellFailureOpensShellTOMLEvenWhenSettingsConverted() throws {
-        try Data("settings input".utf8).write(to: settingsTOML)
-        try Data("shell input".utf8).write(to: shellTOML)
-        let shellReason = "shell reason."
-
-        let notice = try XCTUnwrap(TOMLImportLaunch.run(
-            configDirectory: configDirectory,
-            settings: { _ in (Data("return {}\n".utf8), TOMLImportReport()) },
-            shell: { _ in throw Failure(message: shellReason) }
-        ).notice)
-        let issue = DiagnosticsIssue(kind: .tomlImported(notice), configFileURL: notice.file)
-
-        XCTAssertEqual(notice.file, shellTOML)
-        XCTAssertTrue(notice.shellFailed)
-        XCTAssertTrue(notice.message.contains("settings.toml"))
-        XCTAssertTrue(notice.message.contains(shellReason))
-        XCTAssertEqual(issue.localizedTitle, "shell.toml couldn't be converted")
-        XCTAssertTrue(issue.localizedRemediation.contains(shellTOML.path))
-    }
-
-    func testReleasedFilesConvertAndLoadWithoutProblems() throws {
+    func testAReleasedFileConvertsAndLoadsWithoutProblems() throws {
         let resources = try XCTUnwrap(Bundle.module.resourceURL).appendingPathComponent("Fixtures")
         try Data(contentsOf: resources.appendingPathComponent("Settings/v0.8.0-defaults.toml")).write(to: settingsTOML)
-        let style = "nocturne"
-        let styleTOML = try String(
-            contentsOf: resources.appendingPathComponent("TOMLImport/\(style)-shell.toml"), encoding: .utf8
-        )
-        let reviewed = try ShellLuauDocument
-            .load(at: resources.appendingPathComponent("TOMLImport/\(style)-shell.luau"))
-        try FileManager.default.removeItem(at: shellDirectory)
-        try ShellStyleFixture.prepare(into: shellDirectory)
-        try Data(Self.userShellTOML(profile: style, style: styleTOML).utf8).write(to: shellTOML)
 
         let outcome = TOMLImportLaunch.run(configDirectory: configDirectory, monitorProvider: { [] })
 
@@ -207,16 +139,6 @@ final class TOMLImportLaunchTests: XCTestCase {
         let loaded = persistence.loadOutcome()
         XCTAssertNil(loaded.notice)
         XCTAssertNotNil(loaded.export)
-        guard case let .record(personal) = try ShellLuauDocument.load(at: shellLuau).value,
-              case let .record(profiles)? = personal[ShellConfig.profilesKey]
-        else {
-            return XCTFail("Expected the converted profiles")
-        }
-        XCTAssertEqual(profiles[style], reviewed.value)
-        var problems: [String] = []
-        let config = try XCTUnwrap(ShellConfig.load(shellDirectory: shellDirectory, problems: &problems))
-        XCTAssertEqual(problems, [])
-        XCTAssertEqual(config.profile, style)
     }
 
     func testFailedSettingsImportUsesDefaultsAndWritesNothing() throws {
@@ -245,7 +167,7 @@ final class TOMLImportLaunchTests: XCTestCase {
 
     func testImportNoticesOpenTheirFilesDirectly() throws {
         let reason = "settings reason."
-        let notice = TOMLImportNotice(message: "converted", file: shellLuau)
+        let notice = TOMLImportNotice(message: "converted", file: settingsLuau)
 
         let scriptError = "init.luau error text"
         let scriptURL = configDirectory.appendingPathComponent(ConfigScriptController.fileName)
@@ -258,7 +180,7 @@ final class TOMLImportLaunchTests: XCTestCase {
         XCTAssertEqual(issues.map(\.kind), [
             .tomlImported(notice), .settingsTOMLImportFailed(reason: reason), .configScriptFailed(message: scriptError)
         ])
-        XCTAssertEqual(issues.map(\.configFileURL), [shellLuau, settingsTOML, scriptURL])
+        XCTAssertEqual(issues.map(\.configFileURL), [settingsLuau, settingsTOML, scriptURL])
         XCTAssertEqual(issues.map(\.severity), [.warning, .critical, .warning])
         XCTAssertTrue(issues.allSatisfy(\.opensConfigFileDirectly))
         XCTAssertEqual(issues[0].localizedMessage, notice.message)
@@ -372,11 +294,5 @@ final class TOMLImportLaunchTests: XCTestCase {
             saveNotices,
             [.invalidRejected(reason: OverviewInputSettingsError.unsupportedButton.localizedDescription)]
         )
-    }
-
-    private static func userShellTOML(profile: String, style: String) -> String {
-        let prefix = TOMLImport.path(profile, in: ShellConfig.profilesKey)
-        let body = style.replacingOccurrences(of: #"(?m)^(\[\[?)"#, with: "$1\(prefix).", options: .regularExpression)
-        return "profile = \"\(profile)\"\n[\(prefix)]\n" + body
     }
 }

@@ -8,6 +8,5 @@ import Observation
 @MainActor @Observable
 final class AppRulesEditorState {
     @ObservationIgnored var isDirty = false
-    var requestedDraft: AppRuleDraft?
     var sidebarWidth = AppRulesSidebarSizing.standard
 }

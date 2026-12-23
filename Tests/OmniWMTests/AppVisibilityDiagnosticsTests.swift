@@ -46,7 +46,7 @@ final class AppVisibilityDiagnosticsTests: XCTestCase {
                 interactionMonitorId: nil,
                 activeWorkspaceIdsByMonitor: [:]
             ),
-            destination: .scratchpad(index: 1, monitorId: nil)
+            destination: .scratchpadWindow(index: 1, monitorId: nil)
         )
         defer {
             controller.axManager.setMacOSAppHidden(

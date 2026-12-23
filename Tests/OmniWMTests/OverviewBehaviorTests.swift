@@ -689,7 +689,7 @@ final class OverviewBehaviorTests: XCTestCase {
         var activatedHandle: WindowHandle?
         overview.onActivateWindow = { handle, _ in activatedHandle = handle }
 
-        XCTAssertEqual(overview.input.handleHotkeyCommand(.presentation(.overview)), .handled)
+        XCTAssertEqual(overview.input.handleHotkeyCommand(.toggleOverview), .handled)
 
         XCTAssertNil(activatedHandle)
         XCTAssertEqual(handoffScheduler.count, 1)
@@ -816,7 +816,7 @@ final class OverviewBehaviorTests: XCTestCase {
         let fixture = try makeRuntimeOverviewFixture(windowCount: 1)
         let result = fixture.controller.commandHandler.handleHotkeyInvocation(
             HotkeyInvocation(
-                command: .presentation(.overview),
+                command: .toggleOverview,
                 trigger: PhysicalHotkeyTrigger(
                     keyCode: UInt32(kVK_ANSI_O),
                     modifiers: UInt32(optionKey),

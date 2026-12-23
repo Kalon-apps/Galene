@@ -52,7 +52,7 @@ final class NiriPortraitRevealIntegrationTests: XCTestCase {
         }
     }
 
-    func testWorkspaceBarWindowNavigationRevealsOffscreenPortraitTarget() async throws {
+    func testWindowNavigationRevealsOffscreenPortraitTarget() async throws {
         let fixture = try await makeFixture(seed: 481_000, animationsEnabled: false)
         let windows = addExistingColumns(count: 3, seed: 481_100, to: fixture)
         let target = windows[2]
@@ -64,7 +64,7 @@ final class NiriPortraitRevealIntegrationTests: XCTestCase {
         )
 
         XCTAssertTrue(fixture.engine.columns(in: fixture.workspaceId).allSatisfy { $0.cachedHeight == 0 })
-        XCTAssertTrue(fixture.controller.windowActionHandler.focusWindowFromBar(token: target.token))
+        XCTAssertTrue(fixture.controller.windowActionHandler.focusWindow(token: target.token))
         await WindowAdmissionTestSupport.drainLayoutRefreshes(fixture.controller)
 
         let state = fixture.controller.workspaceManager.niriViewportState(for: fixture.workspaceId)
@@ -74,7 +74,7 @@ final class NiriPortraitRevealIntegrationTests: XCTestCase {
         try assertVisible(target.token, state: state, in: fixture)
     }
 
-    func testWorkspaceBarWorkspaceFocusRelayoutRevealsRememberedPortraitTarget() async throws {
+    func testWorkspaceFocusRelayoutRevealsRememberedPortraitTarget() async throws {
         let fixture = try await makeFixture(seed: 482_000, animationsEnabled: false)
         let windows = addExistingColumns(count: 3, seed: 482_100, to: fixture)
         let target = windows[2]
@@ -87,7 +87,7 @@ final class NiriPortraitRevealIntegrationTests: XCTestCase {
         )
 
         XCTAssertTrue(
-            fixture.controller.windowActionHandler.focusWorkspaceFromBar(id: fixture.workspaceId)
+            fixture.controller.windowActionHandler.focusWorkspace(named: "1")
         )
         await WindowAdmissionTestSupport.drainLayoutRefreshes(fixture.controller)
 
@@ -97,7 +97,7 @@ final class NiriPortraitRevealIntegrationTests: XCTestCase {
         try assertVisible(target.token, state: state, in: fixture)
     }
 
-    func testWorkspaceBarClicksRequestFocusWithPointerSelectionOrigin() async throws {
+    func testWindowClicksRequestFocusWithPointerSelectionOrigin() async throws {
         let fixture = try await makeFixture(seed: 483_000, animationsEnabled: false)
         let windows = addExistingColumns(count: 3, seed: 483_100, to: fixture)
         installViewport(
@@ -108,7 +108,9 @@ final class NiriPortraitRevealIntegrationTests: XCTestCase {
         )
         let handle = try XCTUnwrap(fixture.controller.workspaceManager.handle(for: windows[2].token))
 
-        fixture.controller.focusWindowFromBar(handle: handle)
+        XCTAssertTrue(
+            fixture.controller.windowActionHandler.focusWindow(handle: handle, focusOrigin: .pointerSelection)
+        )
         await WindowAdmissionTestSupport.drainLayoutRefreshes(fixture.controller)
 
         let windowRequest = try XCTUnwrap(fixture.controller.intentLedger.activeManagedRequest)
@@ -122,25 +124,6 @@ final class NiriPortraitRevealIntegrationTests: XCTestCase {
         )
     }
 
-    func testWorkspaceBarWorkspaceClickRequestsFocusWithPointerSelectionOrigin() async throws {
-        let fixture = try await makeFixture(seed: 485_000, animationsEnabled: false)
-        let windows = addExistingColumns(count: 3, seed: 485_100, to: fixture)
-        primeLayout(fixture)
-        installViewport(
-            selected: windows[1],
-            activeColumnIndex: 1,
-            rememberedToken: windows[1].token,
-            in: fixture
-        )
-
-        fixture.controller.focusWorkspaceFromBar(id: fixture.workspaceId)
-        await WindowAdmissionTestSupport.drainLayoutRefreshes(fixture.controller)
-
-        let request = try XCTUnwrap(fixture.controller.intentLedger.activeManagedRequest)
-        XCTAssertEqual(request.token, windows[1].token)
-        XCTAssertEqual(request.origin, .pointerSelection)
-    }
-
     func testExternalWindowFocusRequestKeepsKeyboardOrigin() async throws {
         let fixture = try await makeFixture(seed: 484_000, animationsEnabled: false)
         let windows = addExistingColumns(count: 2, seed: 484_100, to: fixture)
@@ -151,7 +134,7 @@ final class NiriPortraitRevealIntegrationTests: XCTestCase {
             in: fixture
         )
 
-        XCTAssertTrue(fixture.controller.windowActionHandler.focusWindowFromBar(token: windows[1].token))
+        XCTAssertTrue(fixture.controller.windowActionHandler.focusWindow(token: windows[1].token))
         await WindowAdmissionTestSupport.drainLayoutRefreshes(fixture.controller)
 
         let request = try XCTUnwrap(fixture.controller.intentLedger.activeManagedRequest)

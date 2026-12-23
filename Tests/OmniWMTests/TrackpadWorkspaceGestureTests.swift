@@ -2680,7 +2680,7 @@ final class TrackpadWorkspaceGestureTests: XCTestCase {
     func testScrollTapDrainsQueuedFirstGestureAndFreshTwoFingerStart() async throws {
         let fixture = try makeFixture()
         let harness = try await installRecoveringMultitouchSource(fixture)
-        defer {
+        addTeardownBlock {
             fixture.controller.mouseEventHandler.cleanup()
             await harness.sleeper.resumeAll()
         }
@@ -2705,7 +2705,7 @@ final class TrackpadWorkspaceGestureTests: XCTestCase {
     func testNonOwnerFreshContactRetiresItsOldTailThroughSynchronousDrain() async throws {
         let fixture = try makeFixture()
         let harness = try await installRecoveringMultitouchSource(fixture, includeSecondDevice: true)
-        defer {
+        addTeardownBlock {
             fixture.controller.mouseEventHandler.cleanup()
             await harness.sleeper.resumeAll()
         }
@@ -3371,7 +3371,7 @@ final class TrackpadWorkspaceGestureTests: XCTestCase {
         let harness = try await installRecoveringMultitouchSource(fixture)
         let controller = fixture.controller
         let handler = controller.mouseEventHandler
-        defer {
+        addTeardownBlock {
             controller.eventIntake.close()
             handler.cleanup()
             await harness.sleeper.resumeAll()
@@ -3416,7 +3416,7 @@ final class TrackpadWorkspaceGestureTests: XCTestCase {
         let harness = try await installRecoveringMultitouchSource(fixture)
         let controller = fixture.controller
         let handler = controller.mouseEventHandler
-        defer {
+        addTeardownBlock {
             controller.eventIntake.close()
             handler.cleanup()
             await harness.sleeper.resumeAll()

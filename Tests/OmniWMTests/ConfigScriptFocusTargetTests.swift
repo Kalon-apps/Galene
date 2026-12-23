@@ -372,7 +372,7 @@ final class ConfigScriptFocusTargetTests: XCTestCase {
                 await WindowAdmissionTestSupport.drainLayoutRefreshes(controller)
             }
             let before = base.focusRecorder.operations.count
-            XCTAssertTrue(controller.windowActionHandler.focusWindowFromBar(token: base.token(2)), label)
+            XCTAssertTrue(controller.windowActionHandler.focusWindow(token: base.token(2)), label)
             await WindowAdmissionTestSupport.drainLayoutRefreshes(controller)
 
             XCTAssertEqual(Array(base.focusRecorder.operations[before...]), activation(of: 2, in: base), label)

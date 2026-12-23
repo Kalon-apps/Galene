@@ -74,8 +74,6 @@ resize-focused
 resize-direction
 preselect
 preselect-clear
-open-command-palette
-open-command-palette-mode
 window-switcher
 raise-all-floating-windows
 toggle-floating-focus
@@ -89,16 +87,6 @@ set-inactive-dimming-strength
 toggle-fullscreen
 toggle-native-fullscreen
 toggle-overview
-toggle-system-stats
-toggle-quake-terminal
-toggle-workspace-bar
-hidden-bar-panel
-volume-up
-volume-down
-volume-mute
-media-play-pause
-media-next
-media-previous
 toggle-shortcut-pause
 begin-prefix
 toggle-window-mode
@@ -108,7 +96,5 @@ close-focused-window
 hide-focused-app
 scratchpad-assign
 scratchpad-toggle
-open-menu-anywhere
 open-settings
-app-open
-app-new-window
+quit

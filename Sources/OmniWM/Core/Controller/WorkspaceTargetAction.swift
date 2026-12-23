@@ -49,7 +49,7 @@ extension WMController {
         }
     }
 
-    private func setWorkspaceDisplayName(
+    func setWorkspaceDisplayName(
         _ displayName: String,
         forWorkspaceNamed rawWorkspaceID: String
     ) -> ExternalCommandResult {

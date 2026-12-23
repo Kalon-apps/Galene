@@ -11,7 +11,7 @@ import XCTest
 final class ConfigScriptReadTriggerTests: XCTestCase {
     private typealias Fixture = ConfigScriptCallbackQueueTests.Fixture
 
-    #if DEBUG || OMNIWM_CONFIG_CALLBACK_TRACE
+    #if DEBUG
         func testCoalescedEventsCaptureReadsOnlyAtDequeue() async throws {
             let fixture = try Fixture(test: self)
             defer { fixture.controller.stopConfigScript() }

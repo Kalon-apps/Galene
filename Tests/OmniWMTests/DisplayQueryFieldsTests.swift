@@ -45,7 +45,7 @@ final class DisplayQueryFieldsTests: XCTestCase {
         XCTAssertEqual(display.notch, IPCSpan(start: 662, end: 850))
         XCTAssertEqual(display.menuBarHeight, 38)
         XCTAssertEqual(display.barFrames, [])
-        XCTAssertEqual(display.reservedInsets, controller.workspaceBarReservedInsets(for: monitor).ipcInsets)
+        XCTAssertEqual(display.reservedInsets, IPCInsets(top: 0, left: 0, bottom: 0, right: 0))
 
         let plain = try XCTUnwrap(
             router.displaysResult(IPCQueryRequest(name: .displays, fields: ["id"])).displays

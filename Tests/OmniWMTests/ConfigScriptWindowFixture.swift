@@ -102,7 +102,7 @@ struct ConfigScriptWindowFixture {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
         let page = try String(
-            contentsOf: root.appendingPathComponent("website/src/content/docs/config/init-luau.md"), encoding: .utf8
+            contentsOf: root.appendingPathComponent("docs/init-luau.md"), encoding: .utf8
         )
         let heading = try XCTUnwrap(page.range(of: "**" + title))
         let start = try XCTUnwrap(page.range(of: "```lua\n", range: heading.upperBound ..< page.endIndex))

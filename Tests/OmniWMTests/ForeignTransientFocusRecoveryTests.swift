@@ -9,39 +9,13 @@ import XCTest
 
 @MainActor
 final class ForeignTransientFocusRecoveryTests: XCTestCase {
-    func testStatusPanelSuppressesRecoveryAfterManagedFocusConfirmation() throws {
-        let fixture = try makeFixture(prefix: "OmniWMStatusPanelRecoveryTests")
-        let controller = fixture.controller
-        let recoveryToken = WindowToken(pid: 646_010, windowId: 646_011)
-        _ = WindowAdmissionTestSupport.track(recoveryToken, in: fixture.workspaceId, controller: controller)
-        controller.focusPolicyEngine.beginLease(owner: .statusPanel, reason: "status_panel", duration: nil)
-        XCTAssertTrue(controller.workspaceManager.recordOwnedSurfaceFocus())
-        XCTAssertTrue(
-            controller.workspaceManager.confirmManagedFocus(
-                fixture.mainToken,
-                in: fixture.workspaceId,
-                activateWorkspaceOnMonitor: false
-            )
-        )
-
-        controller.ensureFocusedTokenValid(in: fixture.workspaceId, preferredRecoveryToken: recoveryToken)
-
-        XCTAssertEqual(controller.workspaceManager.nativeManagedFocusToken, fixture.mainToken)
-        XCTAssertTrue(controller.shouldSuppressManagedFocusRecovery)
-        assertNoAutomaticRecovery(fixture)
-
-        controller.focusPolicyEngine.endLease(owner: .statusPanel)
-
-        XCTAssertFalse(controller.shouldSuppressManagedFocusRecovery)
-    }
-
-    func testStatusPanelSuppressesLayoutActivationButAllowsExplicitFronting() throws {
-        let fixture = try makeFixture(prefix: "OmniWMStatusPanelLayoutFocusTests")
+    func testExternalFocusSuppressesLayoutActivationButAllowsExplicitFronting() throws {
+        let fixture = try makeFixture(prefix: "OmniWMForeignTransientLayoutFocusTests")
         let controller = fixture.controller
         let target = WindowToken(pid: 646_012, windowId: 646_013)
         let targetRef = WindowAdmissionTestSupport.track(target, in: fixture.workspaceId, controller: controller)
         let monitor = try XCTUnwrap(controller.workspaceManager.monitor(for: fixture.workspaceId))
-        controller.focusPolicyEngine.beginLease(owner: .statusPanel, reason: "status_panel", duration: nil)
+        XCTAssertTrue(controller.workspaceManager.recordExternalFocus())
 
         let accepted = controller.layoutRefreshController.executeLayoutPlanReturningAcceptedSeq(
             WorkspaceLayoutPlan(
@@ -325,7 +299,7 @@ final class ForeignTransientFocusRecoveryTests: XCTestCase {
         )
 
         fixture.controller.activateNativeFullscreenPlaceholder(fixture.mainToken)
-        _ = fixture.controller.windowActionHandler.focusWindowFromBar(token: fixture.mainToken)
+        _ = fixture.controller.windowActionHandler.focusWindow(token: fixture.mainToken)
         await WindowAdmissionTestSupport.drainLayoutRefreshes(fixture.controller)
 
         XCTAssertFalse(manager.nativeFocusOwner.isExternal)

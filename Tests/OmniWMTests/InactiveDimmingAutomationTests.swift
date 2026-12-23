@@ -123,8 +123,7 @@ final class InactiveDimmingAutomationTests: XCTestCase {
         }
     }
 
-    func testTheToggleIsAnUnassignedShortcutActionAndAPaletteCommand() throws {
-        let controller = makeController()
+    func testTheToggleIsAnUnassignedShortcutAction() throws {
         let command = HotkeyCommand.inactiveDimming(.toggle)
         XCTAssertEqual(HotkeyCommand(direct: .inactiveDimming(.toggle)), command)
         let spec = try XCTUnwrap(ActionCatalog.spec(for: "toggleInactiveDimming"))
@@ -137,11 +136,6 @@ final class InactiveDimmingAutomationTests: XCTestCase {
             ActionCatalog.defaultHotkeyBindings().first { $0.id == spec.id },
             HotkeyBinding(id: spec.id, command: command, binding: .unassigned)
         )
-
-        let items = CommandPaletteSearch.buildCommandItems(from: controller)
-        let item = try XCTUnwrap(items.first { $0.spec.id == spec.id })
-        XCTAssertFalse(item.hasShortcut)
-        XCTAssertEqual(CommandPaletteSearch.filterCommandItems(items, query: "dim inactive").first?.spec.id, spec.id)
     }
 
     func testTheQueryReadsTheSettingAndRoundTripsOnTheWireAndInTheCLI() throws {

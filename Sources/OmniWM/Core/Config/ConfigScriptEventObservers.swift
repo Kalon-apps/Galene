@@ -120,10 +120,6 @@ final class ConfigScriptEventObservers {
     ) -> (@MainActor () -> Void)? {
         guard let registration else { return nil }
         let value = event()
-        #if OMNIWM_CONFIG_CALLBACK_TRACE
-            ConfigScriptLatencyTrace.mark(.eventPublished)
-            ConfigScriptLatencyTrace.eventPayloadBuilt()
-        #endif
         if let deliver = registration.deliver {
             let payload = value.payload()
             return { deliver(kind, payload) }
@@ -142,10 +138,6 @@ final class ConfigScriptEventObservers {
         controller: WMController, admission: Admission = .current
     ) {
         guard accepts(admission) else { return }
-        #if OMNIWM_CONFIG_CALLBACK_TRACE
-            ConfigScriptLatencyTrace.mark(.eventPublished)
-            ConfigScriptLatencyTrace.eventPayloadBuilt()
-        #endif
         if let deliver {
             deliver(kind, event.payload())
         } else {
@@ -156,10 +148,6 @@ final class ConfigScriptEventObservers {
     func publishNative(
         _ kind: ConfigScriptEventKind, _ event: consuming ConfigScriptNativeEvent, in manager: WorkspaceManager
     ) {
-        #if OMNIWM_CONFIG_CALLBACK_TRACE
-            ConfigScriptLatencyTrace.mark(.eventPublished)
-            ConfigScriptLatencyTrace.eventPayloadBuilt()
-        #endif
         if let deliver {
             deliver(kind, event.payload())
         } else {
@@ -174,10 +162,6 @@ final class ConfigScriptEventObservers {
     }
 
     func publishTitle(_ title: consuming ConfigScriptWindowTitle, controller: WMController) {
-        #if OMNIWM_CONFIG_CALLBACK_TRACE
-            ConfigScriptLatencyTrace.mark(.eventPublished)
-            ConfigScriptLatencyTrace.eventPayloadBuilt()
-        #endif
         if let deliver {
             let id = ConfigScriptWindowID.string(title.token, session: title.session)
             deliver(.windowTitle, title.payload(id: id))

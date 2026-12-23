@@ -247,18 +247,9 @@ final class ConfigScriptWindowDetailsTests: XCTestCase {
         let tiled = [1, 2]
         let dwindle = 3
         let floating = 4
-        let hosted = WindowToken(pid: getpid(), windowId: base.token(5).windowId)
         base.add(tiled, to: here)
         base.stack(tiled[1], onto: tiled[0], in: here)
         base.add([dwindle, floating], to: there)
-        let frame = displays[1].visibleFrame
-        let hostedTitle = "Hosted app"
-        let hostedBundle = "details.hosted"
-        let hostedMetadata = HostedWindowMetadata(appId: hostedBundle, title: hostedTitle, minimumSize: frame.size)
-        XCTAssertEqual(manager.addHostedWindow(
-            token: hosted, metadata: hostedMetadata, to: there, initialFrame: frame
-        ), hosted)
-        let hostedID = ConfigScriptWindowID.string(hosted, session: controller.scriptSession.identity)
         for id in tiled { try await fixture.focus(id, on: "1") }
         let mru = try XCTUnwrap(tiled.last)
         let older = try XCTUnwrap(tiled.first)
@@ -314,9 +305,7 @@ final class ConfigScriptWindowDetailsTests: XCTestCase {
             "assert(floating.manualOverride == '\(IPCManualWindowOverride.forceFloat.rawValue)')",
             "assert(floating.scratchpad == true and floating.scratchpadSlot == \(slot.rawValue))",
             "assert(floating.hiddenReason == '\(IPCHiddenReason.scratchpad.rawValue)')",
-            "local hosted = rows['\(hostedID)']",
-            "assert(hosted.app == '\(hostedTitle)' and hosted.bundleId == '\(hostedBundle)')",
-            "for _, row in {native, floating, hosted} do",
+            "for _, row in {native, floating} do",
             "    assert(row.columnSpan == nil and row.columnPosition == nil and row.columnSize == nil)",
             "end",
             "assert(ctx.truncated.details.windows == false)",

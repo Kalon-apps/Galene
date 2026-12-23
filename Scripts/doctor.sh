@@ -6,7 +6,6 @@ BIN_DIR="${OMNIWM_DEV_TOOLS:-$ROOT_DIR/.cache/flake-tools}/bin"
 if [[ "$BIN_DIR" != /* ]]; then
   BIN_DIR="$ROOT_DIR/$BIN_DIR"
 fi
-FRAMEWORK_DIR="$ROOT_DIR/Frameworks/GhosttyKit.xcframework"
 ERRORS=0
 source "$ROOT_DIR/Scripts/dev-tools.env"
 
@@ -16,46 +15,37 @@ problem() {
 }
 
 check_prerequisites() {
-  local version major minor xcode_version
+  local version major minor
   if [ "$(uname -s)" != Darwin ]; then
-    problem "Building OmniWM requires macOS 27 or newer."
+    problem "Building OmniWM requires macOS 26 or newer."
     return
   fi
   [ "$(uname -m)" = arm64 ] || problem "Use a native Apple Silicon terminal, without Rosetta."
   version="$(sw_vers -productVersion)"
   major="${version%%.*}"
-  if [ "$major" -lt 27 ]; then
-    problem "Building OmniWM requires macOS 27 or newer; found $version."
+  if [ "$major" -lt 26 ]; then
+    problem "Building OmniWM requires macOS 26 or newer; found $version."
   else
     echo "macOS: $version ($(uname -m))"
-  fi
-
-  if xcode_version="$(xcodebuild -version 2>/dev/null)"; then
-    echo "$xcode_version"
-    version="$(printf '%s\n' "$xcode_version" | awk '/^Xcode / { print $2 }')"
-    major="${version%%.*}"
-    [ "$major" -ge 27 ] || problem "Select Xcode 27 or newer for the macOS 27 SDK."
-  else
-    problem "Install and select Xcode 27 for the macOS 27 SDK; Command Line Tools alone are insufficient."
   fi
 
   if version="$(swift --version 2>/dev/null)"; then
     echo "$version"
     version="$(printf '%s\n' "$version" | sed -n 's/.*Swift version \([0-9.]*\).*/\1/p' | head -n 1)"
     IFS=. read -r major minor _ <<< "$version"
-    if [ "${major:-0}" -lt 6 ] || { [ "${major:-0}" -eq 6 ] && [ "${minor:-0}" -lt 6 ]; }; then
-      problem "Swift 6.6 or newer is required; install the toolchain pinned in .swift-version with swiftly."
+    if [ "${major:-0}" -lt 6 ] || { [ "${major:-0}" -eq 6 ] && [ "${minor:-0}" -lt 3 ]; }; then
+      problem "Swift 6.3 or newer is required; update the Command Line Tools."
     fi
   else
-    problem "Swift is unavailable; install the toolchain pinned in .swift-version with swiftly."
+    problem "Swift is unavailable; install the Command Line Tools with xcode-select --install."
   fi
 
   if version="$(xcrun --sdk macosx --show-sdk-version 2>/dev/null)"; then
     echo "macOS SDK: $version"
     major="${version%%.*}"
-    [ "$major" -ge 27 ] || problem "The selected macOS SDK must be version 27 or newer."
+    [ "$major" -ge 26 ] || problem "The selected macOS SDK must be version 26 or newer."
   else
-    problem "The selected Xcode has no usable macOS SDK."
+    problem "No usable macOS SDK is selected."
   fi
 
   if version="$(python3 --version 2>/dev/null)"; then
@@ -78,20 +68,6 @@ check_tool() {
     echo "$tool: $actual ($BIN_DIR/$tool)"
   else
     problem "$tool $expected is missing from $BIN_DIR; run make setup."
-  fi
-}
-
-verify_framework() {
-  [ -f "$FRAMEWORK_DIR/Info.plist" ] && "$ROOT_DIR/Scripts/ghostty-preflight.sh" verify
-}
-
-check_framework() {
-  if verify_framework; then
-    echo "GhosttyKit: verified ($FRAMEWORK_DIR)"
-  elif [ -e "$FRAMEWORK_DIR" ] || [ -L "$FRAMEWORK_DIR" ]; then
-    problem "Existing GhosttyKit does not match this checkout. It was preserved; move it aside before make setup."
-  else
-    problem "GhosttyKit is missing; run make setup."
   fi
 }
 
@@ -136,7 +112,6 @@ case "${1:-doctor}" in
   doctor)
     check_nix
     check_prerequisites
-    check_framework
     check_tool swiftformat "$SWIFTFORMAT_VERSION"
     check_tool swiftlint "$SWIFTLINT_VERSION"
     check_signing

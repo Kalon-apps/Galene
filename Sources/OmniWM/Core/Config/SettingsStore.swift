@@ -114,8 +114,6 @@ final class SettingsStore {
         didSet { saveChange(\.ipcEnabled, from: oldValue) { onIPCEnabledChanged?($0) } }
     }
 
-
-
     var animationsEnabled = SettingsStore.defaultExport.animationsEnabled {
         didSet { scheduleSave() }
     }
@@ -148,8 +146,6 @@ final class SettingsStore {
             saveChange(\.showSecureInputExplanation, from: oldValue) { onShowSecureInputExplanationChanged?($0) }
         }
     }
-
-
 
     var tabRailAppIcons = SettingsStore.defaultExport.tabRailAppIcons {
         didSet { scheduleSave() }
@@ -333,9 +329,9 @@ extension SettingsStore {
         hotkeyBindings = withDynamicHotkeys(export.hotkeyBindings)
         systemHyperTrigger = export.systemHyperTrigger
 
+        workspaceBar = export.workspaceBar
         scratchpadLabels = SettingsStore.normalizedScratchpadLabels(export.scratchpads.labels)
         scratchpadAutoHide = export.scratchpads.autoHide
-        workspaceBar = export.workspaceBar
 
         appRules = export.appRules
         monitors.orientationOverrides = export.monitorOrientationSettings

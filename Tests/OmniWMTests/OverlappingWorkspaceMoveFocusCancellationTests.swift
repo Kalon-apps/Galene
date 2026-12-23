@@ -8,49 +8,41 @@ import XCTest
 @MainActor
 final class OverlappingWorkspaceMoveFocusCancellationTests: XCTestCase {
     func testQueuedMoveCannotReplaceANewerManagedFocusRequest() async throws {
-        let fixture = try HostedManagementFixture(layout: .niri, follows: false)
+        let fixture = try OverlappingMoveFixture()
         defer { fixture.close() }
-        let moving = try fixture.open()
-        let sibling = try fixture.open()
-        await WindowAdmissionTestSupport.drainLayoutRefreshes(fixture.controller)
-        try fixture.select(moving)
+        await fixture.layOutWindows()
+        try fixture.select(fixture.moving)
         fixture.controller.workspaceNavigationHandler.moveFocusedWindow(
-            toRawWorkspaceID: try XCTUnwrap(fixture.world.descriptor(for: fixture.sourceOther)?.name)
+            toRawWorkspaceID: try XCTUnwrap(fixture.controller.workspaceManager.descriptor(for: fixture.destination)?.name)
         )
         XCTAssertNotNil(fixture.controller.layoutRefreshController.layoutState.pendingRefresh)
-        let newer = try XCTUnwrap(fixture.controller.focusWindow(sibling.token))
+        let newer = try XCTUnwrap(fixture.controller.focusWindow(fixture.sibling))
         let intent = fixture.controller.intentLedger.newestFocusIntentId()
 
         await WindowAdmissionTestSupport.drainLayoutRefreshes(fixture.controller)
 
         XCTAssertEqual(fixture.controller.intentLedger.newestFocusIntentId(), intent)
         XCTAssertEqual(fixture.controller.intentLedger.activeManagedRequest?.requestId, newer.requestId)
-        XCTAssertEqual(fixture.world.pendingFocusedToken, sibling.token)
-        fixture.close()
-        await ShellWidgetHost.flushRetiredWork()
+        XCTAssertEqual(fixture.controller.workspaceManager.pendingFocusedToken, fixture.sibling)
     }
 
     func testQueuedMoveCannotReclaimNewerExternalFocus() async throws {
-        let fixture = try HostedManagementFixture(layout: .niri, follows: false)
+        let fixture = try OverlappingMoveFixture()
         defer { fixture.close() }
-        let moving = try fixture.open()
-        _ = try fixture.open()
-        await WindowAdmissionTestSupport.drainLayoutRefreshes(fixture.controller)
-        try fixture.select(moving)
+        await fixture.layOutWindows()
+        try fixture.select(fixture.moving)
         fixture.controller.workspaceNavigationHandler.moveFocusedWindow(
-            toRawWorkspaceID: try XCTUnwrap(fixture.world.descriptor(for: fixture.sourceOther)?.name)
+            toRawWorkspaceID: try XCTUnwrap(fixture.controller.workspaceManager.descriptor(for: fixture.destination)?.name)
         )
         XCTAssertNotNil(fixture.controller.layoutRefreshController.layoutState.pendingRefresh)
         let intent = fixture.controller.intentLedger.newestFocusIntentId()
-        XCTAssertTrue(fixture.world.recordExternalFocus())
+        XCTAssertTrue(fixture.controller.workspaceManager.recordExternalFocus())
 
         await WindowAdmissionTestSupport.drainLayoutRefreshes(fixture.controller)
 
         XCTAssertEqual(fixture.controller.intentLedger.newestFocusIntentId(), intent)
-        XCTAssertTrue(fixture.world.nativeFocusOwner.isExternal)
-        XCTAssertNil(fixture.world.pendingFocusedToken)
+        XCTAssertTrue(fixture.controller.workspaceManager.nativeFocusOwner.isExternal)
+        XCTAssertNil(fixture.controller.workspaceManager.pendingFocusedToken)
         XCTAssertNil(fixture.controller.intentLedger.activeManagedRequest)
-        fixture.close()
-        await ShellWidgetHost.flushRetiredWork()
     }
 }

@@ -62,7 +62,7 @@ final class OverviewStructuralCommandTests: XCTestCase {
     }
 
     func testOverviewGuardExemptsOnlyToggleOverview() {
-        XCTAssertFalse(CommandHandler.shouldIgnoreCommand(.presentation(.overview), isOverviewOpen: true))
+        XCTAssertFalse(CommandHandler.shouldIgnoreCommand(.toggleOverview, isOverviewOpen: true))
         XCTAssertTrue(CommandHandler.shouldIgnoreCommand(.column(.moveToFirst), isOverviewOpen: true))
         XCTAssertFalse(CommandHandler.shouldIgnoreCommand(.column(.moveToFirst), isOverviewOpen: false))
     }
@@ -168,14 +168,14 @@ final class OverviewStructuralCommandTests: XCTestCase {
         XCTAssertTrue(fixture.controller.isOverviewOpen())
 
         XCTAssertEqual(fixture.controller.commandHandler.performCommand(.column(.moveToFirst)), .ignoredOverview)
-        XCTAssertEqual(fixture.controller.commandHandler.performCommand(.presentation(.overview)), .executed)
+        XCTAssertEqual(fixture.controller.commandHandler.performCommand(.toggleOverview), .executed)
         XCTAssertFalse(fixture.controller.isOverviewOpen())
 
         let router = IPCCommandRouter(controller: fixture.controller, sessionToken: "test")
-        XCTAssertEqual(router.handle(IPCCommandRequest(.presentation(.overview))), .executed)
+        XCTAssertEqual(router.handle(IPCCommandRequest(.toggleOverview)), .executed)
         XCTAssertTrue(fixture.controller.isOverviewOpen())
         XCTAssertEqual(router.handle(IPCCommandRequest(.column(.moveToFirst))), .ignoredOverview)
-        XCTAssertEqual(router.handle(IPCCommandRequest(.presentation(.overview))), .executed)
+        XCTAssertEqual(router.handle(IPCCommandRequest(.toggleOverview)), .executed)
         XCTAssertFalse(fixture.controller.isOverviewOpen())
     }
 

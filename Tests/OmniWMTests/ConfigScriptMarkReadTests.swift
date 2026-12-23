@@ -96,14 +96,10 @@ final class ConfigScriptMarkReadTests: XCTestCase {
         let workspace = base.workspace(workspaces[0])
         let cachedName = "cached"
         let replacementName = "replacement"
-        let hostedName = "hosted"
         let native = base.token(1)
         let replacement = base.token(2)
-        let hosted = WindowToken(pid: getpid(), windowId: base.token(3).windowId)
         let fallbackTitle = "Replacement title"
         let fallbackBundle = "marks.replacement"
-        let hostedTitle = "Hosted title"
-        let hostedBundle = "marks.hosted"
         _ = WindowAdmissionTestSupport.track(native, in: workspace, controller: controller)
         XCTAssertEqual(manager.addWindow(
             WindowAdmissionTestSupport.axRef(for: replacement), pid: replacement.pid, windowId: replacement.windowId,
@@ -112,12 +108,7 @@ final class ConfigScriptMarkReadTests: XCTestCase {
                 bundleId: fallbackBundle, workspaceId: workspace, mode: .tiling, title: fallbackTitle
             )
         ), replacement)
-        let size = try XCTUnwrap(manager.monitor(for: workspace)).visibleFrame.size
-        XCTAssertEqual(manager.addHostedWindow(
-            token: hosted, metadata: .init(appId: hostedBundle, title: hostedTitle, minimumSize: size), to: workspace,
-            initialFrame: CGRect(origin: .zero, size: size)
-        ), hosted)
-        for (name, token) in zip([cachedName, replacementName, hostedName], [native, replacement, hosted]) {
+        for (name, token) in zip([cachedName, replacementName], [native, replacement]) {
             controller.appInfoCache.evict(pid: token.pid)
             AXWindowService.invalidateCachedTitle(windowId: UInt32(token.windowId))
             XCTAssertEqual(controller.windowMarkRegistry.set(name, for: token), .inserted)
@@ -135,8 +126,7 @@ final class ConfigScriptMarkReadTests: XCTestCase {
         let warm = capture(.marks, from: controller)
 
         let unchanged = [
-            MarkText(name: replacementName, appName: nil, bundleId: fallbackBundle, title: fallbackTitle),
-            MarkText(name: hostedName, appName: hostedTitle, bundleId: hostedBundle, title: hostedTitle)
+            MarkText(name: replacementName, appName: nil, bundleId: fallbackBundle, title: fallbackTitle)
         ]
         let uncached = MarkText(name: cachedName, appName: nil, bundleId: nil, title: nil)
         let cached = MarkText(name: cachedName, appName: appName, bundleId: bundle, title: title)

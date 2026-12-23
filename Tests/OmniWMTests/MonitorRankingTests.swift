@@ -25,10 +25,16 @@ final class MonitorRankingTests: XCTestCase {
         uuid: "33333333-3333-3333-3333-333333333333"
     )
 
+    private static func roleOrder(ranking: [OutputId], sortedMonitors: [Monitor]) -> [Monitor] {
+        sortedMonitors.indices.compactMap {
+            MonitorRanking.monitor(atRole: $0, ranking: ranking, sortedMonitors: sortedMonitors)
+        }
+    }
+
     func testEmptyRankingKeepsDefaultOrder() {
         let sorted = Monitor.sortedByPosition([builtIn, dell, lg])
         XCTAssertEqual(
-            MonitorRanking.roleOrder(ranking: [], sortedMonitors: sorted).map(\.id),
+            Self.roleOrder(ranking: [], sortedMonitors: sorted).map(\.id),
             Self.defaultOrder(sorted).map(\.id)
         )
     }
@@ -37,7 +43,7 @@ final class MonitorRankingTests: XCTestCase {
         let sorted = Monitor.sortedByPosition([builtIn, dell, lg])
         let ranking = [OutputId(from: lg), OutputId(from: dell)]
 
-        let order = MonitorRanking.roleOrder(ranking: ranking, sortedMonitors: sorted)
+        let order = Self.roleOrder(ranking: ranking, sortedMonitors: sorted)
 
         XCTAssertEqual(order.map(\.displayId), [3, 2, 1])
     }
@@ -51,7 +57,7 @@ final class MonitorRankingTests: XCTestCase {
             OutputId(from: builtIn)
         ]
 
-        let order = MonitorRanking.roleOrder(ranking: ranking, sortedMonitors: sorted)
+        let order = Self.roleOrder(ranking: ranking, sortedMonitors: sorted)
 
         XCTAssertEqual(order.map(\.displayId), [2, 1])
     }
@@ -74,7 +80,7 @@ final class MonitorRankingTests: XCTestCase {
 
         XCTAssertNil(MonitorRanking.resolve(stale, in: [builtIn, dell, lg]))
         XCTAssertEqual(
-            MonitorRanking.roleOrder(ranking: [stale, OutputId(from: lg)], sortedMonitors: [builtIn, dell, lg])
+            Self.roleOrder(ranking: [stale, OutputId(from: lg)], sortedMonitors: [builtIn, dell, lg])
                 .map(\.displayId),
             [lg.displayId] + Self.defaultOrder([builtIn, dell]).map(\.displayId)
         )
@@ -210,7 +216,7 @@ final class MonitorRankingTests: XCTestCase {
 
         XCTAssertEqual(normalized, ranking)
         XCTAssertEqual(
-            MonitorRanking.roleOrder(ranking: normalized, sortedMonitors: [first, second]).map(\.displayId),
+            Self.roleOrder(ranking: normalized, sortedMonitors: [first, second]).map(\.displayId),
             [5, 4]
         )
     }
@@ -224,7 +230,7 @@ final class MonitorRankingTests: XCTestCase {
         XCTAssertEqual(normalized, ranking)
         XCTAssertEqual(MonitorRanking.normalized(reversed), reversed)
         XCTAssertEqual(
-            MonitorRanking.roleOrder(ranking: normalized, sortedMonitors: [dell, twin]).map(\.displayId),
+            Self.roleOrder(ranking: normalized, sortedMonitors: [dell, twin]).map(\.displayId),
             [4, 2]
         )
         XCTAssertEqual(MonitorRanking.effectiveRanks(ranking: normalized, monitors: [dell, twin]), [nil, 0, 1])
@@ -254,7 +260,7 @@ final class MonitorRankingTests: XCTestCase {
         XCTAssertEqual(ranking.map(\.displayUUID), [nil, nil])
         XCTAssertEqual(ranking.map(\.displayId), [4, 2])
         XCTAssertEqual(
-            MonitorRanking.roleOrder(ranking: ranking, sortedMonitors: monitors).map(\.displayId),
+            Self.roleOrder(ranking: ranking, sortedMonitors: monitors).map(\.displayId),
             [4, 2]
         )
         XCTAssertTrue(MonitorRanking.addable(connected: monitors, ranking: ranking).isEmpty)
@@ -298,7 +304,7 @@ final class MonitorRankingTests: XCTestCase {
             )
         }
 
-        XCTAssertEqual(MonitorRanking.roleOrder(ranking: [], sortedMonitors: monitors).map(\.displayId), [2, 1, 3])
+        XCTAssertEqual(Self.roleOrder(ranking: [], sortedMonitors: monitors).map(\.displayId), [2, 1, 3])
     }
 
     func testAmbiguousUUIDDiscardKeepsMainStatus() {

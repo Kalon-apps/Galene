@@ -225,4 +225,40 @@ extension IPCJSONWriter {
         }
         end(93)
     }
+
+    mutating func value(_ value: borrowing IPCCapabilitiesQueryResult) throws {
+        begin(123)
+        var first = true
+        if let fieldValue = value.appVersion {
+            self.key("appVersion", &first)
+            try self.value(fieldValue)
+        }
+        self.key("authorizationRequired", &first)
+        try self.value(value.authorizationRequired)
+        self.key("captureActions", &first)
+        try self.value(value.captureActions)
+        self.key("commands", &first)
+        try self.value(value.commands)
+        self.key("dwindleActions", &first)
+        try self.value(value.dwindleActions)
+        self.key("protocolVersion", &first)
+        try self.value(value.protocolVersion)
+        self.key("queries", &first)
+        try self.value(value.queries)
+        self.key("ruleActions", &first)
+        try self.value(value.ruleActions)
+        self.key("subscriptions", &first)
+        try self.value(value.subscriptions)
+        self.key("windowActions", &first)
+        try self.value(value.windowActions)
+        self.key("windowGatherActions", &first)
+        try self.value(value.windowGatherActions)
+        self.key("windowIdScope", &first)
+        try self.value(value.windowIdScope)
+        self.key("windowMarkActions", &first)
+        try self.value(value.windowMarkActions)
+        self.key("workspaceActions", &first)
+        try self.value(value.workspaceActions)
+        end(125)
+    }
 }

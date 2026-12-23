@@ -11,7 +11,6 @@ import XCTest
 final class ConfigScriptNativeExtrasTests: XCTestCase {
     func testMatchedNativeExtrasRunWithoutEnteringLua() async throws {
         let controller = InputControllerTestSupport.controller(for: self)
-        controller.settings.workspaceBar.enabled = false
         let screenBounds = NSScreen.screens.reduce(CGRect.zero) { $0.union($1.frame) }
         controller.currentMouseLocation = {
             CGPoint(x: screenBounds.maxX + screenBounds.width, y: screenBounds.minY - screenBounds.height)
@@ -45,9 +44,9 @@ final class ConfigScriptNativeExtrasTests: XCTestCase {
         let timer = try XCTUnwrap(notice.dismissalTimer)
         timer.fireDate = .distantFuture
         let replacement = "Replacement notice"
-        let earliest = Date(timeIntervalSinceNow: ShellTooltip.noticeDuration)
+        let earliest = Date(timeIntervalSinceNow: ScriptNotice.noticeDuration)
         XCTAssertEqual(controller.commandHandler.performCommand(.showNotice(replacement)), .executed)
-        let latest = Date(timeIntervalSinceNow: ShellTooltip.noticeDuration)
+        let latest = Date(timeIntervalSinceNow: ScriptNotice.noticeDuration)
         XCTAssertTrue(timer === notice.dismissalTimer)
         XCTAssertTrue((earliest ... latest).contains(timer.fireDate))
         XCTAssertEqual(notice.text, replacement)
@@ -84,11 +83,11 @@ final class ConfigScriptNativeExtrasTests: XCTestCase {
         rename.setCancelHandler { close(descriptor) }
         rename.resume()
         defer { rename.cancel() }
-        try await LauncherProcess.start([program, from.path, to.path], environment: ["PATH": root.path])
+        try await ProgramProcess.start([program, from.path, to.path], environment: ["PATH": root.path])
         await changes.changes.wait { files.fileExists(atPath: to.path) }
         XCTAssertEqual(try Data(contentsOf: to), value)
         do {
-            try await LauncherProcess.start([program], environment: [:])
+            try await ProgramProcess.start([program], environment: [:])
             XCTFail("A bare name needs OmniWM's PATH")
         } catch {
             XCTAssertTrue(error.localizedDescription.contains(program))
@@ -102,7 +101,7 @@ final class ConfigScriptNativeExtrasTests: XCTestCase {
         let started = expectation(description: "Spawn acknowledged")
         let task = Task {
             defer { started.fulfill() }
-            try await LauncherProcess.start(["/bin/cat", fifo.path])
+            try await ProgramProcess.start(["/bin/cat", fifo.path])
         }
         guard await XCTWaiter.fulfillment(of: [started], timeout: failureBound) == .completed else {
             try? FileHandle(forUpdating: fifo).close()

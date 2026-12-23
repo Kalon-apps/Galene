@@ -112,7 +112,7 @@ final class WorkspaceSlotNavigationTests: XCTestCase {
         XCTAssertTrue(manager.setManagedFocus(member, in: fixture.workspace1, onMonitor: fixture.monitorA.id))
         controller.layoutRefreshController.resetState()
         blockLayoutRefresh(in: fixture, for: fixture.workspace1)
-        controller.focusWorkspaceFromBar(id: fixture.workspace2)
+        XCTAssertTrue(controller.windowActionHandler.focusWorkspace(named: "2"))
         try runPendingPostLayoutActions(in: fixture)
         let request = try XCTUnwrap(controller.intentLedger.activeManagedRequest)
         XCTAssertEqual(request.token, browser)

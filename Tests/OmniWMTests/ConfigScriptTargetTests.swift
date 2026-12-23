@@ -36,26 +36,19 @@ final class ConfigScriptTargetTests: XCTestCase {
         XCTAssertEqual(known.windowId, unknown.context.windowId)
     }
 
-    func testHostedWindowHasItsLuauIDAndTheIPCAppWithoutAProcessCacheEntry() throws {
+    func testTrackedWindowHasItsLuauIDAndAppWithoutAProcessCacheEntry() throws {
         let controller = InputControllerTestSupport.controller(for: self)
         let manager = controller.workspaceManager
         let workspace = try XCTUnwrap(controller.activeWorkspace())
         let token = WindowToken(pid: getpid(), windowId: 305)
-        let metadata = HostedWindowMetadata(
-            appId: "test.hosted", title: "Callback fixture", minimumSize: CGSize(width: 200, height: 120)
-        )
-        let frame = CGRect(origin: .zero, size: metadata.minimumSize)
-        XCTAssertEqual(
-            manager.addHostedWindow(token: token, metadata: metadata, to: workspace.id, initialFrame: frame),
-            token
+        let bundleId = "test.tracked"
+        WindowAdmissionTestSupport.track(
+            token, in: workspace.id, bundleId: bundleId, title: "Callback fixture", controller: controller
         )
         _ = manager.setManagedFocus(token, in: workspace.id)
         let context = controller.configScriptTarget().context
-        let router = IPCQueryRouter(controller: controller, sessionToken: UUID().uuidString)
-        let snapshot = try XCTUnwrap(router.focusedWindowResult().window)
         XCTAssertEqual(context.windowId, ConfigScriptWindowID.string(token, session: controller.scriptSession.identity))
-        XCTAssertEqual(context.bundleId, metadata.appId)
-        XCTAssertEqual(context.bundleId, snapshot.app?.bundleId)
+        XCTAssertEqual(context.bundleId, bundleId)
     }
 
     func testLayoutMutationRejectsAWindowSelectedBeforeNativeFocusConfirmation() throws {

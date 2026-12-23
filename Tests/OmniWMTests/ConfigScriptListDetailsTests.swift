@@ -120,7 +120,7 @@ final class ConfigScriptListDetailsTests: XCTestCase {
         """, expecting: [.workspaces, .workspaceDetails], on: snapshot)
     }
 
-    func testDisplayDetailsMatchTheDisplayQueryAsTheBarShowsHidesAndCloses() async throws {
+    func testDisplayDetailsMatchTheDisplayQuery() async throws {
         let notched = Monitor(
             id: .init(displayId: 1), displayId: 1,
             frame: CGRect(x: 0, y: 0, width: 1512, height: 982),
@@ -152,41 +152,9 @@ final class ConfigScriptListDetailsTests: XCTestCase {
         gaps.fullscreenUsesOuterGaps.toggle()
         collectBackingScales(of: displays, in: controller)
         let router = IPCQueryRouter(controller: controller, appVersion: nil, sessionToken: sessionToken)
-        let barSettings = controller.settings.workspaceBar
-        barSettings.position = .left
-        barSettings.reserveLayoutSpace = true
-        for enabled in [true, false] {
-            barSettings.enabled = enabled
-            let query = router.displaysResult(IPCQueryRequest(name: .displays)).displays
-            let snapshot = capture([.monitors, .monitorDetails], from: controller)
-            let reserves = query.contains { $0.reservedInsets != IPCInsets(top: 0, left: 0, bottom: 0, right: 0) }
-            XCTAssertEqual(reserves, enabled)
-            try await assertDisplayDetails(match: query, displays: displays, on: snapshot)
-        }
-
-        let bars = controller.workspaceBarManager
-        bars.setup(controller: controller, settings: controller.settings)
-        bars.screenProvider = { _ in nil }
-        bars.panelFactory = { WorkspaceBarPanel.defaultPanel() }
-        bars.frameApplier = { panel, frame in panel.setFrame(frame, display: false) }
-        defer { bars.cleanup() }
-        let barSnapshot = WorkspaceBarSnapshot(
-            projection: WorkspaceBarProjection(items: [], scratchpads: []),
-            backgroundOpacity: barSettings.backgroundOpacity,
-            barHeight: CGFloat(barSettings.height),
-            orientation: barSettings.resolved(for: notched).position.orientation
-        )
-        let shown = DesiredBarSurface(monitor: notched, visible: true, snapshot: barSnapshot)
-        var hidden = shown
-        hidden.visible = false
-        hidden.retainWhileHidden = true
-        for (surfaces, shownBars) in [([shown], 1), ([hidden], 0), ([shown], 1), ([], 0)] {
-            bars.apply(surfaces)
-            let query = router.displaysResult(IPCQueryRequest(name: .displays)).displays
-            let snapshot = capture([.monitors, .monitorDetails], from: controller)
-            XCTAssertEqual(query.compactMap(\.barFrames).joined().count, shownBars)
-            try await assertDisplayDetails(match: query, displays: displays, on: snapshot)
-        }
+        let query = router.displaysResult(IPCQueryRequest(name: .displays)).displays
+        let snapshot = capture([.monitors, .monitorDetails], from: controller)
+        try await assertDisplayDetails(match: query, displays: displays, on: snapshot)
     }
 
     func testEachDetailedListHasItsOwnAllowance() async throws {

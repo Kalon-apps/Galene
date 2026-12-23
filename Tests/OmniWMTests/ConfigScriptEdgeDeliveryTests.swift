@@ -84,15 +84,9 @@ final class ConfigScriptEdgeDeliveryTests: XCTestCase {
         let second = WindowToken(pid: first.pid, windowId: first.windowId + 1)
         let appId = "test.edge.echo"
         for token in [first, second] {
-            let metadata = HostedWindowMetadata(
-                appId: appId,
-                title: "Edge",
-                minimumSize: monitor.visibleFrame.size,
-                admitsFloating: true
+            WindowAdmissionTestSupport.track(
+                token, in: origin, bundleId: appId, title: "Edge", mode: .floating, controller: controller
             )
-            XCTAssertEqual(manager.addHostedWindow(
-                token: token, metadata: metadata, to: origin, initialFrame: monitor.visibleFrame
-            ), token)
         }
         _ = manager.setManagedFocus(second, in: origin, onMonitor: monitor.id)
         let firstId = ConfigScriptWindowID.string(first, session: controller.scriptSession.identity)

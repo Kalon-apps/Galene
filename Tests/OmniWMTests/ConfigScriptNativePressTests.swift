@@ -36,7 +36,7 @@ final class ConfigScriptNativePressTests: XCTestCase {
             ("moveToWorkspace", ["slot", String(missingSlot)], .workspace(.moveToSlot(missingSlot))),
             ("focusMonitor", ["next"], .monitorFocus(.next)),
             ("swapWorkspaceWithMonitor", ["right"], .workspace(.swapWithMonitor(.right))),
-            ("openCommandPalette", ["commands"], .openCommandPaletteMode(.commands)),
+            ("openSettings", [], .openSettings),
             ("windowSwitcher", ["next", "all-workspaces"], .windowSwitcher(direction: .next, scope: .allWorkspaces)),
             ("raiseAllFloatingWindows", [], .raiseAllFloatingWindows),
             ("rescueOffscreenWindows", [], .rescueOffscreenWindows),
@@ -57,7 +57,6 @@ final class ConfigScriptNativePressTests: XCTestCase {
 
         let controller = WMController(
             settings: settings,
-            clipboardHistoryDirectory: directory,
             diagnosticsDirectory: directory
         )
         controller.workspaceManager
@@ -92,7 +91,7 @@ final class ConfigScriptNativePressTests: XCTestCase {
         var matches = 0
         for (key, input) in zip(keys, inputs) {
             let keyCode = try XCTUnwrap(KeySymbolMapper.fromHumanReadable(key)).keyCode
-            controller.isEnabled = input.expected != .openCommandPaletteMode(.commands)
+            controller.isEnabled = input.expected != .openSettings
             for path in paths {
                 delivered = nil
                 center.keyboardModeInput.state = path.state

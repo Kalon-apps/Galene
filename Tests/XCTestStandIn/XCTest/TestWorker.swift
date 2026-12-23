@@ -13,6 +13,7 @@ struct TestWorker {
 
     func run() {
         setvbuf(stdout, nil, _IOLBF, 0)
+        StandInScreen.install()
         var index = tests.startIndex
         while index < tests.endIndex {
             let testClass = tests[index].testClass

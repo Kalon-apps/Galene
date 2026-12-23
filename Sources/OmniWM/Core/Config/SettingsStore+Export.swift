@@ -56,7 +56,6 @@ extension SettingsStore {
         workspaceSlideDirection = export.workspaceSlideDirection
         showSecureInputExplanation = export.showSecureInputExplanation
 
-
         tabRailAppIcons = export.tabRailAppIcons
         tabRailMode = export.tabRailMode
     }

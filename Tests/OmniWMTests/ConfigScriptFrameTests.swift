@@ -93,19 +93,16 @@ final class ConfigScriptFrameTests: XCTestCase {
         FloatingFrameFields(x: frame.origin.x, y: frame.origin.y, width: frame.size.width, height: frame.size.height)
     }
 
-    private func reserveWorkspaceBarAndOuterGap(in fixture: ConfigScriptWindowFixture) {
+    private func reserveOuterGaps(in fixture: ConfigScriptWindowFixture) {
         let settings = fixture.base.controller.settings
-        settings.workspaceBar.enabled = true
-        settings.workspaceBar.reserveLayoutSpace = true
-        settings.workspaceBar.autoHide = false
-        settings.workspaceBar.position = .belowMenuBar
         settings.gaps.outerGapLeft = settings.gaps.size
+        settings.gaps.outerGapTop = 100
         settings.niri.edgeGaps = false
     }
 
     func testFramesAreOptInAndFollowTheCachedGeometry() async throws {
         let fixture = try ConfigScriptWindowFixture(monitors: displays)
-        reserveWorkspaceBarAndOuterGap(in: fixture)
+        reserveOuterGaps(in: fixture)
         let base = fixture.base
         base.add([1, 2], to: base.workspace("1"))
         float(1, at: start, in: fixture)
@@ -162,22 +159,13 @@ final class ConfigScriptFrameTests: XCTestCase {
         for id in floating {
             float(id, at: start, in: fixture)
         }
-        let hostedToken = WindowToken(pid: getpid(), windowId: base.token(11).windowId)
-        let hosted = try XCTUnwrap(manager.addHostedWindow(
-            token: hostedToken,
-            metadata: .init(appId: "frames.hosted", title: "Hosted", minimumSize: start.size),
-            to: shown, initialFrame: start
-        ))
-        XCTAssertEqual(manager.entry(for: hosted)?.mode, .tiling)
         try await fixture.focus(1, on: "1")
         try await fixture.load("""
         omniwm.command('Inspect', function(ctx)
             local rows = {}
             for _, w in ctx.windows do rows[w.id] = w end
             for _, id in { '\(fixture.id(1))', '\(fixture.id(8))' } do assert(rows[id].frame, id) end
-            for _, id in { \(([2, 3, 4, 5, 6, 7, 9, 10].map { "'\(fixture.id($0))'" } + [
-                "'\(ConfigScriptWindowID.string(hosted, session: controller.scriptSession.identity))'"
-            ]).joined(separator: ", ")) } do
+            for _, id in { \(([2, 3, 4, 5, 6, 7, 9, 10].map { "'\(fixture.id($0))'" }).joined(separator: ", ")) } do
                 assert(rows[id] and rows[id].frame == nil, id)
             end
         end, { reads = { 'windows', 'frames' } })
@@ -422,7 +410,7 @@ final class ConfigScriptFrameTests: XCTestCase {
 
     func testTheRecipesCenterAndSnapOnlyTheFocusedFloatingWindow() async throws {
         let fixture = try ConfigScriptWindowFixture(monitors: displays)
-        reserveWorkspaceBarAndOuterGap(in: fixture)
+        reserveOuterGaps(in: fixture)
         let base = fixture.base
         let manager = base.manager
         base.add([1, 2], to: base.workspace("2"))
@@ -464,13 +452,6 @@ final class ConfigScriptFrameTests: XCTestCase {
         try await fixture.press(cells[0].0)
         XCTAssertEqual(lastFrame(), CGRect(
             origin: inset.origin, size: CGSize(width: inset.width / 2, height: inset.height)
-        ))
-        XCTAssertTrue(controller.toggleWorkspaceBarVisibility())
-        let unreserved = controller.layoutFrames(for: display, scale: display.backingScale).workingFrame
-        XCTAssertGreaterThan(unreserved.maxY, inset.maxY)
-        try await fixture.press(cells[0].0)
-        XCTAssertEqual(lastFrame(), CGRect(
-            origin: unreserved.origin, size: CGSize(width: unreserved.width / 2, height: unreserved.height)
         ))
         try await fixture.focus(2, on: "2")
         for chord in ["Control+Option+C", "Control+Option+Left Arrow"] {

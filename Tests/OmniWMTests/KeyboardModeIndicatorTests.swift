@@ -50,15 +50,6 @@ final class KeyboardModeIndicatorTests: XCTestCase {
         XCTAssertEqual(WorldView(controller: controller).borderConfig.color, settingsColor)
     }
 
-    func testStatusTitleNamesTheKeyboardMode() {
-        XCTAssertNil(StatusBarController.keyboardModeTitle(.normal))
-        XCTAssertEqual(
-            StatusBarController.statusButtonTitle(workspaceLabel: "2", focusedAppName: "Safari", modeTitle: "Paused"),
-            " Paused · 2 \u{2013} Safari"
-        )
-        XCTAssertEqual(StatusBarController.statusButtonTitle(workspaceLabel: "2", focusedAppName: nil), " 2")
-    }
-
     func testPauseTimeoutPickerOffersOnlyValidDurations() {
         let defaults: [Double] = [60, 300, 900, 1800, 3600]
         for seconds in [nil, 0, -5, 1e100, .infinity, .nan] as [Double?] {
@@ -97,47 +88,5 @@ final class KeyboardModeIndicatorTests: XCTestCase {
             )))
         }
         XCTAssertNil(settings.hotkeyBindings.first { $0.id == "focus.right" }?.modeKey)
-    }
-
-    func testBordersAndBarsScopeSitsBetweenBorderAndFullScene() {
-        let controller = WindowAdmissionTestSupport.controller(prefix: "KeyboardModeScope")
-        let reconciler = SurfaceReconciler(controller: controller)
-        defer { reconciler.reconcileNow() }
-
-        reconciler.noteBorderChanged()
-        XCTAssertEqual(reconciler.pendingReconcileScope, .borderOnly)
-        reconciler.noteBordersAndBarsChanged()
-        reconciler.noteBorderChanged()
-        XCTAssertEqual(reconciler.pendingReconcileScope, .bordersAndBars)
-        reconciler.noteWorldChanged()
-        reconciler.noteBordersAndBarsChanged()
-        XCTAssertEqual(reconciler.pendingReconcileScope, .fullScene)
-    }
-
-    func testBarStyleCarriesTheKeyboardMode() {
-        let settings = WindowAdmissionTestSupport.controller(prefix: "KeyboardModeBarStyle").settings.workspaceBar
-        let monitor = Monitor(
-            id: .init(displayId: 1),
-            displayId: 1,
-            frame: CGRect(x: 0, y: 0, width: 1440, height: 900),
-            visibleFrame: CGRect(x: 0, y: 0, width: 1440, height: 900),
-            hasNotch: false,
-            name: "M1"
-        )
-        let resolved = settings.resolved(for: monitor)
-        for kind in [KeyboardModeKind.normal, .paused, .prefix, .window] {
-            let snapshot = WorkspaceBarSnapshot(
-                projection: .init(items: [], scratchpads: []),
-                backgroundOpacity: 1,
-                barHeight: 28,
-                keyboardMode: kind
-            )
-            XCTAssertEqual(
-                ShellBarStyle(resolved, settings: settings, snapshot: snapshot, menuBarHidden: false)
-                    .keyboardMode,
-                kind.rawValue
-            )
-            XCTAssertEqual(snapshot.replacingShellWidgets([]).keyboardMode, kind)
-        }
     }
 }

@@ -28,29 +28,19 @@ final class SettingsListIdentityTests: XCTestCase {
         XCTAssertEqual(Set(ids).intersection(scriptIDs), [explicit])
     }
 
-    func testEntriesWithoutIDsCanBeLocatedByTheirNativeIDsAfterAnotherLoad() throws {
-        let source = #"""
-        return {
-            launcher = { entries = { { name = string.upper("Editor") } } },
-            appTheming = { custom = { { name = string.upper("Palette") } } },
-        }
-        """#
+    func testRulesWithoutIDsCanBeLocatedByTheirNativeIDsAfterAnotherLoad() throws {
+        let source = #"return { appRules = { { bundleId = string.upper("Editor") } } }"#
         let bytes = Data(source.utf8)
         let first = try SettingsLuauDocument(bytes)
         let second = try SettingsLuauDocument(bytes)
-        let launcherID = try XCTUnwrap(first.export.launcher.entries.first?.id)
-        let themeID = try XCTUnwrap(first.export.appTheming.custom.first?.id)
-        XCTAssertEqual(second.export.launcher.entries.first?.id, launcherID)
-        XCTAssertEqual(second.export.appTheming.custom.first?.id, themeID)
+        let ruleID = try XCTUnwrap(first.export.appRules.first?.id)
+        XCTAssertEqual(second.export.appRules.first?.id, ruleID)
         let fields = SettingsFieldSources()
         fields.document = second
-        for (id, key, expression) in [
-            (launcherID.uuidString, SettingsFieldID.launcherEntries, #"string.upper("Editor")"#),
-            (themeID, .appThemingCustom, #"string.upper("Palette")"#)
-        ] {
-            let site = try XCTUnwrap(fields.sites(for: [key], member: .row(id), leaves: ["name"]).first)
-            XCTAssertEqual((source as NSString).substring(with: site.selection(in: bytes)), expression)
-        }
+        let site = try XCTUnwrap(
+            fields.sites(for: [.appRules], member: .row(ruleID.uuidString), leaves: ["bundleId"]).first
+        )
+        XCTAssertEqual((source as NSString).substring(with: site.selection(in: bytes)), #"string.upper("Editor")"#)
     }
 
     func testNativeIDsMatchReorderedAndEditedRowsAndNeverClaimNewKeys() {
@@ -70,39 +60,26 @@ final class SettingsListIdentityTests: XCTestCase {
             "monitorName": .string("Office")
         ])
         XCTAssertEqual(SettingsListIdentity.match(path: path, old: [monitor], new: [renamed]), [0])
-
-        let principal: [String: SettingsLuauValue] = [
-            "role": .string("component"),
-            "name": .string("Weather"),
-            "source": .string("local")
-        ]
-        var allowed = principal
-        allowed["allowed"] = .list([.string("example.org")])
-        XCTAssertEqual(SettingsListIdentity.match(
-            path: ["shellPermissions", "widgets"],
-            old: [.record(principal)],
-            new: [.record(allowed)]
-        ), [0])
     }
 
-    func testEqualUnkeyedOccurrencesMoveSeparatelyAndEditedArgumentKeepsItsPosition() {
-        let argument = SettingsLuauValue.string("repeat")
-        let changed = SettingsLuauValue.string("changed")
-        let marker = SettingsLuauValue.string("marker")
-        let path = ["launcher", "entries", "0", "arguments"]
+    func testEqualUnkeyedOccurrencesMoveSeparatelyAndEditedValueKeepsItsPosition() {
+        let preset = SettingsLuauValue.number(0.5)
+        let changed = SettingsLuauValue.number(0.25)
+        let marker = SettingsLuauValue.number(0.75)
+        let path = ["niri", "containerPrimarySpanPresets"]
         XCTAssertEqual(
-            SettingsListIdentity.match(path: path, old: [argument, argument], new: [changed, argument]),
+            SettingsListIdentity.match(path: path, old: [preset, preset], new: [changed, preset]),
             [0, 1]
         )
         XCTAssertEqual(SettingsListIdentity.match(
             path: path,
-            old: [argument, marker, argument],
-            new: [marker, argument, argument]
+            old: [preset, marker, preset],
+            new: [marker, preset, preset]
         ), [1, 0, 2])
         XCTAssertEqual(SettingsListIdentity.match(
             path: path,
-            old: [argument, marker, argument],
-            new: [argument, argument]
+            old: [preset, marker, preset],
+            new: [preset, preset]
         ), [0, 2])
     }
 }

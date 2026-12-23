@@ -272,9 +272,4 @@ struct ConfigScriptSnapshotWriter {
         withUnsafeBytes(of: value.littleEndian) { bytes.append(contentsOf: $0) }
     }
 
-    #if OMNIWM_CONFIG_CALLBACK_TRACE
-        var rowCount: Int {
-            Int(rows)
-        }
-    #endif
 }
