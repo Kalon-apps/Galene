@@ -105,6 +105,8 @@ final class OpeningStage {
     static let layoutTime: Duration = .milliseconds(50)
     /// An app that has not closed its window by then is asking something.
     static let longestClosing: Duration = .milliseconds(150)
+    /// A change of the layout this long after a window has closed is another one.
+    static let closingMemory: Duration = .milliseconds(500)
     static let fade: TimeInterval = 0.08
     /// A window that nobody replaces shrinks to this part of its size while it fades, as in Hyprland.
     static let endScale: CGFloat = 0.87
@@ -123,9 +125,26 @@ final class OpeningStage {
     private var hasSettled = false
     /// Windows whose picture in the new size is still to come.
     private var undrawn: Set<WindowToken> = []
+    private var closedIn: WorkspaceDescriptor.ID?
+    private var forgetting: Task<Void, Never>?
 
     init(system: System) {
         self.system = system
+    }
+
+    /// Only opening and closing are shown with pictures. Every other change moves the real windows.
+    func follows(changeIn workspaceId: WorkspaceDescriptor.ID) -> Bool {
+        hidesRealWindows || closedIn == workspaceId
+    }
+
+    /// However it was closed. The layout is about to give its place to the others.
+    func windowClosed(in workspaceId: WorkspaceDescriptor.ID) {
+        closedIn = workspaceId
+        forgetting?.cancel()
+        forgetting = Task { [weak self, system] in
+            guard (try? await system.sleep(Self.closingMemory)) != nil, !Task.isCancelled else { return }
+            self?.closedIn = nil
+        }
     }
 
     /// The real windows may jump: nobody sees them.
@@ -215,6 +234,7 @@ final class OpeningStage {
             guard let current = current(), Self.isWorthCovering(change, in: current), show(current) else { return false }
         }
         guard let surface, var scene else { return false }
+        if closedIn == scene.workspaceId { closedIn = nil }
         if phase == .awaiting {
             guard Self.isWorthCovering(change, in: scene), coversAlready(scene) else { return false }
         }

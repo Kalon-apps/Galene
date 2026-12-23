@@ -350,6 +350,34 @@ final class OpeningStageTests: XCTestCase {
         await finish()
     }
 
+    /// Moving, turning and resizing windows is done with the real windows, as OmniWM always did.
+    func testOnlyAClosedWindowIsCoveredAndNoOtherChange() async {
+        let stage = stage(), other = WorkspaceDescriptor.ID()
+        XCTAssertFalse(stage.follows(changeIn: workspace))
+        stage.windowClosed(in: workspace)
+        XCTAssertTrue(stage.follows(changeIn: workspace))
+        XCTAssertFalse(stage.follows(changeIn: other))
+        stage.move(.init(frames: [old: whole], speed: 1)) { self.scene([(old, left)]) }
+        await finish()
+        XCTAssertFalse(stage.follows(changeIn: workspace), "the next change is an ordinary one")
+    }
+
+    /// It was the last window: no layout follows, and a later change has nothing to do with it.
+    func testAClosedWindowIsForgottenSoon() async {
+        let stage = stage()
+        stage.windowClosed(in: workspace)
+        await passTime(OpeningStage.closingMemory)
+        XCTAssertFalse(stage.follows(changeIn: workspace))
+        XCTAssertTrue(waits.isEmpty)
+    }
+
+    func testAnOpeningWindowIsFollowed() async {
+        let stage = stage()
+        stage.cover(new, at: appPlace, current: alone)
+        XCTAssertTrue(stage.follows(changeIn: workspace))
+        await finish()
+    }
+
     func testTheOthersMoveOverAWindowTheUserCloses() async {
         let stage = stage(), both = scene([(old, left), (new, right)])
         stage.close(windowId: new.windowId, current: both)

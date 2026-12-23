@@ -130,7 +130,7 @@ extension LayoutRefreshController {
             default: break
             }
         } else {
-            guard plan.dwindleAnimationTargetDisposition != nil, coversRearranging(plan.workspaceId) else { return }
+            guard plan.dwindleAnimationTargetDisposition != nil, coversClosing(in: plan.workspaceId) else { return }
         }
         openingStage.move(openingChange(for: plan, controller: controller)) { [weak self] in
             self?.currentOpeningScene()
@@ -151,9 +151,8 @@ extension LayoutRefreshController {
         return change
     }
 
-    /// Dragging with the mouse shows the real windows all the time.
-    private func coversRearranging(_ workspaceId: WorkspaceDescriptor.ID) -> Bool {
-        showsOpeningStage && controller?.activeWorkspace()?.id == workspaceId && NSEvent.pressedMouseButtons == 0
+    private func coversClosing(in workspaceId: WorkspaceDescriptor.ID) -> Bool {
+        openingStage.follows(changeIn: workspaceId) && showsOpeningStage && controller?.activeWorkspace()?.id == workspaceId
     }
 
     /// While the stage hides them, the real windows go straight to their places.
@@ -163,7 +162,7 @@ extension LayoutRefreshController {
     }
 
     func rearrangingMotion(in workspaceId: WorkspaceDescriptor.ID) -> MotionSnapshot {
-        coversRearranging(workspaceId) ? .disabled : layoutMotion
+        coversClosing(in: workspaceId) ? .disabled : layoutMotion
     }
 
     private func currentOpeningScene(leavingOut newWindow: Int? = nil) -> OpeningStage.Scene? {
