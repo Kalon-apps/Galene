@@ -15,6 +15,7 @@ struct WorkspaceBarItem: Identifiable, Equatable {
     let rawName: String
     let isFocused: Bool
     let windows: [WorkspaceBarWindowItem]
+    let allWindowTokens: Set<WindowToken>
 }
 
 struct WorkspaceBarWindowItem: Identifiable, Equatable {

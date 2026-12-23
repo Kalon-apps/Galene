@@ -25,7 +25,8 @@ struct WorkspaceBarDataSource {
                 name: settings.workspaces.displayName(for: workspace.name),
                 rawName: workspace.name,
                 isFocused: workspace.id == activeWorkspaceId,
-                windows: windowItems(in: workspace.id)
+                windows: windowItems(in: workspace.id),
+                allWindowTokens: Set(workspaceManager.windowQueries.tokens(in: workspace.id))
             )
         }
     }
