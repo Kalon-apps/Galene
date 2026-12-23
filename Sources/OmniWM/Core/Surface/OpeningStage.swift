@@ -100,7 +100,7 @@ final class OpeningStage {
     static let springEnd: Double = 10.5
     /// As stiff as the one Niri moves its windows with.
     static let glide: TimeInterval = springEnd / 800.squareRoot()
-    static let redrawFade: TimeInterval = 0.12
+    static let redrawFade: TimeInterval = 0.08
     /// How long the layout may take after a window has closed.
     static let layoutTime: Duration = .milliseconds(50)
     /// An app that has not closed its window by then is asking something.
@@ -159,17 +159,20 @@ final class OpeningStage {
         surface = nil
     }
 
-    /// The window exists but has no place yet: it stays in the picture where its app has put it, or, when it
-    /// is not `shown`, it is first seen in its place.
+    /// The window exists but has no place yet. One that has been seen already stays in the picture where its app
+    /// has put it. One that came out behind the cover, or is not to be `shown` there, is first seen when it moves.
     /// `current` is the workspace as it is now, without it.
     func cover(_ window: WindowToken, at frame: CGRect, current: Scene, shown: Bool = true) {
         guard surface == nil || phase == .awaiting else { return }
         // Before the cover is there: else a window that is already seen would be gone for a moment.
-        let picture = shown ? system.arrivals([window: frame])[window]?.picture : nil
+        let isSeen = shown && phase != .awaiting
+        let picture = isSeen ? system.arrivals([window: frame])[window]?.picture : nil
         guard coversAlready(current) || show(current) else { return }
-        if shown { surface?.add(window, picture, at: frame, appears: false) }
         scene = current
-        scene?.tiles.append(Tile(token: window, frame: frame))
+        if isSeen {
+            surface?.add(window, picture, at: frame, appears: false)
+            scene?.tiles.append(Tile(token: window, frame: frame))
+        }
         phase = .covering(windowId: window.windowId)
         end(after: Self.longestCover)
     }
@@ -227,11 +230,12 @@ final class OpeningStage {
         }
         let known = Set(scene.tiles.map(\.token))
         let new = change.frames.filter { !known.contains($0.key) }
+        let isHidden = { if case .covering = self.phase { true } else { self.phase == .awaiting } }()
         if phase == .moving, moves.isEmpty, new.isEmpty, leaving.isEmpty { return true } // The same once more.
         if change.speed != nil, !new.isEmpty {
             for (token, arrival) in system.arrivals(new) {
                 let start = arrival.from.flatMap { scene.frame.intersects($0) ? $0 : nil }
-                surface.add(token, arrival.picture, at: start ?? arrival.to, appears: start == nil)
+                surface.add(token, arrival.picture, at: start ?? arrival.to, appears: isHidden || start == nil)
                 if let start { moves[token] = Move(from: start, to: arrival.to) }
             }
         }

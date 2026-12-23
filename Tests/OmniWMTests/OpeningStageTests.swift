@@ -14,6 +14,7 @@ final class OpeningStageTests: XCTestCase {
 
         var glides: [Glide] = []
         var added: [WindowToken: CGRect] = [:]
+        var appearing: [WindowToken] = []
         var glidesWhenRedrawn: [Int] = []
         var redrawn: [WindowToken] = []
         var removedWithFade: TimeInterval?
@@ -24,7 +25,11 @@ final class OpeningStageTests: XCTestCase {
             glides.append(.init(moves: moves, leaving: leaving, duration: duration, completion: completion))
         }
 
-        func add(_ token: WindowToken, _: CGImage?, at frame: CGRect, appears _: Bool) { added[token] = frame }
+        func add(_ token: WindowToken, _: CGImage?, at frame: CGRect, appears: Bool) {
+            added[token] = frame
+            if appears { appearing.append(token) }
+        }
+
         func redraw(_ token: WindowToken, as _: CGImage) {
             redrawn.append(token)
             glidesWhenRedrawn.append(glides.count)
@@ -132,7 +137,29 @@ final class OpeningStageTests: XCTestCase {
         XCTAssertEqual(stage.phase, .covering(windowId: new.windowId))
         XCTAssertEqual(surfaces.count, 1, "the same one stays")
         XCTAssertNil(surfaces.first?.removedWithFade)
+        await finish()
+    }
+
+    /// One movement: it does not appear, stand still and only then go to its place.
+    func testTheWindowOfAStartingAppIsFirstSeenMoving() async {
+        let stage = stage()
+        stage.prepare { self.alone }
+        stage.cover(new, at: appPlace, current: alone)
+        XCTAssertEqual(surfaces.first?.added, [:])
+        stage.move(split()) { nil }
         XCTAssertEqual(surfaces.first?.added, [new: appPlace])
+        XCTAssertEqual(surfaces.first?.appearing, [new])
+        XCTAssertEqual(surfaces.first?.glides.first?.moves[new], .init(from: appPlace, to: right))
+        await finish()
+    }
+
+    /// One that has been seen already must not vanish and come back.
+    func testAWindowThatIsAlreadySeenStays() async {
+        let stage = stage()
+        stage.cover(new, at: appPlace, current: alone)
+        stage.move(split()) { nil }
+        XCTAssertEqual(surfaces.first?.added, [new: appPlace])
+        XCTAssertEqual(surfaces.first?.appearing, [])
         await finish()
     }
 
@@ -204,7 +231,7 @@ final class OpeningStageTests: XCTestCase {
         stage.cover(new, at: appPlace, current: changed)
         XCTAssertEqual(photographs, 2)
         XCTAssertEqual(surfaces.map(\.removedWithFade), [0, nil])
-        XCTAssertEqual(stage.scene?.tiles, changed.tiles + [.init(token: new, frame: appPlace)])
+        XCTAssertEqual(stage.scene?.tiles, changed.tiles)
         await finish()
     }
 
