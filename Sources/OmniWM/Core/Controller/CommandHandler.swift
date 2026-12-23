@@ -13,6 +13,7 @@ final class CommandHandler {
     var nativeFullscreenSetter: ((AXWindowRef, Bool) -> Bool)?
     var frontmostAppPidProvider: (() -> pid_t?)?
     var frontmostFocusedWindowTokenProvider: (() -> WindowToken?)?
+    var applicationOpening = ApplicationOpening()
     var requestWindowMarkName: () -> String? = { WindowMarkNamePrompt.requestName() }
     var chooseWindowMarkNameToRemove: ([String]) -> String? = {
         WindowMarkRemovalPrompt.requestName(from: $0)
@@ -433,37 +434,15 @@ extension CommandHandler {
     }
 
     private func openApp(_ bundleID: String, controller: WMController) -> ExternalCommandResult {
-        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else {
-            return .notFound
-        }
-        if let pid = Self.runningApplication(at: url, bundleID: bundleID)?.processIdentifier,
+        guard let url = applicationOpening.applicationURL(bundleID) else { return .notFound }
+        if let pid = applicationOpening.runningProcess(url, bundleID),
            let handle = controller.workspaceManager.mostRecentlyFocusedHandle(forPid: pid),
            controller.navigateToWindow(handle)
         {
             return .executed
         }
-        let configuration = NSWorkspace.OpenConfiguration()
-        configuration.activates = true
-        NSWorkspace.shared.openApplication(at: url, configuration: configuration) { _, error in
-            guard let message = error?.localizedDescription else { return }
-            Task { @MainActor in Self.presentOpenFailure(message) }
-        }
+        applicationOpening.open(url)
         return .executed
-    }
-
-    private static func runningApplication(at url: URL, bundleID: String) -> NSRunningApplication? {
-        let applications = NSWorkspace.shared.runningApplications
-        return applications.first { $0.bundleURL?.standardizedFileURL == url.standardizedFileURL }
-            ?? applications.first { $0.bundleIdentifier == bundleID }
-    }
-
-    private static func presentOpenFailure(_ message: String) {
-        let alert = NSAlert()
-        alert.alertStyle = .warning
-        alert.messageText = "The app couldn't be opened"
-        alert.informativeText = message
-        alert.addButton(withTitle: "OK")
-        _ = alert.runModal()
     }
 
     private func runProgram(_ argv: [String]) {
