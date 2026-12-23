@@ -21,6 +21,7 @@ extension SettingsStore {
             systemHyperTrigger: systemHyperTrigger,
             hyperKeyModifiers: hyperKeyModifiers,
             scratchpads: SettingsExport.Scratchpads(labels: scratchpadLabels, autoHide: scratchpadAutoHide),
+            workspaceBar: workspaceBar,
             appRules: appRules,
             monitorOrientationSettings: monitors.orientationOverrides,
             monitorNiriSettings: niri.monitorOverrides,

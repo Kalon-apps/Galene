@@ -346,6 +346,9 @@ export type OmniWMSettings = {
         scope: ("allWorkspaces" | "visibleWorkspaces" | "activeWorkspace")?,
         showFooter: boolean?,
     }?,
+    workspaceBar: {
+        excludedBundleIDs: { string }?,
+    }?,
     workspaces: { {
         displayName: string?,
         id: string,

@@ -18,6 +18,7 @@ struct SettingsFileModel: Codable, Equatable {
     var keyboardModes: SettingsExport.KeyboardModes
     var gestures: SettingsExport.Gestures
     var scratchpads: SettingsExport.Scratchpads
+    var workspaceBar: SettingsExport.WorkspaceBar
     var appearance: Appearance
     var hotkeys: [HotkeyBinding]
     var workspaces: [WorkspaceConfiguration]
@@ -124,6 +125,7 @@ extension SettingsFileModel {
         keyboardModes = try Self.decodeOptionalTable(.keyboardModes, from: container) ?? .init()
         gestures = try container.decode(SettingsExport.Gestures.self, forKey: .gestures)
         scratchpads = try container.decode(SettingsExport.Scratchpads.self, forKey: .scratchpads)
+        workspaceBar = try container.decode(SettingsExport.WorkspaceBar.self, forKey: .workspaceBar)
         appearance = try container.decode(Appearance.self, forKey: .appearance)
         hotkeys = try Self.decodeHotkeys(from: container)
         workspaces = try container.decode([WorkspaceConfiguration].self, forKey: .workspaces)
@@ -161,6 +163,7 @@ extension SettingsFileModel {
         keyboardModes = export.keyboardModes
         gestures = export.gestures
         scratchpads = export.scratchpads
+        workspaceBar = export.workspaceBar
         appearance = Appearance(
             tabRailAppIcons: export.tabRailAppIcons,
             tabRailMode: export.tabRailMode
@@ -194,6 +197,7 @@ extension SettingsFileModel {
             systemHyperTrigger: general.systemHyperTrigger,
             hyperKeyModifiers: general.hyperKeyModifiers,
             scratchpads: scratchpads,
+            workspaceBar: workspaceBar,
             appRules: appRules,
             monitorOrientationSettings: monitorOrientationOverrides,
             monitorNiriSettings: monitorNiriOverrides,

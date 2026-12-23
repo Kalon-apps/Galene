@@ -5,7 +5,7 @@ enum SettingsFieldID: String, CaseIterable {
     case appRules, appearance, borders, dwindle, focus, gaps, general, gestures, hotkeys, keyboardModes
     case monitorBorderOverrides, monitorDwindleOverrides, monitorGapOverrides, monitorNiriOverrides
     case monitorOrientationOverrides, monitors, mouseWarp, niri, overview, routing, scratchpads, windowSwitcher
-    case workspaces
+    case workspaceBar, workspaces
     case appearanceTabRailAppIcons = "appearance.tabRailAppIcons"
     case appearanceTabRailMode = "appearance.tabRailMode"
     case bordersAboveWindows = "borders.aboveWindows"
@@ -144,4 +144,5 @@ enum SettingsFieldID: String, CaseIterable {
     case windowSwitcherOrder = "windowSwitcher.order"
     case windowSwitcherScope = "windowSwitcher.scope"
     case windowSwitcherShowFooter = "windowSwitcher.showFooter"
+    case workspaceBarExcludedBundleIDs = "workspaceBar.excludedBundleIDs"
 }

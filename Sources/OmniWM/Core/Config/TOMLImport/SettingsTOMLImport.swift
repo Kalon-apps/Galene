@@ -119,9 +119,8 @@ enum SettingsTOMLImport {
             (
                 "niri",
                 ["macOSFusion", "macOSFusionModifier", "naturalWindowDrag", "naturalWindowDragModifier", "edgePeek"]
-            ),
-            ("general", RetiredSettings.generalFields.sorted())
-        ]
+            )
+        ] + RetiredSettings.fieldsBySection.sorted { $0.key < $1.key }.map { ($0.key, $0.value.sorted()) }
         for section in RetiredSettings.sections.sorted() where settings.removeValue(forKey: section) != nil {
             noteRetired(section, in: "", report: &report)
         }

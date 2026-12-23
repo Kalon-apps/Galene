@@ -6,11 +6,23 @@ import Foundation
 enum RetiredSettings {
     static let sections: Set<String> = [
         "appTheming", "clipboard", "commandPalette", "hiddenBar", "island", "launcher", "monitorBarOverrides",
-        "quakeTerminal", "shellPermissions", "statusBar", "statusMenu", "workspaceBar"
+        "quakeTerminal", "shellPermissions", "statusBar", "statusMenu"
     ]
 
-    static let generalFields: Set<String> = [
-        "pausePalettePasteDuringSecureInput", "preventSleepEnabled", "tileSettingsWindow", "updateChecksEnabled"
+    static let fieldsBySection: [String: Set<String>] = [
+        "general": [
+            "pausePalettePasteDuringSecureInput", "preventSleepEnabled", "tileSettingsWindow", "updateChecksEnabled"
+        ],
+        "workspaceBar": [
+            "accentColor", "autoHide", "autoHideHideDelayMilliseconds", "autoHideRevealDelayMilliseconds",
+            "backgroundOpacity", "deduplicateAppIcons", "edgeReveal", "enabled", "fillLeftOfNotchWidth", "fullWidth",
+            "fullWidthIgnoresDock", "fullWidthNotchMode", "height", "hideEmptyWorkspaces", "hideInNativeFullscreen",
+            "hoverPreviewsEnabled", "iconOverrides", "inactiveIconOpacity", "notchActiveZoneWidth", "notchMode",
+            "notificationBadgeRefreshIntervalSeconds", "notificationBadges", "position", "reserveLayoutSpace",
+            "revealHoldMilliseconds", "revealModifier", "showAccentHighlights", "showFloatingWindows",
+            "showItemBackgrounds", "showLabels", "solidBlackBackground", "systemStatsButton", "textColor",
+            "transparentBackground", "windowLevel", "xOffset", "yOffset"
+        ]
     ]
 
     private static let hotkeyIDs: Set<String> = [
@@ -30,9 +42,9 @@ enum RetiredSettings {
     static func removed(from settings: SettingsLuauValue) -> SettingsLuauValue {
         guard case var .record(fields) = settings else { return settings }
         for section in sections { fields.removeValue(forKey: section) }
-        if case var .record(general) = fields["general"] {
-            for field in generalFields { general.removeValue(forKey: field) }
-            fields["general"] = .record(general)
+        for (section, retired) in fieldsBySection {
+            guard case let .record(values) = fields[section] else { continue }
+            fields[section] = .record(values.filter { !retired.contains($0.key) })
         }
         return .record(fields)
     }

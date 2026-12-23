@@ -18,8 +18,6 @@ final class ConfigScriptWorkspaceBarReadTests: XCTestCase {
     func testWorkspaceBarSharesTheCLIsPillsFromWarmCaches() async throws {
         let fixture = try scene()
         let controller = fixture.controller
-        controller.settings.workspaceBar.enabled = false
-        controller.settings.workspaceBar.deduplicateAppIcons = true
         let first = fixture.workspace(workspaces[0])
         let editor = App(bundleId: "fixture.editor", name: "Editor")
         let terminal = App(bundleId: "fixture.terminal", name: "Terminal")
@@ -58,9 +56,6 @@ final class ConfigScriptWorkspaceBarReadTests: XCTestCase {
         let fixture = try scene()
         let controller = fixture.controller
         let manager = controller.workspaceManager
-        controller.settings.workspaceBar.enabled = false
-        controller.settings.workspaceBar.deduplicateAppIcons = true
-        controller.settings.workspaceBar.showFloatingWindows = true
         let workspace = fixture.workspace(workspaces[0])
         let app = App(bundleId: "fixture.editor", name: "Editor")
         let first = fixture.token(7)
@@ -74,8 +69,8 @@ final class ConfigScriptWorkspaceBarReadTests: XCTestCase {
         track(app, token: second, title: "Plan", in: workspace, with: controller)
         XCTAssertTrue(manager.setWindowMode(.floating, for: first))
         XCTAssertTrue(manager.setWindowMode(.floating, for: second))
+        XCTAssertTrue(manager.setWindowMode(.tiling, for: second))
         XCTAssertTrue(manager.setWindowMode(.tiling, for: first))
-        XCTAssertTrue(manager.setWindowMode(.floating, for: first))
 
         let snapshot = capture(.workspaceBar, from: controller)
         let cli = IPCQueryRouter(controller: controller, sessionToken: "").workspaceBarResult()
@@ -97,8 +92,6 @@ final class ConfigScriptWorkspaceBarReadTests: XCTestCase {
     func testColdCachesLeaveNamesAndTitlesOutAndGroupByProcess() async throws {
         let fixture = try scene()
         let controller = fixture.controller
-        controller.settings.workspaceBar.enabled = false
-        controller.settings.workspaceBar.deduplicateAppIcons = true
         let first = fixture.workspace(workspaces[0])
         let tokens = [fixture.token(5), fixture.token(6)]
         for token in tokens {
@@ -118,6 +111,38 @@ final class ConfigScriptWorkspaceBarReadTests: XCTestCase {
             local display = ctx.workspaceBar.displays[1]
             assert(display.visible == false and display.enabled == false)
             same(display.workspaces[1].windows, { \(pills) }, 'pills')
+        end, { reads = { 'workspaceBar' } })
+        """, expecting: .workspaceBar, snapshot: snapshot)
+    }
+
+    func testExcludedAppsAreMissingFromScriptAndCLI() async throws {
+        let fixture = try scene()
+        let controller = fixture.controller
+        controller.settings.workspaceBar.excludedBundleIDs = ["Fixture.Editor"]
+        let workspace = fixture.workspace(workspaces[0])
+        let editor = App(bundleId: "fixture.editor", name: "Editor")
+        let terminal = App(bundleId: "fixture.terminal", name: "Terminal")
+        let shown = fixture.token(9)
+        let excluded = [fixture.token(10), fixture.token(11)]
+        defer {
+            for token in excluded + [shown] {
+                AXWindowService.invalidateCachedTitle(windowId: UInt32(token.windowId))
+            }
+        }
+        for token in excluded { track(editor, token: token, title: "Notes", in: workspace, with: controller) }
+        track(terminal, token: shown, title: "Shell", in: workspace, with: controller)
+        XCTAssertTrue(controller.workspaceManager.setScratchpadMembership(excluded[1], to: 1))
+
+        let snapshot = capture(.workspaceBar, from: controller)
+        let cli = IPCQueryRouter(controller: controller, sessionToken: "").workspaceBarResult()
+        let monitor = try XCTUnwrap(cli.monitors.first)
+        XCTAssertEqual(monitor.workspaces.first?.windows.map(\.bundleId), [terminal.bundleId])
+        XCTAssertTrue(monitor.scratchpads.isEmpty)
+        try await invoke("""
+        \(Self.compareRows)
+        local expected = \(expectedBar(cli, controller: controller))
+        omniwm.on('workspace.active', function(ctx)
+            same(ctx.workspaceBar, expected, 'workspaceBar without excluded apps')
         end, { reads = { 'workspaceBar' } })
         """, expecting: .workspaceBar, snapshot: snapshot)
     }

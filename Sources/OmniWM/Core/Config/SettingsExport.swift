@@ -31,6 +31,7 @@ struct SettingsExport: Equatable {
     var hyperKeyModifiers: HyperKeyModifiers
 
     var scratchpads: Scratchpads
+    var workspaceBar = WorkspaceBar()
 
     var appRules: [AppRule]
     var monitorOrientationSettings: [MonitorOrientationSettings]
