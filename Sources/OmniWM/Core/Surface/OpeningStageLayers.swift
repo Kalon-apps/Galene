@@ -5,11 +5,11 @@ import QuartzCore
 
 /// The moving pictures.
 ///
-/// At the bottom lies the old screen, which never moves: wherever a window has left and none has come yet,
-/// the old picture shows and not the wallpaper, so nothing flashes. Only the gaps that stay show the
-/// wallpaper. On top of it every window that moves is a box that cuts its picture at the edges instead of
-/// stretching it. All edges follow the same curve from the same moment, so the gaps between them stay as
-/// they are.
+/// At the bottom lies the old screen, which never moves: wherever a window has left and none has come yet, its
+/// colours stay and not the wallpaper, so nothing flashes. Only the gaps that stay show the wallpaper.
+/// On top of it every window that moves is a box that changes its shape, and the picture in it goes along
+/// while its new look blends in. All edges follow the same curve from the same moment, so the gaps between
+/// them stay as they are.
 @MainActor
 final class OpeningStageLayers {
     let root = CALayer()
@@ -17,13 +17,9 @@ final class OpeningStageLayers {
     private static let old: CGFloat = -3, overOld: CGFloat = -2, standing: CGFloat = -1, going: CGFloat = 0
     private static let moving: CGFloat = 1, new: CGFloat = 2
 
-    /// A window that moves: its shadow, and inside it the pictures, cut at its edges.
+    /// A window that moves: its shadow, and inside it the picture, always as large as the window.
     private struct Box {
-        let layer = CALayer(), inside = CALayer(), content: CALayer
-        /// Its colours without any detail, for a part it has not drawn yet.
-        let soft = CALayer()
-        /// Its size when it began to move, and when it may show itself in a smaller one.
-        var start: CGSize, shrunk: CFTimeInterval = 0
+        let layer = CALayer(), inside = CALayer()
     }
 
     private let origin: CGPoint
@@ -90,11 +86,7 @@ final class OpeningStageLayers {
         animate(root, "speedOfNothing", from: 0, to: 0, duration)
         for (token, move) in moves {
             if waiting[token] != nil { waiting[token] = move.to }
-            guard var box = boxes[token] ?? lift(token, from: move.from) else { continue }
-            let now = box.layer.presentation()?.bounds.size ?? box.layer.bounds.size
-            box.start = now
-            box.shrunk = CACurrentMediaTime() + duration * OpeningStage.shrunk
-            boxes[token] = box
+            guard let box = boxes[token] ?? lift(token, from: move.from) else { continue }
             glide(box, to: local(move.to), duration)
         }
         showGaps(between: places)
@@ -114,34 +106,22 @@ final class OpeningStageLayers {
         CATransaction.commit()
     }
 
-    /// The window has drawn itself in its new size. From now on this is what moves: a window that grows shows
-    /// its new self up to its moving edge. One that shrinks is still larger than that, so it waits.
+    /// The window has drawn itself in its new size: this look blends in, wherever the movement is by now.
     func redraw(_ token: WindowToken, as picture: CGImage) {
         // An app that has only just begun shows an empty window. Better the old picture than a flash.
         if boxes[token] != nil, Look.isPlain(picture) { return }
         without {
             if let place = waiting.removeValue(forKey: token) {
                 animate(box(token, picture, place).layer, "opacity", from: Float(0), to: Float(1), OpeningStage.redrawFade)
-            } else if let box = boxes[token] {
-                let layer = content(picture), size = layer.frame.size, start = box.start
-                box.inside.addSublayer(layer)
-                if size.width >= start.width - 1, size.height >= start.height - 1 {
-                    box.content.isHidden = true
-                } else if size.width <= start.width + 1, size.height <= start.height + 1 {
-                    appear(layer, at: box.shrunk)
-                }
+            } else if let inside = boxes[token]?.inside {
+                let blend = CABasicAnimation(keyPath: "contents")
+                blend.fromValue = inside.contents
+                blend.toValue = picture
+                blend.duration = OpeningStage.redrawFade
+                inside.contents = picture
+                inside.add(blend, forKey: "contents")
             }
         }
-    }
-
-    private func appear(_ layer: CALayer, at time: CFTimeInterval) {
-        let fade = CABasicAnimation(keyPath: "opacity")
-        fade.fromValue = Float(0)
-        fade.toValue = Float(1)
-        fade.duration = OpeningStage.shrunkFade
-        fade.beginTime = max(time, CACurrentMediaTime())
-        fade.fillMode = .backwards
-        layer.add(fade, forKey: "opacity")
     }
 
     func clear() {
@@ -172,37 +152,27 @@ final class OpeningStageLayers {
         let picture = contents as! CGImage // swiftlint:disable:this force_cast
         let box = box(token, picture, frame)
         box.layer.zPosition = Self.moving
+        // Where it has been, only its colours stay: anything sharp would look like a second window.
+        stills[token]?.contents = Look.soft(picture)
         return box
     }
 
     private func box(_ token: WindowToken, _ picture: CGImage, _ frame: CGRect) -> Box {
-        let corner = Look.corner(of: picture), box = Box(content: content(picture), start: frame.size)
+        let corner = Look.corner(of: picture), box = Box()
         box.layer.frame = local(frame)
         box.layer.zPosition = Self.new
         giveShadow(box.layer, corner: corner)
         // The size changes on the way, and the shadow with it.
         box.layer.shadowPath = nil
-        // Pictures hang at the top left corner, where windows keep their content when their size changes.
-        box.inside.isGeometryFlipped = true
         box.inside.anchorPoint = .zero
         box.inside.bounds.size = frame.size
         box.inside.masksToBounds = true
         box.inside.cornerRadius = corner / scale
-        box.soft.anchorPoint = .zero
-        box.inside.addSublayer(box.soft)
-        box.inside.addSublayer(box.content)
+        box.inside.contents = picture
         box.layer.addSublayer(box.inside)
         root.addSublayer(box.layer)
         boxes[token] = box
         return box
-    }
-
-    private func content(_ picture: CGImage) -> CALayer {
-        let layer = CALayer()
-        layer.frame = CGRect(x: 0, y: 0, width: CGFloat(picture.width) / scale, height: CGFloat(picture.height) / scale)
-        layer.contentsScale = scale
-        layer.contents = picture
-        return layer
     }
 
     private func still(_ picture: CGImage, _ frame: CGRect) -> CALayer {
@@ -243,13 +213,6 @@ final class OpeningStageLayers {
         let layer = box.layer, position = layer.position, size = layer.bounds.size
         layer.frame = frame
         box.inside.bounds.size = frame.size
-        box.soft.frame.size = CGSize(
-            width: max(box.soft.frame.width, frame.width), height: max(box.soft.frame.height, frame.height)
-        )
-        let own = box.content.frame.size
-        if box.soft.contents == nil, frame.width > own.width + 1 || frame.height > own.height + 1 {
-            box.soft.contents = (box.content.contents as! CGImage?).flatMap(Look.soft) // swiftlint:disable:this force_cast
-        }
         let way = CGPoint(x: position.x - layer.position.x, y: position.y - layer.position.y)
         let growth = CGSize(width: size.width - frame.width, height: size.height - frame.height)
         for (key, start, end) in [

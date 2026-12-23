@@ -214,7 +214,7 @@ final class OpeningStageTests: XCTestCase {
         stage.move(split(speed: 2)) { nil }
         let surface = try XCTUnwrap(surfaces.first)
         XCTAssertEqual(surface.added, [new: appPlace], "it is in the picture from the start")
-        XCTAssertTrue(surface.glides.isEmpty, "it grows, so its picture in the new size comes first")
+        XCTAssertEqual(surface.glides.count, 1, "nothing is waited for")
         await drawn()
         XCTAssertEqual(Set(surface.redrawn), [old, new])
         let glide = try XCTUnwrap(surface.glides.first)
@@ -230,7 +230,7 @@ final class OpeningStageTests: XCTestCase {
         stage.move(split()) { nil }
         await passTime(OpeningStage.settleStep)
         XCTAssertTrue(stage.move(split()) { nil })
-        XCTAssertEqual(surfaces.first?.glides.count, 0, "it still waits for the pictures")
+        XCTAssertEqual(surfaces.first?.redrawn, [], "it still waits for the pictures")
         await drawn()
         XCTAssertEqual(Set(surfaces.first?.redrawn ?? []), [old, new])
         XCTAssertEqual(surfaces.first?.glides.count, 1)
@@ -290,18 +290,6 @@ final class OpeningStageTests: XCTestCase {
         for _ in 0 ..< 12 { await passTime(OpeningStage.settleStep) }
         XCTAssertEqual(surfaces.first?.removedWithFade, 0)
         await finish()
-    }
-
-    func testItWaitsForPicturesOnlyAMoment() async {
-        arrived = false
-        let stage = stage()
-        stage.move(split()) { self.alone }
-        await passTime(OpeningStage.settleStep)
-        XCTAssertEqual(surfaces.first?.glides.count, 0)
-        await passTime(OpeningStage.longestHold)
-        XCTAssertEqual(surfaces.first?.glides.count, 1)
-        await finish()
-        XCTAssertEqual(surfaces.first?.glides.count, 1)
     }
 
     func testAnEmptyWorkspaceIsCoveredToo() async {
@@ -401,7 +389,7 @@ final class OpeningStageTests: XCTestCase {
             old: .init(from: left, to: right), new: .init(from: right, to: left)
         ])
         await drawn()
-        XCTAssertEqual(surface?.glides.count, 2, "the first one starts before it is overtaken")
+        XCTAssertEqual(surface?.glides.count, 2, "no picture starts another one")
         surface?.glides.first?.completion()
         await settle()
         XCTAssertNil(surface?.removedWithFade, "the end of the first glide is not the end")
@@ -418,7 +406,6 @@ final class OpeningStageTests: XCTestCase {
         let stage = stage()
         stage.move(split()) { self.alone }
         await passTime(OpeningStage.settleStep)
-        await passTime(OpeningStage.longestHold)
         surfaces.first?.glides.first?.completion()
         await passTime(OpeningStage.settleStep)
         XCTAssertNil(surfaces.first?.removedWithFade, "the real windows are still on their way")
@@ -436,7 +423,6 @@ final class OpeningStageTests: XCTestCase {
         let stage = stage()
         stage.move(split()) { self.alone }
         await passTime(OpeningStage.settleStep)
-        await passTime(OpeningStage.longestHold)
         surfaces.first?.glides.first?.completion()
         for _ in 0 ..< 16 { await passTime(OpeningStage.settleStep) }
         await passTime(OpeningStage.drawTime)

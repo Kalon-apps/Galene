@@ -287,81 +287,59 @@ final class OpeningStageLayersTests: XCTestCase {
         XCTAssertLessThanOrEqual(abs((edges.last ?? 0) - 146), 1)
     }
 
-    func testPicturesAreCutAndNotStretched() throws {
-        let layers = try layers([(one, whole)])
-        move(layers, [one: (whole, left)])
-        let film = try film(), last = film.frames.count - 1
-        XCTAssertEqual(film.pixel(last, 44, 140)[2], 128, "the mark is as wide as before")
-        XCTAssertLessThan(film.pixel(last, 48, 140)[2], 40)
-    }
-
-    /// The finished window is what is seen growing, from the very first picture.
-    func testAWindowThatGrowsShowsItsNewSelfAtOnce() throws {
-        let layers = try redLayers()
-        move(layers, [one: (left, whole)], leaving: [two])
-        layers.redraw(one, as: picture(whole.size, red: 0.6))
-        let film = try film()
-        for frame in film.frames.indices {
-            XCTAssertEqual(Double(film.pixel(frame, 100, 60)[0]), 153, accuracy: 3, "picture \(frame)")
-        }
-        let edge = edges(film)
-        XCTAssertEqual(Double(film.pixel(10, CGFloat(edge[10] - 3), 60)[0]), 153, accuracy: 3, "up to its moving edge")
-    }
-
-    /// Its new self is too small at first: the edge would be seen in the middle.
-    func testAWindowThatShrinksShowsItsNewSelfWhenItHasNearlyArrived() throws {
-        let layers = try redLayers(whole)
-        move(layers, [one: (whole, left)])
-        layers.redraw(one, as: picture(left.size, red: 0.6))
-        let film = try film()
-        XCTAssertEqual(Double(film.pixel(6, 100, 60)[0]), 204, accuracy: 3)
-        XCTAssertEqual(Double(film.pixel(film.frames.count - 1, 100, 60)[0]), 153, accuracy: 3)
-    }
-
-    /// Until then its own edge is drawn out, not a plain area.
-    func testAWindowThatGrowsWithoutANewPictureIsContinued() throws {
+    /// A window with a red line down its middle, as an app draws it again for every size.
+    private func lined(_ size: CGSize) -> CGImage {
         let context = CGContext(
-            data: nil, width: 141, height: 168, bitsPerComponent: 8, bytesPerRow: 0,
-            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        )!
-        for (height, red) in [(0, 0.2), (84, 0.8)] {
-            context.setFillColor(red: red, green: 0.1, blue: 0.1, alpha: 1)
-            context.fill(CGRect(x: 0, y: height, width: 141, height: 84))
-        }
-        let layers = try layers([(one, left)], picture: context.makeImage()!)
-        move(layers, [one: (left, whole)])
-        let film = try film(), last = film.frames.count - 1
-        XCTAssertEqual(Double(film.pixel(last, 220, 30)[0]), 51, accuracy: 3)
-        XCTAssertEqual(Double(film.pixel(last, 220, 150)[0]), 204, accuracy: 3)
-    }
-
-    /// A line at the edge stays one line: it must not be drawn out over the new part.
-    func testLinesAtTheEdgeDoNotBecomeStripes() throws {
-        let context = CGContext(
-            data: nil, width: 141, height: 80, bitsPerComponent: 8, bytesPerRow: 0,
+            data: nil, width: Int(size.width), height: Int(size.height), bitsPerComponent: 8, bytesPerRow: 0,
             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         )!
         context.setFillColor(red: 0.1, green: 0.1, blue: 0.1, alpha: 1)
-        context.fill(CGRect(x: 0, y: 0, width: 141, height: 80))
-        context.setFillColor(red: 1, green: 1, blue: 1, alpha: 1)
-        for line in stride(from: 5, to: 141, by: 20) { context.fill(CGRect(x: line, y: 0, width: 1, height: 80)) }
-        for line in stride(from: 5, to: 80, by: 20) { context.fill(CGRect(x: 0, y: line, width: 141, height: 1)) }
-        let layers = try layers([(one, CGRect(x: 6, y: 94, width: 141, height: 80))], picture: context.makeImage()!)
-        move(layers, [one: (CGRect(x: 6, y: 94, width: 141, height: 80), whole)])
-        let film = try film(), last = film.frames.count - 1
-        let new = (15 ..< 85).map { film.pixel(last, 60, CGFloat($0))[0] } + (155 ..< 285).map { film.pixel(last, CGFloat($0), 130)[0] }
-        XCTAssertLessThan(Int(new.max() ?? 255) - Int(new.min() ?? 0), 40)
-        XCTAssertGreaterThan(new.min() ?? 0, 20, "and it is not empty")
+        context.fill(CGRect(origin: .zero, size: size))
+        context.setFillColor(red: 1, green: 0.1, blue: 0.1, alpha: 1)
+        context.fill(CGRect(x: (size.width / 2).rounded() - 6, y: 0, width: 12, height: size.height))
+        return context.makeImage()!
     }
 
-    func testTheTopOfAWindowThatGrowsStaysAsItIs() throws {
-        let low = CGRect(x: 6, y: 94, width: 288, height: 80)
-        let layers = try layers([(one, low)])
-        move(layers, [one: (low, whole)])
+    /// The whole window changes its shape, and what is in it goes along: never twice, never with a jump.
+    func testTheContentMovesWithTheWindow() throws {
+        for (from, to) in [(whole, left), (left, whole)] {
+            let layers = try layers([(one, from)], picture: lined(from.size))
+            move(layers, [one: (from, to)])
+            layers.redraw(one, as: lined(to.size))
+            let film = try film()
+            let middles = film.frames.indices.map { frame -> Double in
+                let red = (0 ..< film.width).filter {
+                    film.pixel(frame, CGFloat($0), 90)[0] > 90 && film.pixel(frame, CGFloat($0), 90)[1] < 60
+                }
+                XCTAssertFalse(red.isEmpty, "picture \(frame)")
+                XCTAssertEqual((red.last ?? 0) - (red.first ?? 0) + 1, red.count, "one line in picture \(frame)")
+                return Double(red.reduce(0, +)) / Double(max(red.count, 1))
+            }
+            let steps = zip(middles.dropFirst(), middles).map { ($0 - $1) * (to.midX > from.midX ? 1 : -1) }
+            XCTAssertGreaterThanOrEqual(steps.min() ?? -9, -0.6)
+            XCTAssertLessThan(steps.max() ?? 99, 9)
+            XCTAssertEqual(middles.last ?? 0, to.midX, accuracy: 1.5)
+        }
+    }
+
+    /// Its new self comes gradually, over all of it.
+    func testTheNewPictureBlendsIn() throws {
+        let layers = try redLayers(whole)
+        move(layers, [one: (whole, left)])
+        layers.redraw(one, as: picture(left.size, red: 0.4))
+        let film = try film(), reds = film.frames.indices.map { Int(film.pixel($0, 100, 40)[0]) }
+        XCTAssertGreaterThan(reds[0], 190)
+        XCTAssertEqual(Double(reds.last ?? 0), 102, accuracy: 3)
+        XCTAssertLessThan(zip(reds, reds.dropFirst()).map { $0 - $1 }.max() ?? 255, 20)
+    }
+
+    /// Where a window has been and none is yet, nothing sharp stays behind that would look like a second one.
+    func testNothingSharpStaysBehind() throws {
+        let layers = try layers([(one, whole)], picture: lined(whole.size))
+        move(layers, [one: (whole, CGRect(x: 6, y: 6, width: 100, height: 168))], places: [whole])
         let film = try film(), last = film.frames.count - 1
-        XCTAssertEqual(film.pixel(last, 20, 138)[2], 128, "the mark is as high as before")
-        XCTAssertLessThan(film.pixel(last, 20, 130)[2], 40)
-        XCTAssertLessThan(film.pixel(last, 20, 20)[2], 40)
+        let row = (125 ..< 285).map { Int(film.pixel(last, CGFloat($0), 90)[0]) }
+        XCTAssertLessThan(zip(row, row.dropFirst()).map { abs($0 - $1) }.max() ?? 255, 12)
     }
 
     func testAFreshPictureReplacesTheOldOneButAnEmptyOneDoesNot() throws {

@@ -100,13 +100,7 @@ final class OpeningStage {
     static let springEnd: Double = 10.5
     /// As stiff as the one Niri moves its windows with.
     static let glide: TimeInterval = springEnd / 800.squareRoot()
-    static let redrawFade: TimeInterval = 0.1
-    /// Short, because content that has moved is seen twice meanwhile.
-    static let shrunkFade: TimeInterval = 0.05
-    /// A window that grows waits this long for its picture in the new size, so that there is something to show.
-    static let longestHold: Duration = .milliseconds(120)
-    /// A window that shrinks shows its new self after this part of the way, when its edge has nearly arrived.
-    static let shrunk: Double = 0.55
+    static let redrawFade: TimeInterval = 0.12
     /// How long the layout may take after a window has closed.
     static let layoutTime: Duration = .milliseconds(50)
     /// An app that has not closed its window by then is asking something.
@@ -123,9 +117,6 @@ final class OpeningStage {
     private var preparing: Task<Void, Never>?
     private var settling: Task<Void, Never>?
     private var limit: Task<Void, Never>?
-    private var holding: Task<Void, Never>?
-    /// A glide that waits for pictures.
-    private var held: (() -> Void)?
     /// A glide that was overtaken by the next one also reports its end.
     private var turn = 0
     private var hasGlided = false
@@ -237,7 +228,6 @@ final class OpeningStage {
         let known = Set(scene.tiles.map(\.token))
         let new = change.frames.filter { !known.contains($0.key) }
         if phase == .moving, moves.isEmpty, new.isEmpty, leaving.isEmpty { return true } // The same once more.
-        startHeld()
         if change.speed != nil, !new.isEmpty {
             for (token, arrival) in system.arrivals(new) {
                 let start = arrival.from.flatMap { scene.frame.intersects($0) ? $0 : nil }
@@ -262,26 +252,10 @@ final class OpeningStage {
         let duration = Self.glide / max(speed, 0.01)
         end(after: Self.longestCover + .seconds(duration))
         let places = scene.tiles.map(\.frame)
-        held = { [weak self, turn] in
-            surface.glide(moves, leaving: leaving, places: places, duration: duration) { self?.glideEnded(turn) }
-        }
-        if resized.values.contains(where: { $0.to.width > $0.from.width || $0.to.height > $0.from.height }) {
-            holding = Task { [weak self, system] in
-                guard (try? await system.sleep(Self.longestHold)) != nil, !Task.isCancelled else { return }
-                self?.startHeld()
-            }
-        } else {
-            startHeld()
+        surface.glide(moves, leaving: leaving, places: places, duration: duration) { [weak self, turn] in
+            self?.glideEnded(turn)
         }
         return true
-    }
-
-    private func startHeld() {
-        holding?.cancel()
-        holding = nil
-        let start = held
-        held = nil
-        start?()
     }
 
     /// Something else happened: the window is no tile, or the user went elsewhere.
@@ -342,10 +316,7 @@ final class OpeningStage {
             var fresh: [(WindowToken, CGImage)] = []
             for (token, image) in asked { if let image = await image.value { fresh.append((token, image)) } }
             guard !Task.isCancelled else { return }
-            if change.speed != nil, let self {
-                startHeld()
-                for (token, image) in fresh { surface?.redraw(token, as: image) }
-            }
+            if change.speed != nil { for (token, image) in fresh { self?.surface?.redraw(token, as: image) } }
             self?.undrawn = []
             guard !Task.isCancelled, let self else { return }
             hasSettled = true
@@ -382,8 +353,8 @@ final class OpeningStage {
     }
 
     private func reset() {
-        for task in [preparing, settling, limit, holding] { task?.cancel() }
-        (preparing, settling, limit, holding, held) = (nil, nil, nil, nil, nil)
+        for task in [preparing, settling, limit] { task?.cancel() }
+        (preparing, settling, limit) = (nil, nil, nil)
         (pictures, scene, undrawn) = (nil, nil, [])
         phase = .idle
     }
