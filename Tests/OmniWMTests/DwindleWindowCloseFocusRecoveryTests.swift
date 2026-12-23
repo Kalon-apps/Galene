@@ -75,6 +75,22 @@ final class DwindleWindowCloseFocusRecoveryTests: XCTestCase {
         try await Self.verifyCloseRecovery(layouts: .niriToDwindle)
     }
 
+    /// An app may swap a window for another, so a vanished one is waited for; not one the user closed.
+    func testAWindowTheUserClosesIsGoneAtOnce() async throws {
+        let fixture = try Self.makeFixture(layouts: .dwindleToDwindle)
+        defer { Self.stop(fixture) }
+        fixture.controller.windowCloser = WindowCloser(system: .init(
+            pressClose: { _ in .pressed }, openWindows: { _ in [1, 2] }, answers: { _ in true }, askToQuit: { _ in },
+            force: { _ in }, isRunning: { _ in true }, now: { .zero }, sleep: { _ in }
+        ))
+        _ = fixture.controller.windowCloser.close(.init(
+            pid: fixture.closingToken.pid, bundleId: nil, windowId: fixture.closingToken.windowId
+        ))
+        await Self.closeFocusedWindow(in: fixture)
+        XCTAssertNil(fixture.controller.workspaceManager.entry(for: fixture.closingToken))
+        await Self.settleClose(fixture, confirmRecovery: false)
+    }
+
     func testDwindleCloseFocusesTreeNeighborAheadOfOldestWindow() async throws {
         let oldestToken = WindowToken(pid: 952_103, windowId: 952_204)
         let fixture = try Self.makeFixture(layouts: .dwindleToDwindle, oldestToken: oldestToken)

@@ -31,6 +31,14 @@ final class OpeningStage {
         let tiles: [WindowToken: CGImage]
     }
 
+    /// A window that is new in the picture: how it looks, and where its app has put it.
+    struct Arrival {
+        let picture: CGImage?
+        /// Nil when it was nowhere to be seen.
+        let from: CGRect?
+        let to: CGRect
+    }
+
     struct Move: Equatable {
         let from: CGRect
         let to: CGRect
@@ -49,12 +57,16 @@ final class OpeningStage {
         case idle
         case prepared
         case covering(windowId: Int)
+        /// The user asked this window to close.
+        case closing(windowId: Int)
         case moving
     }
 
     /// Everything outside: the screen, the windows and the clock.
     struct System {
         var pictures: @MainActor (Scene) -> Pictures?
+        /// The windows as they are now, wherever their apps have put them.
+        var arrivals: @MainActor ([WindowToken: CGRect]) -> [WindowToken: Arrival]
         /// A window as it looks now, taken without holding anything up.
         var picture: @MainActor (WindowToken) async -> CGImage?
         /// Whether the real windows have arrived.
@@ -74,7 +86,12 @@ final class OpeningStage {
     static let settleStep: Duration = .milliseconds(10)
     /// An app needs a moment to draw itself in its new size.
     static let drawTime: Duration = .milliseconds(30)
-    static let glide: TimeInterval = 0.25
+    /// How soon a spring that does not swing reaches its end: it starts gently, as in Niri.
+    static let springSpeed: Double = 24
+    /// By then it is there to the last pixel.
+    static let glide: TimeInterval = 8 / springSpeed
+    /// An app that has not closed its window by then is asking something.
+    static let longestClosing: Duration = .milliseconds(150)
     static let fade: TimeInterval = 0.08
     /// A new window starts at this part of its size, as in Hyprland.
     static let startScale: CGFloat = 0.87
@@ -124,6 +141,21 @@ final class OpeningStage {
         end(after: Self.longestCover)
     }
 
+    /// The user closes this window: it fades away instead of vanishing. `current` still shows it.
+    func close(windowId: Int, current: Scene) {
+        guard surface == nil, current.tiles.contains(where: { $0.token.windowId == windowId }), show(current)
+        else { return }
+        phase = .closing(windowId: windowId)
+        end(after: Self.longestClosing)
+    }
+
+    /// The window is really gone. The others follow as soon as the layout knows their places.
+    func closed(_ token: WindowToken, speed: Double?) {
+        guard phase == .closing(windowId: token.windowId) else { return }
+        move(.init(frames: [:], leaving: [token], speed: speed)) { nil }
+        scene?.tiles.removeAll { $0.token == token }
+    }
+
     /// The layout knows every place. `current` is the workspace before anything moves, asked for only
     /// when nothing covers it yet. False when there is nothing to cover.
     @discardableResult
@@ -148,7 +180,7 @@ final class OpeningStage {
         hasGlided = change.speed == nil
         if let speed = change.speed {
             let duration = Self.glide / max(speed, 0.01)
-            surface.glide(moves, arrivals: arrivals, leaving: change.leaving.intersection(known), duration: duration) {
+            surface.glide(moves, arrivals: system.arrivals(arrivals), leaving: change.leaving.intersection(known), duration: duration) {
                 [weak self, turn] in self?.glideEnded(turn)
             }
             end(after: Self.longestCover + .seconds(duration))
@@ -261,7 +293,7 @@ final class OpeningStage {
 @MainActor
 protocol OpeningStageSurface: AnyObject {
     func glide(
-        _ moves: [WindowToken: OpeningStage.Move], arrivals: [WindowToken: CGRect], leaving: Set<WindowToken>,
+        _ moves: [WindowToken: OpeningStage.Move], arrivals: [WindowToken: OpeningStage.Arrival], leaving: Set<WindowToken>,
         duration: TimeInterval, completion: @escaping @MainActor () -> Void
     )
     /// The window has drawn itself in its new size.

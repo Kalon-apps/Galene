@@ -8,7 +8,7 @@ import XCTest
 final class OpeningStageTests: XCTestCase {
     private final class Surface: OpeningStageSurface {
         struct Glide {
-            let moves: [WindowToken: OpeningStage.Move], arrivals: [WindowToken: CGRect], leaving: Set<WindowToken>
+            let moves: [WindowToken: OpeningStage.Move], arrivals: [WindowToken: OpeningStage.Arrival], leaving: Set<WindowToken>
             let duration: TimeInterval, completion: @MainActor () -> Void
         }
 
@@ -17,7 +17,7 @@ final class OpeningStageTests: XCTestCase {
         var removedWithFade: TimeInterval?
 
         func glide(
-            _ moves: [WindowToken: OpeningStage.Move], arrivals: [WindowToken: CGRect], leaving: Set<WindowToken>,
+            _ moves: [WindowToken: OpeningStage.Move], arrivals: [WindowToken: OpeningStage.Arrival], leaving: Set<WindowToken>,
             duration: TimeInterval, completion: @escaping @MainActor () -> Void
         ) {
             glides.append(.init(moves: moves, arrivals: arrivals, leaving: leaving, duration: duration, completion: completion))
@@ -39,6 +39,7 @@ final class OpeningStageTests: XCTestCase {
     private var canPicture = true
     private var arrived = true
     private var photographs = 0
+    private var appPlace: CGRect? = CGRect(x: 300, y: 200, width: 400, height: 300)
 
     private func scene(_ tiles: [(WindowToken, CGRect)]) -> OpeningStage.Scene {
         .init(
@@ -58,6 +59,9 @@ final class OpeningStageTests: XCTestCase {
                     backdrop: Self.image,
                     tiles: Dictionary(uniqueKeysWithValues: scene.tiles.map { ($0.token, Self.image) })
                 )
+            },
+            arrivals: { [unowned self] places in
+                places.mapValues { .init(picture: Self.image, from: appPlace, to: $0) }
             },
             picture: { _ in Self.image },
             inPlace: { [unowned self] _ in arrived },
@@ -154,7 +158,9 @@ final class OpeningStageTests: XCTestCase {
         stage.move(split(speed: 2)) { nil }
         let surface = try XCTUnwrap(surfaces.first), glide = try XCTUnwrap(surface.glides.first)
         XCTAssertEqual(glide.moves, [old: .init(from: whole, to: left)])
-        XCTAssertEqual(glide.arrivals, [new: right])
+        XCTAssertEqual(glide.arrivals.mapValues(\.to), [new: right])
+        XCTAssertEqual(glide.arrivals[new]?.from, appPlace, "it glides from where its app showed it")
+        XCTAssertNotNil(glide.arrivals[new]?.picture)
         XCTAssertEqual(glide.duration, OpeningStage.glide / 2)
         await finish()
     }
@@ -163,7 +169,7 @@ final class OpeningStageTests: XCTestCase {
         let stage = stage()
         stage.cover(windowId: new.windowId, current: scene([]))
         stage.move(.init(frames: [new: whole], speed: 1)) { nil }
-        XCTAssertEqual(surfaces.first?.glides.first?.arrivals, [new: whole])
+        XCTAssertEqual(surfaces.first?.glides.first?.arrivals.mapValues(\.to), [new: whole])
         await finish()
     }
 
@@ -184,7 +190,40 @@ final class OpeningStageTests: XCTestCase {
         let stage = stage()
         XCTAssertTrue(stage.move(.init(frames: [old: whole], speed: 1)) { self.scene([(old, left)]) })
         XCTAssertEqual(surfaces.first?.glides.first?.moves, [old: .init(from: left, to: whole)])
-        XCTAssertEqual(surfaces.first?.glides.first?.arrivals, [:])
+        XCTAssertEqual(surfaces.first?.glides.first?.arrivals.count, 0)
+        await finish()
+    }
+
+    func testAWindowTheUserClosesFadesAwayAndTheOthersFollow() async {
+        let stage = stage(), both = scene([(old, left), (new, right)])
+        stage.close(windowId: new.windowId, current: both)
+        XCTAssertTrue(stage.hidesRealWindows, "it is covered before it vanishes")
+        stage.closed(old, speed: 1)
+        XCTAssertEqual(surfaces.first?.glides.count, 0, "another window")
+        stage.closed(new, speed: 1)
+        XCTAssertEqual(surfaces.first?.glides.first?.leaving, [new])
+        stage.move(.init(frames: [old: whole], speed: 1)) { nil }
+        XCTAssertEqual(surfaces.count, 1)
+        XCTAssertEqual(surfaces.first?.glides.last?.moves, [old: .init(from: left, to: whole)])
+        await finish()
+    }
+
+    func testTheLastWindowFadesAwayToo() async {
+        let stage = stage()
+        stage.close(windowId: old.windowId, current: alone)
+        stage.closed(old, speed: 1)
+        surfaces.first?.glides.first?.completion()
+        await passTime(OpeningStage.drawTime)
+        XCTAssertEqual(surfaces.first?.removedWithFade, OpeningStage.fade)
+        await finish()
+    }
+
+    func testAnAppThatAsksBeforeClosingIsSeenAsking() async {
+        let stage = stage()
+        stage.close(windowId: old.windowId, current: alone)
+        await passTime(OpeningStage.longestClosing)
+        XCTAssertEqual(surfaces.first?.removedWithFade, 0)
+        XCTAssertFalse(stage.hidesRealWindows)
         await finish()
     }
 

@@ -16,6 +16,8 @@ final class WindowCloserTests: XCTestCase {
         var running = true
         var events: [String] = []
         var elapsed = Duration.zero
+        /// How long a frozen app keeps the question waiting.
+        var silence = Duration.zero
         var everyStep: (@MainActor (App) -> Void)?
 
         lazy var closer = makeCloser()
@@ -27,7 +29,10 @@ final class WindowCloserTests: XCTestCase {
                 return press
             },
             openWindows: { [unowned self] _ in windows },
-            answers: { [unowned self] _ in answers },
+            answers: { [unowned self] _ in
+                if !answers { elapsed += silence }
+                return answers
+            },
             askToQuit: { [unowned self] _ in
                 events.append("ask")
                 if quits { running = false }
@@ -37,6 +42,7 @@ final class WindowCloserTests: XCTestCase {
                 running = false
             },
             isRunning: { [unowned self] _ in running },
+            now: { [unowned self] in elapsed },
             sleep: { [unowned self] duration in
                 elapsed += duration
                 everyStep?(self)
@@ -187,11 +193,13 @@ final class WindowCloserTests: XCTestCase {
         app.windows = [7]
         app.press = .noAnswer
         app.answers = false
+        app.silence = .milliseconds(250)
         controller.windowCloser = app.closer
         controller.frontAppProvider = { (4242, "org.example.app") }
         XCTAssertEqual(controller.commandHandler.performCommand(.windowState(.close)), .executed)
         await app.closer.running[4242]?.value
         XCTAssertEqual(app.events, ["close", "force"])
+        XCTAssertLessThan(app.elapsed, WindowCloser.stuckTime + .seconds(1))
     }
 
     func testHideReachesTheAppInFrontAndNeverTheWindowManager() {

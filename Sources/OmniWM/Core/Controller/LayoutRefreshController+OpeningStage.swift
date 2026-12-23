@@ -11,6 +11,7 @@ extension LayoutRefreshController {
                       let capture = SkyLight.shared.screenCapture() else { return nil }
                 return OpeningStage.Pictures(of: scene, scale: scale, capture: capture)
             },
+            arrivals: { Self.arrivals($0) },
             picture: { try? await SkyLight.shared.windowPictureDeferred(for: $0) },
             inPlace: { Self.areInPlace($0) },
             makeSurface: { [weak self] scene, pictures in
@@ -24,6 +25,35 @@ extension LayoutRefreshController {
 
     private func monitor(of scene: OpeningStage.Scene) -> Monitor? {
         controller?.workspaceManager.monitors.first { $0.displayId == scene.displayId }
+    }
+
+    private static func arrivals(_ places: [WindowToken: CGRect]) -> [WindowToken: OpeningStage.Arrival] {
+        let ids = places.keys.compactMap { UInt32(exactly: $0.windowId) }
+        let known = SkyLight.shared.queryWindowBounds(ids)
+        let capture = SkyLight.shared.screenCapture()
+        return places.reduce(into: [:]) { arrivals, place in
+            let id = UInt32(exactly: place.key.windowId)
+            arrivals[place.key] = .init(
+                picture: id.flatMap { capture?([$0]) },
+                from: id.flatMap { known[$0] }.map { ScreenCoordinateSpace.toAppKit(rect: $0) }, to: place.value
+            )
+        }
+    }
+
+    /// Called just before the window is asked to close.
+    func windowWillClose(_ windowId: Int) {
+        guard showsOpeningStage, let scene = currentOpeningScene() else { return }
+        openingStage.close(windowId: windowId, current: scene)
+    }
+
+    func windowIsGone(_ token: WindowToken) {
+        openingStage.closed(token, speed: openingSpeed)
+    }
+
+    /// Nil when animations are off.
+    private var openingSpeed: Double? {
+        guard let policy = controller?.motionPolicy, policy.animationsEnabled else { return nil }
+        return policy.animationSpeed
     }
 
     private static func areInPlace(_ frames: [WindowToken: CGRect]) -> Bool {
@@ -79,8 +109,12 @@ extension LayoutRefreshController {
         if openingStage.hidesRealWindows {
             guard plan.workspaceId == openingStage.scene?.workspaceId else { return }
             // While a new window waits for its place, other changes of the layout wait with it.
-            if case let .covering(windowId) = openingStage.phase,
-               !plan.diff.frameChanges.contains(where: { $0.token.windowId == windowId }) { return }
+            switch openingStage.phase {
+            case let .covering(windowId):
+                guard plan.diff.frameChanges.contains(where: { $0.token.windowId == windowId }) else { return }
+            case .closing: return
+            default: break
+            }
         } else {
             guard plan.dwindleAnimationTargetDisposition != nil, coversRearranging(plan.workspaceId) else { return }
         }
@@ -90,9 +124,7 @@ extension LayoutRefreshController {
     }
 
     private func openingChange(for plan: WorkspaceLayoutPlan, controller: WMController) -> OpeningStage.Change {
-        var change = OpeningStage.Change(
-            frames: [:], speed: controller.motionPolicy.animationsEnabled ? controller.motionPolicy.animationSpeed : nil
-        )
+        var change = OpeningStage.Change(frames: [:], speed: openingSpeed)
         for moved in plan.diff.frameChanges { change.frames[moved.token] = moved.applicationFrame }
         for case let .hide(token, side) in plan.diff.visibilityChanges {
             guard let tile = openingStage.scene?.tiles.first(where: { $0.token == token }) else { continue }

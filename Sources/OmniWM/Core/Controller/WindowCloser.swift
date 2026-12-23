@@ -28,6 +28,8 @@ final class WindowCloser {
         var askToQuit: @MainActor (pid_t) -> Void
         var force: @MainActor (pid_t) -> Void
         var isRunning: @MainActor (pid_t) -> Bool
+        /// A stuck app also takes time to not answer, so steps are no measure of time.
+        var now: @MainActor () -> Duration
         var sleep: @MainActor (Duration) async throws -> Void
     }
 
@@ -41,6 +43,7 @@ final class WindowCloser {
 
     private let system: System
     private(set) var running: [pid_t: Task<Void, Never>] = [:]
+    private var lastAsked: Int?
 
     init(system: System) {
         self.system = system
@@ -61,7 +64,12 @@ final class WindowCloser {
         return open.count == 1 ? open.first : nil
     }
 
+    func wasAskedToClose(_ windowId: Int) -> Bool {
+        lastAsked == windowId
+    }
+
     func close(_ target: Target) -> Bool {
+        lastAsked = target.windowId
         let press = target.windowId == nil ? .noButton : system.pressClose(target)
         guard !Self.neverEnds(target.bundleId, pid: target.pid),
               system.openWindows(target.pid).subtracting([target.windowId].compactMap(\.self)).isEmpty
@@ -80,30 +88,30 @@ final class WindowCloser {
         let own = Set([target.windowId].compactMap(\.self))
         var asked = asked
         var sawQuestion = false
-        var stuck = Duration.zero
+        var stuckSince: Duration?
         var replaced = Duration.zero
-        var total = Duration.zero
+        let start = system.now()
         if asked { system.askToQuit(pid) }
-        while system.isRunning(pid), total < Self.patience {
+        while system.isRunning(pid), system.now() - start < Self.patience {
+            let now = system.now()
             let open = system.openWindows(pid)
             if open.isEmpty {
                 if sawQuestion, asked { return } // The question about quitting was answered with "no".
                 sawQuestion = false
                 if !asked { system.askToQuit(pid) }
                 asked = true
-                stuck += Self.step
+                stuckSince = stuckSince ?? now
             } else {
                 let hasOther = !open.isSubset(of: own)
                 if sawQuestion, !hasOther { return } // "Cancel": the window stays.
                 sawQuestion = hasOther
                 replaced = open.isDisjoint(with: own) && !asked ? replaced + Self.step : .zero
                 if replaced >= Self.settleTime { return }
-                stuck = await system.answers(pid) ? .zero : stuck + Self.step
+                stuckSince = await system.answers(pid) ? nil : stuckSince ?? now
             }
             guard !Task.isCancelled else { return }
-            if stuck > Self.stuckTime { return system.force(pid) }
+            if let stuckSince, system.now() - stuckSince >= Self.stuckTime { return system.force(pid) }
             guard (try? await system.sleep(Self.step)) != nil, !Task.isCancelled else { return }
-            total += Self.step
         }
     }
 }
@@ -131,6 +139,7 @@ extension WindowCloser.System {
             askToQuit: { NSRunningApplication(processIdentifier: $0)?.terminate() },
             force: { NSRunningApplication(processIdentifier: $0)?.forceTerminate() },
             isRunning: { NSRunningApplication(processIdentifier: $0)?.isTerminated == false },
+            now: { .seconds(ProcessInfo.processInfo.systemUptime) },
             sleep: { try await Task.sleep(for: $0) }
         )
     }

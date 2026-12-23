@@ -9,6 +9,7 @@ extension WMController {
     /// Closes the window in front, and ends its app when that was the last one.
     func closeFocusedWindow() -> ExternalCommandResult {
         guard let target = frontTarget() else { return .notFound }
+        if let windowId = target.windowId { layoutRefreshController.windowWillClose(windowId) }
         return windowCloser.close(target) ? .executed : .windowActionFailed
     }
 
