@@ -35,7 +35,12 @@ final class RetiredSettingsTests: XCTestCase {
         shellPermissions = {},
         statusBar = { enabled = true },
         statusMenu = { showControls = true },
-        workspaceBar = { enabled = true, height = 24, position = "overlappingMenuBar" },
+        workspaceBar = {
+            enabled = true,
+            excludedBundleIDs = { "com.example.panel" },
+            height = 24,
+            position = "overlappingMenuBar",
+        },
     }
     """.utf8)
 
@@ -44,6 +49,7 @@ final class RetiredSettingsTests: XCTestCase {
 
         XCTAssertEqual(export.gaps.size, 7)
         XCTAssertFalse(export.animationsEnabled)
+        XCTAssertEqual(export.workspaceBar.excludedBundleIDs, ["com.example.panel"])
         let bindings = export.hotkeyBindings.filter { !$0.binding.isUnassigned }
         XCTAssertEqual(bindings.first { $0.id == "focus.down" }?.binding.displayString, "⌥J")
         XCTAssertFalse(bindings.contains { RetiredSettings.containsHotkey($0.id) })
@@ -52,6 +58,7 @@ final class RetiredSettingsTests: XCTestCase {
     func testAMistypedSectionFieldOrShortcutIsStillReported() {
         let mistakes = [
             "return { workspaceBars = {} }",
+            "return { workspaceBar = { heights = 24 } }",
             "return { general = { preventSleepEnable = true } }",
             "return { hotkeys = { { binding = \"Unassigned\", id = \"openCommandPalettes\" } } }"
         ]

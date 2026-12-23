@@ -83,6 +83,10 @@ final class SettingsStore {
         didSet { scheduleSave() }
     }
 
+    var workspaceBar = SettingsStore.defaultExport.workspaceBar {
+        didSet { scheduleSave() }
+    }
+
     var scratchpadAutoHide = SettingsStore.defaultExport.scratchpads.autoHide {
         didSet { scheduleSave() }
     }
@@ -331,6 +335,7 @@ extension SettingsStore {
 
         scratchpadLabels = SettingsStore.normalizedScratchpadLabels(export.scratchpads.labels)
         scratchpadAutoHide = export.scratchpads.autoHide
+        workspaceBar = export.workspaceBar
 
         appRules = export.appRules
         monitors.orientationOverrides = export.monitorOrientationSettings

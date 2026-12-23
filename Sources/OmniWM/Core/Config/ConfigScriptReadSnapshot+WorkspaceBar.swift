@@ -131,7 +131,7 @@ extension WMController {
             guard let index = ScratchpadIndex(rawValue) else { continue }
             scratch.tiled.removeAll(keepingCapacity: true)
             for token in manager.scratchpadMembers(in: index)
-                where windows.withEntry(token, { _ in true }) == true
+                where windows.withEntry(token, { _ in true }) == true && !isScriptBarExcluded(token, context)
             {
                 scratch.tiled.append(token)
             }
@@ -199,7 +199,7 @@ extension WMController {
             scratch.placed.insert(token)
         }
         for token in windows.tokens(in: workspaceId, mode: .tiling)
-            where !scratch.placed.contains(token)
+            where !scratch.placed.contains(token) && !isScriptBarExcluded(token, context)
         {
             scratch.tiled.append(token)
         }
@@ -211,6 +211,14 @@ extension WMController {
         _ token: WindowToken, in workspaceId: WorkspaceDescriptor.ID, _ context: ScriptBarContext
     ) -> Bool {
         context.windows.withEntry(token) { $0.mode == .tiling && $0.workspaceId == workspaceId } == true
+            && !isScriptBarExcluded(token, context)
+    }
+
+    private func isScriptBarExcluded(_ token: WindowToken, _ context: ScriptBarContext) -> Bool {
+        settings.workspaceBar.excludes(
+            (context.windows.withEntry(token) { $0.managedReplacementMetadata?.bundleId } ?? nil)
+                ?? context.cache.cachedBundleId(for: token.pid)
+        )
     }
 
     private func moveScriptBarHiddenLast(

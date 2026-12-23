@@ -232,6 +232,9 @@ extension SettingsSearchIndex {
         ),
         setting("Focus Lock Modifier", section: .mouseTrackpad, tab: "mouse", anchor: "Focus Lock Modifier"),
         setting(
+            "Move Mouse to Focused Window", section: .mouseTrackpad, tab: "mouse", anchor: "Move Mouse to Focused Window"
+        ),
+        setting(
             "Only Focus Fully Visible Niri Windows", section: .mouseTrackpad, tab: "mouse",
             anchor: "Only Focus Fully Visible Niri Windows"
         ),

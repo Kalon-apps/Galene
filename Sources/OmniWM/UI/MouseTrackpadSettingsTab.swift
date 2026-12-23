@@ -153,6 +153,13 @@ struct MouseTrackpadSettingsTab: View {
             SettingsCaption(
                 "Hold this modifier to move the cursor over other windows without changing focus."
             )
+
+            Toggle("Move Mouse to Focused Window", isOn: Bindable(settings.focus).moveMouseToFocusedWindow)
+                .id("Move Mouse to Focused Window")
+                .settingsField(.focusMoveMouseToFocusedWindow)
+                .onChange(of: settings.focus.moveMouseToFocusedWindow) { _, newValue in
+                    controller.setMoveMouseToFocusedWindow(newValue)
+                }
         }
         .id("Focus Follows Mouse")
     }

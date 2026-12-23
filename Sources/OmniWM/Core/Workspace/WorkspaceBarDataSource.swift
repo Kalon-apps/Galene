@@ -31,12 +31,16 @@ struct WorkspaceBarDataSource {
     }
 
     private func windowItems(in workspaceId: WorkspaceDescriptor.ID) -> [WorkspaceBarWindowItem] {
-        let entries = workspaceManager.tiledEntries(in: workspaceId)
+        let entries = workspaceManager.tiledEntries(in: workspaceId).filter { !isExcluded($0) }
         guard !entries.isEmpty else { return [] }
         let topology = workspaceManager.layoutTopology(for: workspaceId)
         let ordered = WorkspaceEntryOrdering.orderedIndices(entries.indices, in: entries, topology: topology)
             .map { entries[$0] }
         return items(hiddenAppsLast(ordered), keepsLayoutOrder: topology.hasColumns)
+    }
+
+    private func isExcluded(_ entry: WindowState) -> Bool {
+        settings.workspaceBar.excludes(bundleId(for: entry))
     }
 
     private func hiddenAppsLast(_ entries: [WindowState]) -> [WindowState] {
@@ -48,6 +52,7 @@ struct WorkspaceBarDataSource {
     private func scratchpadItems() -> [WorkspaceBarScratchpadItem] {
         workspaceManager.occupiedScratchpadIndices().compactMap { index in
             let entries = workspaceManager.scratchpadMembers(in: index).compactMap(workspaceManager.entry(for:))
+                .filter { !isExcluded($0) }
             let windows = items(entries, keepsLayoutOrder: false)
             guard !windows.isEmpty else { return nil }
             return WorkspaceBarScratchpadItem(
