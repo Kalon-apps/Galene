@@ -140,8 +140,6 @@ final class IPCCommandWireShapeTests: XCTestCase {
         #"{"arguments":{"direction":"left"},"name":"resize-direction"}"#,
         #"{"arguments":{"direction":"left"},"name":"preselect"}"#,
         #"{"name":"preselect-clear"}"#,
-        #"{"name":"open-command-palette"}"#,
-        #"{"arguments":{"mode":"clipboard"},"name":"open-command-palette-mode"}"#,
         #"{"arguments":{"direction":"next"},"name":"window-switcher"}"#,
         #"{"name":"raise-all-floating-windows"}"#,
         #"{"name":"toggle-floating-focus"}"#,
@@ -155,16 +153,6 @@ final class IPCCommandWireShapeTests: XCTestCase {
         #"{"name":"toggle-fullscreen"}"#,
         #"{"name":"toggle-native-fullscreen"}"#,
         #"{"name":"toggle-overview"}"#,
-        #"{"name":"toggle-system-stats"}"#,
-        #"{"name":"toggle-quake-terminal"}"#,
-        #"{"name":"toggle-workspace-bar"}"#,
-        #"{"name":"hidden-bar-panel"}"#,
-        #"{"name":"volume-up"}"#,
-        #"{"name":"volume-down"}"#,
-        #"{"name":"volume-mute"}"#,
-        #"{"name":"media-play-pause"}"#,
-        #"{"name":"media-next"}"#,
-        #"{"name":"media-previous"}"#,
         #"{"name":"toggle-shortcut-pause"}"#,
         #"{"name":"begin-prefix"}"#,
         #"{"name":"toggle-window-mode"}"#,
@@ -173,9 +161,7 @@ final class IPCCommandWireShapeTests: XCTestCase {
         #"{"name":"close-focused-window"}"#,
         #"{"arguments":{"scratchpadIndex":2},"name":"scratchpad-assign"}"#,
         #"{"arguments":{"scratchpadIndex":2},"name":"scratchpad-toggle"}"#,
-        #"{"name":"open-menu-anywhere"}"#,
         #"{"name":"open-settings"}"#,
-        #"{"arguments":{"appId":"example"},"name":"app-open"}"#,
-        #"{"arguments":{"appId":"example"},"name":"app-new-window"}"#
+        #"{"name":"quit"}"#
     ]
 }
