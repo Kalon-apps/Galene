@@ -48,6 +48,9 @@ extension AXEventHandler {
             : controller.workspaceManager.workspace(for: trackedEntry.token) ?? trackedEntry.workspaceId
         scheduleWindowRuleReevaluationIfNeeded(targets: [.pid(trackedEntry.pid)])
         finishAdmissionRetryAfterTracking(windowId: candidate.windowId)
+        controller.layoutRefreshController.newWindowIsKnown(
+            controller.workspaceManager.entry(for: trackedEntry.token) ?? trackedEntry
+        )
         controller.layoutRefreshController.placeNewWindow(in: relayoutWorkspaceId)
     }
 

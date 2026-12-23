@@ -178,7 +178,7 @@ extension NiriLayoutHandler {
         engine: NiriLayoutEngine,
         monitor: Monitor
     ) -> WorkspaceLayoutPlan {
-        let motion = controller?.motionPolicy.snapshot() ?? .enabled
+        let motion = controller?.layoutRefreshController.layoutMotion ?? .enabled
         var state = snapshot.viewportState
         let pass = makeLayoutPass(snapshot: snapshot, engine: engine, monitor: monitor, motion: motion)
         let currentSelection = state.selectedNodeId

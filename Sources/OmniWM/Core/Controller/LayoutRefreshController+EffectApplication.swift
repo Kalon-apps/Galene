@@ -291,6 +291,7 @@ extension LayoutRefreshController {
         controller.niriEdgePictures.reconcile(
             plan, observingRevealsWith: controller.axEventHandler, checkingSizesWith: controller.axManager
         )
+        openingStageFollows(plan)
         applyLayoutMutations(plan, controller: controller)
         publishAcceptedLayoutSurfaces(plan, controller: controller)
         controller.niriLayoutHandler.followColumnMessage(in: plan.workspaceId)
