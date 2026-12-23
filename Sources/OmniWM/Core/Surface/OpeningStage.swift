@@ -38,6 +38,8 @@ final class OpeningStage {
         var frames: [WindowToken: CGRect]
         /// Windows that belong to another workspace from now on.
         var leaving: Set<WindowToken> = []
+        /// Where new windows go to from their `frames`, once they are seen.
+        var ways: [WindowToken: CGRect] = [:]
         /// How long the picture takes to go where something has changed. No time without animations.
         var fade: TimeInterval = 0
     }
@@ -61,6 +63,8 @@ final class OpeningStage {
         var pictures: @MainActor (Scene) -> Pictures?
         /// A window as it looks now, taken without holding anything up.
         var picture: @MainActor (WindowToken) async -> CGImage?
+        /// Where its app has put a window.
+        var frame: @MainActor (WindowToken) -> CGRect?
         /// Whether the real windows have arrived.
         var inPlace: @MainActor ([WindowToken: CGRect]) -> Bool
         var makeSurface: @MainActor (Scene, Pictures) -> (any OpeningStageSurface)?
@@ -195,6 +199,19 @@ final class OpeningStage {
         }
     }
 
+    /// Where a new window begins its way to `place`: in the middle of where its app has put it, already as large
+    /// as it is going to be, and inside of `area`. Nil when it is not new or nothing hides it yet.
+    func start(of token: WindowToken, to place: CGRect, within area: CGRect) -> CGRect? {
+        guard hidesRealWindows, let scene, !scene.tiles.contains(where: { $0.token == token }),
+              let app = system.frame(token)
+        else { return nil }
+        return CGRect(
+            x: min(max(app.midX - place.width / 2, area.minX), max(area.maxX - place.width, area.minX)),
+            y: min(max(app.midY - place.height / 2, area.minY), max(area.maxY - place.height, area.minY)),
+            width: place.width, height: place.height
+        )
+    }
+
     /// The layout knows every place. `current` is the workspace before anything moves, asked for only
     /// when nothing covers it yet. False when there is nothing to cover.
     @discardableResult
@@ -220,7 +237,7 @@ final class OpeningStage {
         }
         let known = Set(scene.tiles.map(\.token))
         for (token, frame) in change.frames where !known.contains(token) {
-            news.append(frame)
+            news.append(frame.union(change.ways[token] ?? frame))
             undrawn.insert(token)
             scene.tiles.append(Tile(token: token, frame: frame))
         }

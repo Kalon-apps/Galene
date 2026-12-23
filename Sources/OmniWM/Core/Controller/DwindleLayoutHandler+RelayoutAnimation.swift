@@ -12,13 +12,21 @@ extension DwindleLayoutHandler {
         engine: DwindleLayoutEngine,
         now: TimeInterval
     ) -> Bool {
+        let refresh = controller?.layoutRefreshController
+        let waits = refresh?.coversWindows(in: snapshot.workspaceId) == true
+        var transition = transition
+        for (token, place) in transition.newFrames where waits && transition.oldFrames[token] == nil {
+            transition.oldFrames[token] = refresh?.openingStage.start(
+                of: token, to: place, within: snapshot.monitor.workingFrame
+            )
+        }
         engine.animateWindowMovements(
             transition,
             in: snapshot.workspaceId,
             startTime: now,
             motion: controller?.motionPolicy.snapshot() ?? .enabled
         )
-        if controller?.layoutRefreshController.coversWindows(in: snapshot.workspaceId) == true {
+        if waits {
             engine.pauseAnimations(in: snapshot.workspaceId, at: now)
         }
 

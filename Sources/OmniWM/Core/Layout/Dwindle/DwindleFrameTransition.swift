@@ -5,7 +5,7 @@ import CoreGraphics
 import Foundation
 
 struct DwindleFrameTransition {
-    let oldFrames: [WindowToken: CGRect]
+    var oldFrames: [WindowToken: CGRect]
     let previousTargetFrames: [WindowToken: CGRect]
     let newFrames: [WindowToken: CGRect]
 }

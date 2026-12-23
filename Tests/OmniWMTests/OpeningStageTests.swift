@@ -28,6 +28,7 @@ final class OpeningStageTests: XCTestCase {
     private var arrived = true
     private var hasDrawn = true
     private var photographs = 0
+    private var appPlace: CGRect? = CGRect(x: 300, y: 200, width: 400, height: 300)
 
     private func scene(_ tiles: [(WindowToken, CGRect)]) -> OpeningStage.Scene {
         .init(
@@ -49,6 +50,7 @@ final class OpeningStageTests: XCTestCase {
                 )
             },
             picture: { [unowned self] _ in hasDrawn ? Self.image : Self.empty },
+            frame: { [unowned self] _ in appPlace },
             inPlace: { [unowned self] _ in arrived },
             makeSurface: { [unowned self] _, _ in
                 surfaces.append(Surface())
@@ -186,6 +188,33 @@ final class OpeningStageTests: XCTestCase {
         XCTAssertEqual(surfaces.first?.fadedPlaces, [right])
         XCTAssertFalse(stage.hidesRealWindows, "from now on the real windows are seen")
         XCTAssertEqual(stage.phase, .idle)
+        await finish()
+    }
+
+    /// It begins where its app has put it, but in the size it keeps: nothing in it is ever stretched.
+    func testANewWindowSlidesFromWhereItsAppHasPutIt() async {
+        let stage = stage(), area = whole.insetBy(dx: 10, dy: 0)
+        XCTAssertNil(stage.start(of: new, to: right, within: area), "it is seen already")
+        stage.cover(new, current: alone)
+        XCTAssertEqual(stage.start(of: new, to: right, within: area), CGRect(x: 250, y: 0, width: 500, height: 600))
+        XCTAssertNil(stage.start(of: old, to: left, within: area), "an old one stays where it is")
+        appPlace = CGRect(x: 900, y: 500, width: 300, height: 200)
+        XCTAssertEqual(
+            stage.start(of: new, to: CGRect(x: 10, y: 0, width: 400, height: 300), within: area),
+            CGRect(x: 590, y: 300, width: 400, height: 300), "never outside"
+        )
+        appPlace = nil
+        XCTAssertNil(stage.start(of: new, to: right, within: area))
+        await finish()
+    }
+
+    /// Else a part of it would be there at once and the rest would fade in.
+    func testThePictureFadesOverTheWholeWayOfTheNewWindow() async {
+        let stage = stage(), start = CGRect(x: 250, y: 0, width: 500, height: 600)
+        stage.cover(new, current: alone)
+        stage.follow(.init(frames: [old: whole, new: start], ways: [old: left, new: right], fade: OpeningStage.fade)) { nil }
+        await drawn()
+        XCTAssertEqual(surfaces.first?.fadedPlaces, [CGRect(x: 250, y: 0, width: 750, height: 600)])
         await finish()
     }
 

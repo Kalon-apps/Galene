@@ -20,6 +20,10 @@ extension LayoutRefreshController {
                 guard let id = UInt32(exactly: token.windowId), let capture = SkyLight.shared.screenCapture() else { return nil }
                 return await Task.detached(priority: .high) { Picture(image: capture([id])) }.value.image
             },
+            frame: { token in
+                guard let id = UInt32(exactly: token.windowId) else { return nil }
+                return SkyLight.shared.queryWindowBounds([id])[id].map { ScreenCoordinateSpace.toAppKit(rect: $0) }
+            },
             inPlace: { Self.areInPlace($0) },
             makeSurface: { [weak self] scene, pictures in
                 guard let self, let controller, let scale = monitor(of: scene)?.backingScale else { return nil }
@@ -130,6 +134,7 @@ extension LayoutRefreshController {
     private func openingChange(for plan: WorkspaceLayoutPlan, controller: WMController) -> OpeningStage.Change {
         var change = OpeningStage.Change(frames: [:], fade: hasAnimations ? OpeningStage.fade : 0)
         for moved in plan.diff.frameChanges { change.frames[moved.token] = moved.applicationFrame }
+        if case let .replace(target) = plan.dwindleAnimationTargetDisposition { change.ways = target.targetFrames }
         for case let .hide(token, side) in plan.diff.visibilityChanges {
             guard let tile = openingStage.scene?.tiles.first(where: { $0.token == token }) else { continue }
             let edge = side == .left ? plan.monitor.frame.minX - tile.frame.width : plan.monitor.frame.maxX

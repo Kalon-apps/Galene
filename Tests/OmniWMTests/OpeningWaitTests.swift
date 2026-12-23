@@ -51,7 +51,7 @@ final class OpeningWaitTests: XCTestCase {
         controller.enableDwindleLayout()
         controller.layoutRefreshController.openingStage = OpeningStage(system: .init(
             pictures: { _ in .init(backdrop: Self.image, tiles: [:]) },
-            picture: { _ in Self.image }, inPlace: { _ in false }, makeSurface: { _, _ in Surface() },
+            picture: { _ in Self.image }, frame: { _ in CGRect(x: 500, y: 300, width: 600, height: 400) }, inPlace: { _ in false }, makeSurface: { _, _ in Surface() },
             sleep: { _ in try await Task.sleep(for: .seconds(60)) }
         ))
         return Desk(controller: controller, workspace: workspace, monitor: monitor)
@@ -80,15 +80,17 @@ final class OpeningWaitTests: XCTestCase {
         desk.add(new)
         let plan = try desk.layout()
         XCTAssertEqual(try frame(old, in: plan), before)
-        XCTAssertLessThan(try frame(new, in: plan).width, before.width * 0.6)
+        let start = try frame(new, in: plan)
+        XCTAssertLessThan(start.width, before.width * 0.6)
+        XCTAssertEqual(start.midX, 800, accuracy: 1, "it begins in the middle, where its app has put it")
 
         let engine = try XCTUnwrap(desk.controller.dwindleEngine), handler = desk.controller.dwindleLayoutHandler
         handler.dwindleAnimationByDisplay[desk.monitor.displayId] = (desk.workspace, desk.monitor)
-        let start = CACurrentMediaTime()
+        let begin = CACurrentMediaTime()
         for step in 1 ... 40 {
-            handler.tickDwindleAnimation(targetTime: start + Double(step) / 120, displayId: desk.monitor.displayId)
+            handler.tickDwindleAnimation(targetTime: begin + Double(step) / 120, displayId: desk.monitor.displayId)
         }
-        let late = start + 40.0 / 120
+        let late = begin + 40.0 / 120
         XCTAssertEqual(try desk.shown(old, late), before, "a third of a second later")
 
         // The picture goes: the whole movement is still to come.
@@ -100,6 +102,13 @@ final class OpeningWaitTests: XCTestCase {
         XCTAssertLessThan(middle, before.width)
         XCTAssertGreaterThan(middle, end)
         XCTAssertLessThan(end, before.width * 0.6)
+
+        let place = try desk.shown(new, late + 0.3), way = try desk.shown(new, late + 0.02)
+        XCTAssertEqual(try desk.shown(new, late).integral, start.integral)
+        XCTAssertGreaterThan(way.midX, start.midX)
+        XCTAssertLessThan(way.midX, place.midX)
+        XCTAssertEqual(way.size, place.size, "it never changes its size")
+        XCTAssertEqual(place.maxX, before.maxX, accuracy: 1)
     }
 
     /// The picture goes when the new window is there, not only when its neighbour has moved.
