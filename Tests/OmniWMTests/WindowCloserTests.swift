@@ -19,12 +19,14 @@ final class WindowCloserTests: XCTestCase {
         /// How long a frozen app keeps the question waiting.
         var silence = Duration.zero
         var everyStep: (@MainActor (App) -> Void)?
+        var onClose: (@MainActor (App) -> Void)?
 
         lazy var closer = makeCloser()
 
         private func makeCloser() -> WindowCloser { WindowCloser(system: .init(
             pressClose: { [unowned self] target in
                 events.append("close")
+                onClose?(self)
                 if press == .pressed, closes, let id = target.windowId { windows.remove(id) }
                 return press
             },
@@ -109,6 +111,18 @@ final class WindowCloserTests: XCTestCase {
         XCTAssertEqual(app.events, ["close"])
         XCTAssertEqual(app.elapsed, WindowCloser.patience)
         XCTAssertTrue(app.running)
+    }
+
+    /// The question is already there, and holds up the answer, when the request to close comes back.
+    func testAQuestionThatComesAtOnceIsNotTakenForAnotherWindow() async {
+        let app = App()
+        app.press = .noAnswer
+        app.closes = false
+        app.onClose = { $0.windows = [1, 9] }
+        app.everyStep = { if $0.elapsed > .seconds(8) { $0.windows = [] } }
+        let done = await app.optionQ()
+        XCTAssertTrue(done)
+        XCTAssertEqual(app.events, ["close", "ask"])
     }
 
     func testAnsweringTheSaveQuestionEndsTheApp() async {

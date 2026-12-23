@@ -70,10 +70,12 @@ final class WindowCloser {
 
     func close(_ target: Target) -> Bool {
         lastAsked = target.windowId
+        // Before asking: a question it brings up at once is no other window.
+        let others = system.openWindows(target.pid).subtracting([target.windowId].compactMap(\.self))
         let press = target.windowId == nil ? .noButton : system.pressClose(target)
-        guard !Self.neverEnds(target.bundleId, pid: target.pid),
-              system.openWindows(target.pid).subtracting([target.windowId].compactMap(\.self)).isEmpty
-        else { return press == .pressed }
+        guard !Self.neverEnds(target.bundleId, pid: target.pid), others.isEmpty else {
+            return press == .pressed
+        }
         running[target.pid]?.cancel()
         running[target.pid] = Task { [weak self] in
             // Without a close button, ending the app is the only way to close its window.
