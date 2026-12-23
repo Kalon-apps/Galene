@@ -23,7 +23,7 @@ The changes were made from December 2026 on. The Git history holds the date of e
 - Opening the app again while it runs opens the settings window. `omniwmctl command open-settings` does the same.
 - `omniwmctl command quit` quits the app.
 - A `settings.luau` written for 0.9.6 loads as it is. The settings of removed features are ignored.
-- The `workspace-bar` query and subscription are still there for bars made by others. The list always has one entry per app, always shows empty workspaces, and leaves out the apps in `workspaceBar.excludedBundleIDs`.
+- The `workspace-bar` query and subscription are still there for bars made by others. The list always has one entry per app, always shows empty workspaces, and leaves out the apps in `workspaceBar.excludedBundleIDs`. Switching to the next or previous workspace always visits empty ones too.
 - The app never looks for new versions.
 
 ## Requirements

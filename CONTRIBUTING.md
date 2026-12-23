@@ -24,6 +24,7 @@ XCTest comes with Xcode only. Without it, `Scripts/run-tests.sh` uses the small 
 ## Rules for a change
 
 - One problem per change, with a test that fails without it.
+- Clear names and structure instead of comments; no doc comments.
 - No warnings: they are errors in every target.
 - `make format-check` and `make lint` need the tools from `flake.nix` (`make setup`).
 - After a change to the IPC models, run `python3 Scripts/generate_ipc_wire.py`. The shape of the existing answers must not change, because other programs read them.
