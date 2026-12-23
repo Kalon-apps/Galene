@@ -114,6 +114,9 @@ extension LayoutRefreshController {
 
     /// Called before the real windows are told to move.
     func openingStageFollows(_ plan: WorkspaceLayoutPlan) {
+        if openingStage.phase == .awaiting, controller?.activeWorkspace()?.id != openingStage.scene?.workspaceId {
+            openingStage.cancel()
+        }
         guard let controller, !plan.isAnimationTick, !plan.isSlideInFlight, !plan.isInteractiveMove,
               !plan.isInteractiveResize, !plan.diff.frameChanges.isEmpty
         else { return }

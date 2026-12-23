@@ -58,6 +58,8 @@ final class OpeningStage {
     enum Phase: Equatable {
         case idle
         case prepared
+        /// An app has just started: its window will come out behind the cover.
+        case awaiting
         case covering(windowId: Int)
         /// The user asked this window to close.
         case closing(windowId: Int)
@@ -81,6 +83,8 @@ final class OpeningStage {
 
     /// How long pictures wait for the window of an app that has just been started.
     static let longestWait: Duration = .seconds(5)
+    /// How long the cover may be there before that window: most apps are faster, and nothing moves meanwhile.
+    static let longestAhead: Duration = .milliseconds(400)
     /// How old such a picture may get.
     static let refreshTime: Duration = .milliseconds(300)
     /// The cover never stays longer than this, also when an app never finishes its window.
@@ -138,30 +142,55 @@ final class OpeningStage {
         surface != nil
     }
 
-    /// Keeps a fresh picture ready while an app starts, so that its window is covered at once.
+    /// An app starts. macOS tells about its window only after it is on the screen, so the cover is there first.
+    /// When the window takes longer, the screen is free again and only a fresh picture is kept ready.
     func prepare(_ current: @escaping @MainActor () -> Scene?) {
         guard surface == nil else { return }
         reset()
-        guard take(current()) else { return }
-        phase = .prepared
+        guard let now = current(), show(now) else { return }
+        scene = now
+        phase = .awaiting
         preparing = Task { [weak self, system] in
-            var waited = Self.refreshTime
-            while (try? await system.sleep(Self.refreshTime)) != nil, !Task.isCancelled, let self {
+            guard (try? await system.sleep(Self.longestAhead)) != nil, !Task.isCancelled else { return }
+            self?.uncover()
+            var waited = Self.longestAhead
+            while let self {
                 guard waited < Self.longestWait, take(current()) else { return cancel() }
+                phase = .prepared
+                guard (try? await system.sleep(Self.refreshTime)) != nil, !Task.isCancelled else { return }
                 waited += Self.refreshTime
             }
         }
+    }
+
+    private func uncover() {
+        surface?.remove(fade: 0)
+        surface = nil
     }
 
     /// The window exists but has no place yet: it stays in the picture where its app has put it, or, when it
     /// is not `shown`, it is first seen in its place.
     /// `current` is the workspace as it is now, without it.
     func cover(_ window: WindowToken, at frame: CGRect, current: Scene, shown: Bool = true) {
-        guard surface == nil, show(current) else { return }
-        if shown { surface?.add(window, system.arrivals([window: frame])[window]?.picture, at: frame, appears: false) }
+        guard surface == nil || phase == .awaiting else { return }
+        // Before the cover is there: else a window that is already seen would be gone for a moment.
+        let picture = shown ? system.arrivals([window: frame])[window]?.picture : nil
+        guard coversAlready(current) || show(current) else { return }
+        if shown { surface?.add(window, picture, at: frame, appears: false) }
+        scene = current
         scene?.tiles.append(Tile(token: window, frame: frame))
         phase = .covering(windowId: window.windowId)
         end(after: Self.longestCover)
+    }
+
+    /// Whether the cover that waits for an app shows this. One that shows something else goes.
+    private func coversAlready(_ current: Scene) -> Bool {
+        guard phase == .awaiting else { return false }
+        preparing?.cancel()
+        preparing = nil
+        guard scene != current else { return true }
+        uncover()
+        return false
     }
 
     /// The user closes this window: the others move over it, instead of a hole where it was. `current` still shows it.
@@ -192,6 +221,9 @@ final class OpeningStage {
             guard let current = current(), Self.isWorthCovering(change, in: current), show(current) else { return false }
         }
         guard let surface, var scene else { return false }
+        if phase == .awaiting {
+            guard Self.isWorthCovering(change, in: scene), coversAlready(scene) else { return false }
+        }
         var leaving = change.leaving.intersection(scene.tiles.map(\.token))
         if case let .closed(token) = phase { leaving.insert(token) }
         scene.tiles.removeAll { leaving.contains($0.token) }

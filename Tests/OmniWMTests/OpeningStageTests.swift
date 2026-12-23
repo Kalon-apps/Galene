@@ -45,6 +45,7 @@ final class OpeningStageTests: XCTestCase {
     private var arrived = true
     private var hasDrawn = true
     private var photographs = 0
+    private var surfacesWhenAsked: [Int] = []
     private let appPlace = CGRect(x: 300, y: 200, width: 400, height: 300)
 
     private func scene(_ tiles: [(WindowToken, CGRect)]) -> OpeningStage.Scene {
@@ -67,7 +68,8 @@ final class OpeningStageTests: XCTestCase {
                 )
             },
             arrivals: { [unowned self] places in
-                places.mapValues { .init(picture: Self.image, from: appPlace, to: $0) }
+                surfacesWhenAsked.append(surfaces.count)
+                return places.mapValues { .init(picture: Self.image, from: appPlace, to: $0) }
             },
             picture: { [unowned self] _ in hasDrawn ? Self.image : Self.empty },
             inPlace: { [unowned self] _ in arrived },
@@ -120,13 +122,50 @@ final class OpeningStageTests: XCTestCase {
 
     // MARK: a new window
 
-    func testNothingIsShownBeforeTheWindowExists() async {
+    /// macOS tells about a window only after it is on the screen, but about its app before that.
+    func testTheCoverIsThereBeforeTheWindowOfAStartingApp() async {
         let stage = stage()
         stage.prepare { self.alone }
-        await settle()
+        XCTAssertEqual(stage.phase, .awaiting)
+        XCTAssertEqual(surfaces.count, 1)
+        stage.cover(new, at: appPlace, current: alone)
+        XCTAssertEqual(stage.phase, .covering(windowId: new.windowId))
+        XCTAssertEqual(surfaces.count, 1, "the same one stays")
+        XCTAssertNil(surfaces.first?.removedWithFade)
+        XCTAssertEqual(surfaces.first?.added, [new: appPlace])
+        await finish()
+    }
+
+    func testAnAppThatTakesLongerHoldsNothingUp() async {
+        let stage = stage()
+        stage.prepare { self.alone }
+        await passTime(OpeningStage.longestAhead)
+        XCTAssertEqual(surfaces.first?.removedWithFade, 0)
+        XCTAssertFalse(stage.hidesRealWindows)
         XCTAssertEqual(stage.phase, .prepared)
-        XCTAssertTrue(surfaces.isEmpty)
-        stage.cancel()
+        stage.cover(new, at: appPlace, current: alone)
+        XCTAssertEqual(surfaces.count, 2)
+        await finish()
+    }
+
+    /// Sometimes the layout knows the window before macOS has told about it.
+    func testTheLayoutMayComeFirst() async {
+        let stage = stage()
+        stage.prepare { self.alone }
+        XCTAssertFalse(stage.move(.init(frames: [old: whole], speed: 1)) { nil }, "nothing changes yet")
+        XCTAssertEqual(stage.phase, .awaiting)
+        XCTAssertTrue(stage.move(split()) { nil })
+        XCTAssertEqual(surfaces.count, 1)
+        await passTime(OpeningStage.longestAhead)
+        XCTAssertEqual(surfaces.first?.glides.count, 1)
+        await finish()
+    }
+
+    /// Else the window that is there already is gone for a moment.
+    func testTheNewWindowIsPhotographedBeforeItIsCovered() async {
+        let stage = stage()
+        stage.cover(new, at: appPlace, current: alone)
+        XCTAssertEqual(surfacesWhenAsked, [0])
         await finish()
     }
 
@@ -143,7 +182,7 @@ final class OpeningStageTests: XCTestCase {
     func testThePictureTakenAheadStaysFreshAndIsGivenUpInTheEnd() async {
         let stage = stage()
         stage.prepare { self.alone }
-        await passTime(OpeningStage.refreshTime)
+        await passTime(OpeningStage.longestAhead)
         await passTime(OpeningStage.refreshTime)
         XCTAssertEqual(photographs, 3)
         for _ in 0 ..< 20 { await passTime(OpeningStage.refreshTime) }
@@ -164,6 +203,7 @@ final class OpeningStageTests: XCTestCase {
         let changed = scene([(old, left)])
         stage.cover(new, at: appPlace, current: changed)
         XCTAssertEqual(photographs, 2)
+        XCTAssertEqual(surfaces.map(\.removedWithFade), [0, nil])
         XCTAssertEqual(stage.scene?.tiles, changed.tiles + [.init(token: new, frame: appPlace)])
         await finish()
     }
