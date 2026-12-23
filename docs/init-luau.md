@@ -1,12 +1,12 @@
 # init.luau reference
 
-This page comes from the Galene 0.9.6 documentation, without the parts about features that this fork does not have.
+This page comes from the documentation of OmniWM 0.9.6, with the names of Galene and without the parts about features that Galene does not have.
 
-This fork has no command palette. `galene.command` still registers a named command, but nothing on screen starts it: to run one of the recipes below that use it, give the same function to `galene.keymap.set` with a shortcut.
+Galene has no command palette. `galene.command` still registers a named command, but nothing on screen starts it: to run one of the recipes below that use it, give the same function to `galene.keymap.set` with a shortcut.
 
-`init.luau` is optional and lives next to `settings.luau`, so by default it's `~/.config/galene/init.luau`. It adds shortcuts, event handlers, timers and window rules. Settings values stay in [`settings.luau`](https://omniwm.app/config/configuration/).
+`init.luau` is optional and lives next to `settings.luau`, so by default it's `~/.config/galene/init.luau`. It adds shortcuts, event handlers, timers and window rules. Settings values stay in `settings.luau`.
 
-Saving `init.luau`, or any file it loads with `require("./name")`, reloads it. For editor completion and type checking, register `galene-config.d.luau` as described in [Configuration](https://omniwm.app/config/configuration/). It also lists every typed form of each call on this page.
+Saving `init.luau`, or any file it loads with `require("./name")`, reloads it. For editor completion and type checking, add `galene-config.d.luau`, which Galene writes beside your settings, to the definition files of your Luau language server. It also lists every typed form of each call on this page.
 
 ## Your first shortcut
 
@@ -72,7 +72,7 @@ Shortcuts, commands, event listeners, rules and placement policies are declared 
 
 ## Built-in commands
 
-Use the first word of an [`galenectl` command](https://omniwm.app/reference/cli/commands/) as the camelCase member of `galene.cmd`. Pass workspace numbers, column and window indices, and slots as positive safe integers (at most 2⁵³ − 1) or their existing strings. Pass the inactive-dimming strength as a number from `0` to `1`. Keep literal words and sizes as strings. For example, `switch-workspace slot 2` becomes `galene.cmd.switchWorkspace("slot", 2)`. The generated `galene-config.d.luau` definition lists the members and their accepted arguments. [Your first shortcut](#your-first-shortcut) binds one to a key.
+Use the first word of a `galenectl` command as the camelCase member of `galene.cmd`. Pass workspace numbers, column and window indices, and slots as positive safe integers (at most 2⁵³ − 1) or their existing strings. Pass the inactive-dimming strength as a number from `0` to `1`. Keep literal words and sizes as strings. For example, `switch-workspace slot 2` becomes `galene.cmd.switchWorkspace("slot", 2)`. The generated `galene-config.d.luau` definition lists the members and their accepted arguments. [Your first shortcut](#your-first-shortcut) binds one to a key.
 
 ## Key modes
 
@@ -171,7 +171,7 @@ A callback sees a snapshot of the lists it declares. Shortcuts capture their sna
 | `apps` | A summary of apps with managed windows, ordered by app name |
 | `rules` | Saved window rules in Settings order, with validation results |
 | `workspaceBar` | The displays, workspaces, scratchpads and grouped apps that `galenectl query workspace-bar` reports: one record |
-| `inactiveDimming` | [Dim Inactive Windows](https://omniwm.app/features/dim-inactive-windows/): `enabled`, `direction` (`"dark"` or `"light"`) and `strength` (`0` to `1`): one record |
+| `inactiveDimming` | Dim Inactive Windows: `enabled`, `direction` (`"dark"` or `"light"`) and `strength` (`0` to `1`): one record |
 | `placement` | Where the focused window sits: one record, not a list |
 | `focusTarget` | The window the callback's workspace focuses: one record |
 | `dwindle` | The callback's workspace's Dwindle tree: one record |
@@ -386,7 +386,7 @@ A batch either updates all window memberships and columns together or leaves the
 
 ## Window marks
 
-`init.luau` and [`galenectl window mark`](https://omniwm.app/reference/cli/actions/#window-marks) share one set of named windows across workspaces. A window can have several names. Marks survive a script reload and disappear when the window closes or Galene quits. Run `galenectl window mark list` to see them, or declare `{ reads = { "marks" } }` to read `ctx.marks` in a callback.
+`init.luau` and `galenectl window mark` share one set of named windows across workspaces. A window can have several names. Marks survive a script reload and disappear when the window closes or Galene quits. Run `galenectl window mark list` to see them, or declare `{ reads = { "marks" } }` to read `ctx.marks` in a callback.
 
 `galene.dispatch("mark", action, name)` takes one of these actions:
 
@@ -401,7 +401,7 @@ Names are strings. Galene trims whitespace at the edges and compares the remaini
 
 ## Workspace actions
 
-`galene.dispatch("workspace", action, target, …)` can focus, move or rename a workspace like [`galenectl workspace`](https://omniwm.app/reference/cli/actions/#workspace-actions), or scroll the Niri viewport. The target is one of these:
+`galene.dispatch("workspace", action, target, …)` can focus, move or rename a workspace like `galenectl workspace`, or scroll the Niri viewport. The target is one of these:
 
 - a name: a raw workspace ID such as `"2"`, or a display name set in Settings. Display names are compared without case and must match exactly one workspace;
 - a workspace number such as `2`, which means the same as `"2"`;
@@ -422,11 +422,11 @@ Workspace actions require enabled automation and a closed Overview. As with mark
 
 ## Rules and shortcuts: two homes
 
-Hand-edited rules and one shortcut per action live in `settings.luau` and the Settings window. Rules that code builds and extra key chords live here. An enabled shortcut in `init.luau` takes over any overlapping Settings shortcut. The saved assignment remains visible and marked in **Settings → Keyboard Shortcuts**. See [Configuration](https://omniwm.app/config/configuration/#rules-and-shortcuts-two-homes) for how the two combine.
+Hand-edited rules and one shortcut per action live in `settings.luau` and the Settings window. Rules that code builds and extra key chords live here. An enabled shortcut in `init.luau` takes over any overlapping Settings shortcut. The saved assignment remains visible and marked in **Settings → Keyboard Shortcuts**.
 
 ## Window rules
 
-`galene.rule { … }` takes the same fields as [`appRules`](https://omniwm.app/config/settings-reference/#apprules) in `settings.luau`.
+`galene.rule { … }` takes the same fields as `appRules` in `settings.luau`.
 - **Matchers:** `bundleId`, `appNameSubstring`, `titleSubstring`, `titleRegex`, `axRole` and `axSubrole`.
 - **Effects:** `layout` (`"auto"`, `"tile"` or `"float"`), `assignToWorkspace`, `assignToWorkspaceForAllWindows`, `initialContainerPrimarySpan`, `minWidth`, `minHeight`, `borderPlacement` (`"above"` or `"below"`), `exemptFromInactiveDimming`, `scratchpad` and `passThrough`.
 - **`id`:** optional, but it must not repeat an ID from Settings.
@@ -452,7 +452,7 @@ galene.rule {
 
 - Omit the target or pass `nil` to use the managed window that had focus when the callback was queued. It must still have focus on the same workspace when the action runs.
 - Pass `{ windowId = id }` to target one window by its `init.luau` ID.
-- Pass `{ pid = pid }` to target a process that already has a managed window. The PID must be a positive integer. Like [`galenectl rule apply --pid`](https://omniwm.app/reference/cli/rules/#rule-actions), Galene also checks windows of that process from the Accessibility inventory. The per-app AX window query has a 0.5-second timeout.
+- Pass `{ pid = pid }` to target a process that already has a managed window. The PID must be a positive integer. Like `galenectl rule apply --pid`, Galene also checks windows of that process from the Accessibility inventory. The per-app AX window query has a 0.5-second timeout.
 
 The action needs enabled automation and a closed Overview. The callback waits for the re-evaluation before continuing. Evaluating at least one window counts as success even when the rules change nothing or native admission defers work. If the target is missing or stale, or the config is retired during evaluation, Galene refuses the action and stops the rest of the callback. A deferred retry can apply native automatic rules after the config is retired, but it loses permission to move an existing window to a rule’s workspace or scratchpad.
 

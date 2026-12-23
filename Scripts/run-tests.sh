@@ -8,7 +8,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-build_path="${GALENE_BUILD_PATH:-.build}"
+build_path="${GALENE_BUILD_PATH:-$PWD/.build}"
 export GALENE_XCTEST_STAND_IN=1
 
 run() {
@@ -18,7 +18,13 @@ run() {
     "$build_path/debug/$product" "$@"
 }
 
-[[ "${1:-}" == "--self-test" ]] || { run galene-tests "$@"; exit; }
+if [[ "${1:-}" != "--self-test" ]]; then
+    # The tests of the shell completions call the command. This keeps them from using one that is installed.
+    env -u GALENE_XCTEST_STAND_IN swift build --scratch-path "$build_path/command" --product galenectl >&2
+    export PATH="$build_path/command/debug:$PATH"
+    run galene-tests "$@"
+    exit
+fi
 
 output="$(run stand-in-self-tests || true)"
 expected="$("$build_path/debug/stand-in-self-tests" --list | grep '^StandInFailingTests/')"

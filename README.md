@@ -1,54 +1,88 @@
-# OmniWM, lean fork
+<img src="docs/icon.png" width="96" alt="">
 
-A tiling window manager for Apple Silicon Macs with macOS 26 or later. System Integrity Protection stays on.
+# Galene
 
-This is a **modified version of [OmniWM](https://github.com/OmniNull/OmniWM) 0.9.6** by OmniNull. It is not made, checked or supported by the authors of OmniWM. Please don't send them bug reports about this fork.
+A tiling window manager for the Mac. It puts your windows side by side, so you don't have to arrange them.
 
-## What was changed
+Galene is Greek for a calm sea. A window is only shown once everything is in its place, so nothing jumps around when an app opens or closes.
 
-The changes were made from December 2026 on. The Git history holds the date of every one.
+It is a changed version of [OmniWM](https://github.com/OmniNull/OmniWM) 0.9.6 by OmniNull and contributors. They did not make this version and do not support it, so please don't send them questions or bug reports about it. It also has nothing to do with the video conferencing server that is called Galène.
 
-**Removed:** the workspace bar, OmniShell and its widgets, the Dynamic Island, the Hidden Bar, the menu bar icon, the command palette with the launcher, clipboard history and Menu Anywhere, app theming, Keep Awake, the drop-down terminal, and the community, welcome and update pages.
+## What you need
 
-**Kept, and meant to work as in 0.9.6:**
-
-- Niri and Dwindle layouts, tabs and groups, animations
-- workspaces, several displays, app rules, scratchpads, Overview and the window switcher
-- moving and resizing with the mouse, trackpad gestures, focus follows mouse, borders and dimming
-- `settings.luau`, `init.luau` with shortcuts, events and launch actions, and the settings window
-- the local IPC server with `omniwmctl`
-
-**Different:**
-
-- Opening the app again while it runs opens the settings window. `omniwmctl command open-settings` does the same.
-- `omniwmctl command quit` quits the app.
-- A `settings.luau` written for 0.9.6 loads as it is. The settings of removed features are ignored.
-- The `workspace-bar` query and subscription are still there for bars made by others. The list always has one entry per app, always shows empty workspaces, and leaves out the apps in `workspaceBar.excludedBundleIDs`. Switching to the next or previous workspace always visits empty ones too.
-- The app never looks for new versions.
-
-## Requirements
-
-- the Accessibility and Input Monitoring permissions, and Screen Recording for previews
+- a Mac with Apple Silicon and macOS 26 or later
 - **Displays have separate Spaces** turned on in System Settings > Desktop & Dock > Mission Control
+- no other window manager running at the same time
 
-## Build
+System Integrity Protection stays on.
+
+## Build and install
 
 The Command Line Tools with Swift 6.3 are enough. Xcode is not needed.
 
 ```bash
-swift build -c release --product OmniWM
-swift build -c release --product omniwmctl
-make test
+xcode-select --install                  # if you don't have the tools yet
+Scripts/package-app.sh release dev      # makes dist/Galene.app
 ```
 
-More in [CONTRIBUTING.md](CONTRIBUTING.md).
+Move `dist/Galene.app` to your Applications folder and open it. Then link the command, so that you can use it in the terminal:
 
-## Documentation
+```bash
+ln -s /Applications/Galene.app/Contents/MacOS/galenectl /opt/homebrew/bin/galenectl
+```
 
-The [OmniWM documentation](https://omniwm.app) still describes the parts that were kept: [layouts](https://omniwm.app/guides/layouts/), [shortcuts](https://omniwm.app/guides/keyboard-shortcuts/), [settings](https://omniwm.app/config/settings-reference/), [app rules](https://omniwm.app/features/app-rules/) and [`omniwmctl`](https://omniwm.app/reference/cli/overview/). For scripts, use the [init.luau reference](docs/init-luau.md) in this folder.
+The app is signed on your own Mac without a certificate. macOS therefore asks for the permissions again after each new build.
 
-## License
+## Permissions
 
-[GNU General Public License v2.0 only](LICENSE), like OmniWM itself. Copyright (C) 2026 OmniNull and the [OmniWM contributors](https://github.com/OmniNull/OmniWM/graphs/contributors).
+| Permission | What for |
+| --- | --- |
+| Accessibility | to see, move and resize windows |
+| Input Monitoring | for shortcuts, the mouse and the trackpad |
+| Screen Recording | for the pictures in Overview, the window switcher and swipes; Galene works without it |
 
-Every source file keeps its license header. The notices of Luau and Lua are in `Sources/OmniWMLuau`, those of swift-toml and toml++ in `Resources/Licenses`. All of them must stay with every copy, and anyone who gets the app must be able to get this source code.
+## Use
+
+Open Galene again while it runs to see its settings. There is no icon in the menu bar.
+
+The `galenectl` command does the same things from a terminal or a script:
+
+```bash
+galenectl command switch-workspace 2
+galenectl command open-settings
+galenectl command quit
+galenectl query windows
+galenectl help
+```
+
+## Settings
+
+Everything is in `~/.config/galene`:
+
+- `settings.luau` holds what you choose in the settings window. You can edit it by hand too; a saved change applies at once.
+- `init.luau` is optional and holds your own shortcuts and scripts. See [the init.luau reference](docs/init-luau.md).
+
+Coming from OmniWM? Copy your `settings.luau` and change `omniLayout` to `galeneLayout` in it. In `init.luau`, `omniwm` is now called `galene`. Settings for things that are gone are ignored.
+
+## What is different from OmniWM
+
+The changes were made from December 2026 on. The Git history has the date of each one.
+
+- **Calm opening and closing.** A new window appears when its place is ready and its content is drawn, and the others make room for it together.
+- **Less in it.** The workspace bar, OmniShell and its widgets, the Dynamic Island, the Hidden Bar, the menu bar icon, the command palette with launcher and clipboard history, Menu Anywhere, app themes, Keep Awake, the drop-down terminal, and the community, welcome and update pages are gone. It never looks for new versions.
+- **Made to work with a bar by someone else.** `galenectl subscribe workspace-bar,windows-changed,layout-changed` reports every window that opens, moves, closes or gets the keyboard. The list for bars has one entry per app, always shows empty workspaces and leaves out the apps in `workspaceBar.excludedBundleIDs`.
+- **Its own name.** App, command, folders and the name used in scripts are all new, so the settings of the two never mix.
+
+The rest is meant to work as in OmniWM 0.9.6: Niri and Dwindle layouts, tabs and groups, workspaces, several displays, app rules, scratchpads, Overview, the window switcher, gestures, borders and dimming. The [OmniWM documentation](https://omniwm.app) describes these parts well; read `galenectl` where it says `omniwmctl`.
+
+## Work on it
+
+`make test` runs the tests. [CONTRIBUTING.md](CONTRIBUTING.md) has the rest.
+
+## Thanks and license
+
+Thank you to OmniNull and all [contributors of OmniWM](https://github.com/OmniNull/OmniWM/graphs/contributors). Almost everything here is their work.
+
+[GNU General Public License v2.0 only](LICENSE), like OmniWM. Copyright (C) 2026 OmniNull and the OmniWM contributors. Every source file keeps its license header.
+
+Galene also contains Luau and Lua (`Sources/GaleneLuau`), swift-toml and toml++ (`Resources/Licenses`). Their notices must stay with every copy, and whoever gets the app must be able to get this source code.

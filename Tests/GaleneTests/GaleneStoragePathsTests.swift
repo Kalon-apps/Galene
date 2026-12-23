@@ -28,7 +28,10 @@ final class GaleneStoragePathsTests: XCTestCase {
     }
 
     func testAbsoluteXDGOverridesKeepReleaseAndDevSeparate() {
-        for (bundleIdentifier, directory) in [("dev.galene.Galene", "galene"), ("dev.galene.Galene.dev", "galene-dev")] {
+        for (bundleIdentifier, directory) in [
+            ("dev.galene.Galene", "galene"),
+            ("dev.galene.Galene.dev", "galene-dev")
+        ] {
             let paths = GaleneStoragePaths.resolve(
                 environment: ["XDG_CONFIG_HOME": "/custom/config/", "XDG_STATE_HOME": "/custom/state/"],
                 homeDirectory: URL(fileURLWithPath: "/Users/contributor", isDirectory: true),
