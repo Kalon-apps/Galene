@@ -18,24 +18,24 @@ SPEC = importlib.util.spec_from_file_location("test_shards", ROOT / "Scripts/tes
 shards = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(shards)
 
-ALPHA_ONE = "OmniWMTests.AlphaTests/testOne"
-ALPHA_TWO = "OmniWMTests.AlphaTests/testTwo"
-BETA_SKIPPED = "OmniWMTests.BetaTests/testSkipped"
-GAMMA_NEVER = "OmniWMTests.GammaTests/testNever"
+ALPHA_ONE = "GaleneTests.AlphaTests/testOne"
+ALPHA_TWO = "GaleneTests.AlphaTests/testTwo"
+BETA_SKIPPED = "GaleneTests.BetaTests/testSkipped"
+GAMMA_NEVER = "GaleneTests.GammaTests/testNever"
 ALPHA_SUITE = ALPHA_ONE.partition("/")[0]
 BETA_SUITE = BETA_SKIPPED.partition("/")[0]
 GAMMA_SUITE = GAMMA_NEVER.partition("/")[0]
-CATALOG_SUITE = "OmniWMCatalogTests.AlphaTests"
+CATALOG_SUITE = "GaleneCatalogTests.AlphaTests"
 PROCESS_TIMEOUT_SECONDS = 10
 
 LOG = """Test Suite 'AlphaTests' started at 2026-11-29 15:00:00.000.
-Test Case '-[OmniWMTests.AlphaTests testOne]' started.
-Test Case '-[OmniWMTests.AlphaTests testOne]' passed (0.001 seconds).
-Test Case '-[OmniWMTests.AlphaTests testTwo]' started.
-/tmp/AlphaTests.swift:9: error: -[OmniWMTests.AlphaTests testTwo] : XCTAssertTrue failed
-Test Case '-[OmniWMTests.AlphaTests testTwo]' failed (0.002 seconds).
-Test Case '-[OmniWMTests.BetaTests testSkipped]' started.
-Test Case '-[OmniWMTests.BetaTests testSkipped]' skipped (0.000 seconds).
+Test Case '-[GaleneTests.AlphaTests testOne]' started.
+Test Case '-[GaleneTests.AlphaTests testOne]' passed (0.001 seconds).
+Test Case '-[GaleneTests.AlphaTests testTwo]' started.
+/tmp/AlphaTests.swift:9: error: -[GaleneTests.AlphaTests testTwo] : XCTAssertTrue failed
+Test Case '-[GaleneTests.AlphaTests testTwo]' failed (0.002 seconds).
+Test Case '-[GaleneTests.BetaTests testSkipped]' started.
+Test Case '-[GaleneTests.BetaTests testSkipped]' skipped (0.000 seconds).
 """
 
 FAKE_XCTEST = """import json
@@ -83,7 +83,7 @@ shards.hold_build = lambda *_: contextlib.nullcontext()
 shards.discover = lambda *_: [case]
 shards.xctest_launch = lambda *_: (
     [sys.executable, "-c", fake, port, str(Path(scratch) / "unmanaged-fixture")],
-    {"OmniWMTests": Path(scratch) / "OmniWMTests.xctest"},
+    {"GaleneTests": Path(scratch) / "GaleneTests.xctest"},
     dict(os.environ),
 )
 sys.argv = [sys.argv[0], "--prebuilt", "--shards", "1", "--scratch-path", scratch]
@@ -135,7 +135,7 @@ class TestShardsTests(unittest.TestCase):
     def test_discovery_keeps_xctest_ids_and_refuses_any_it_cannot_run(self):
         self.assertEqual(shards.xctest_ids(f"{ALPHA_ONE}\n\n{BETA_SKIPPED}\n"), [ALPHA_ONE, BETA_SKIPPED])
         with self.assertRaises(SystemExit):
-            shards.xctest_ids(f"{ALPHA_ONE}\nOmniWMTests.SwiftTestingSuite/example()\n")
+            shards.xctest_ids(f"{ALPHA_ONE}\nGaleneTests.SwiftTestingSuite/example()\n")
 
     def test_every_discovered_suite_is_one_unit_and_the_shell_suites_share_one(self):
         shell = sorted(shards.ci_test_plan.SHELL_SUITES)[:2]
@@ -159,7 +159,7 @@ class TestShardsTests(unittest.TestCase):
         shard_count = 2
         expected_part_size = shards.MIN_TESTS_PER_PART
         test_count = shard_count * expected_part_size
-        heavy_name, light_name = "OmniWMTests.HeavyTests", "OmniWMTests.LightTests"
+        heavy_name, light_name = "GaleneTests.HeavyTests", "GaleneTests.LightTests"
         heavy = [f"{heavy_name}/test{index:02}" for index in range(test_count)]
         shell = sorted(shards.ci_test_plan.SHELL_SUITES)[0]
         shell_tests = [f"{shell}/test{index:02}" for index in range(test_count)]
@@ -174,7 +174,7 @@ class TestShardsTests(unittest.TestCase):
         ])
 
     def test_a_suite_never_splits_into_parts_smaller_than_the_minimum(self):
-        suite = "OmniWMTests.HeavyTests"
+        suite = "GaleneTests.HeavyTests"
         suite_seconds = 100.0
         heavy = [f"{suite}/test{index:02}" for index in range(shards.MIN_TESTS_PER_PART * 2 - 1)]
         self.assertEqual(shards.units(heavy, shards.SHARDS, lambda _: suite_seconds), [([suite], suite_seconds)])
@@ -183,7 +183,7 @@ class TestShardsTests(unittest.TestCase):
         part_count = 3
         size = shards.MIN_TESTS_PER_PART
         remainder = 1
-        heavy = [f"OmniWMTests.HeavyTests/test{index:02}" for index in range(size * part_count + remainder)]
+        heavy = [f"GaleneTests.HeavyTests/test{index:02}" for index in range(size * part_count + remainder)]
         parts = [part for part, _ in shards.units(heavy, part_count, lambda _: 100.0)]
         self.assertEqual([len(part) for part in parts], [size + remainder] + [size] * (part_count - 1))
         self.assertEqual([test for part in parts for test in part], heavy)
@@ -264,7 +264,7 @@ class TestShardsTests(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 shards.test_bundles(bin_path)
             bundles = {target: bin_path / f"{target}.xctest" for target in shards.ci_test_plan.TEST_TARGETS}
-            bundles["OmniWMTests"].mkdir()
+            bundles["GaleneTests"].mkdir()
             self.assertEqual(shards.test_bundles(bin_path), bundles)
             (bin_path / "Other.xctest").mkdir()
             with self.assertRaises(SystemExit):
@@ -279,7 +279,7 @@ class TestShardsTests(unittest.TestCase):
             queue = shards.SuiteQueue([([suite], shards.MIN_BATCH_SECONDS) for suite in suite_exit_codes], len(suite_exit_codes))
             shard_index = 1
             command = [sys.executable, str(fake), json.dumps(suite_exit_codes)]
-            bundles = {"OmniWMTests": work / "OmniWMTests.xctest"}
+            bundles = {"GaleneTests": work / "GaleneTests.xctest"}
             runs = shards.run_shard(shard_index, queue, command, bundles, dict(os.environ), work)
             self.assertEqual([run.specifiers for run in runs], [[suite] for suite in suite_exit_codes])
             self.assertEqual([run.exit_code for run in runs], list(suite_exit_codes.values()))
@@ -325,8 +325,8 @@ class TestShardsTests(unittest.TestCase):
             self.assertEqual(shards.recorded_seconds(path), {})
             path.write_text("{")
             self.assertEqual(shards.recorded_seconds(path), {})
-            suite = ALPHA_SUITE.removeprefix("OmniWMTests.")
-            other = BETA_SUITE.removeprefix("OmniWMTests.")
+            suite = ALPHA_SUITE.removeprefix("GaleneTests.")
+            other = BETA_SUITE.removeprefix("GaleneTests.")
             previous = {suite: 9.0, other: 2.0}
             seconds_per_part = 1.3
             log = (f"Test Suite '{suite}' passed at 2026-11-29 15:00:01.000.\n"

@@ -17,14 +17,14 @@ problem() {
 check_prerequisites() {
   local version major minor
   if [ "$(uname -s)" != Darwin ]; then
-    problem "Building OmniWM requires macOS 26 or newer."
+    problem "Building Galene requires macOS 26 or newer."
     return
   fi
   [ "$(uname -m)" = arm64 ] || problem "Use a native Apple Silicon terminal, without Rosetta."
   version="$(sw_vers -productVersion)"
   major="${version%%.*}"
   if [ "$major" -lt 26 ]; then
-    problem "Building OmniWM requires macOS 26 or newer; found $version."
+    problem "Building Galene requires macOS 26 or newer; found $version."
   else
     echo "macOS: $version ($(uname -m))"
   fi
@@ -72,7 +72,7 @@ check_tool() {
 }
 
 check_signing() {
-  local identity="${OMNIWM_SIGNING_IDENTITY:-OmniWM Dev}"
+  local identity="${OMNIWM_SIGNING_IDENTITY:-Galene Dev}"
   if security find-identity -v -p codesigning 2>/dev/null | awk -v identity="$identity" '$2 == identity || index($0, "\"" identity "\"") { found = 1 } END { exit !found }'; then
     echo "Development signing identity: $identity"
   else
@@ -83,8 +83,8 @@ check_signing() {
 print_paths() {
   local config_base="${XDG_CONFIG_HOME:-$HOME/.config}"
   local state_base="${XDG_STATE_HOME:-$HOME/.local/state}"
-  local dev_app="${OMNIWM_DEV_INSTALL_DIR:-$HOME/Applications}/${OMNIWM_DEV_APP_NAME:-OmniWM Dev}.app"
-  local release_app="${OMNIWM_RELEASE_APP:-/Applications/OmniWM.app}" app
+  local dev_app="${OMNIWM_DEV_INSTALL_DIR:-$HOME/Applications}/${OMNIWM_DEV_APP_NAME:-Galene Dev}.app"
+  local release_app="${OMNIWM_RELEASE_APP:-/Applications/Galene.app}" app
   case "$config_base" in /*) ;; *) config_base="$HOME/.config" ;; esac
   case "$state_base" in /*) ;; *) state_base="$HOME/.local/state" ;; esac
   echo "Development tools: $BIN_DIR"

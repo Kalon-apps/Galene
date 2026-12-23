@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.15)
 project(luau-check LANGUAGES CXX)
 
-set(LUAU_SOURCE_DIR "" CACHE PATH "Luau source tree at the revision in Sources/OmniWMLuau/VERSION")
+set(LUAU_SOURCE_DIR "" CACHE PATH "Luau source tree at the revision in Sources/GaleneLuau/VERSION")
 if(NOT IS_DIRECTORY "${LUAU_SOURCE_DIR}")
     message(FATAL_ERROR "LUAU_SOURCE_DIR must name the pinned Luau source tree")
 endif()

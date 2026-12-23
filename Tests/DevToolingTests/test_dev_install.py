@@ -31,7 +31,7 @@ class DevInstallTests(unittest.TestCase):
         self.release_config = self.config / "omniwm"
         self.release_config.mkdir(parents=True)
         self.dev_config = self.config / "omniwm-dev"
-        self.dev_app = self.root / "Applications" / "OmniWM Dev.app"
+        self.dev_app = self.root / "Applications" / "Galene Dev.app"
         self.environment = {
             **os.environ,
             "PATH": f"{tools}:{os.environ['PATH']}",

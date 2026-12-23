@@ -1,6 +1,6 @@
 # init.luau reference
 
-This page comes from the OmniWM 0.9.6 documentation, without the parts about features that this fork does not have.
+This page comes from the Galene 0.9.6 documentation, without the parts about features that this fork does not have.
 
 This fork has no command palette. `omniwm.command` still registers a named command, but nothing on screen starts it: to run one of the recipes below that use it, give the same function to `omniwm.keymap.set` with a shortcut.
 
@@ -16,14 +16,14 @@ Saving `init.luau`, or any file it loads with `require("./name")`, reloads it. F
    omniwm.keymap.set("Control+Option+T", omniwm.cmd.switchWorkspace(2))
    ```
 
-2. Save it. OmniWM loads the file right away.
-3. Press Control + Option + T. With the default settings, OmniWM switches to workspace 2.
+2. Save it. Galene loads the file right away.
+3. Press Control + Option + T. With the default settings, Galene switches to workspace 2.
 
 If the file fails to load, the notice identifies the file and error, with a line number when available; fix it and save again. The [recipes](#recipes) further down are ready to copy.
 
 ## When a load fails
 
-- **The last script keeps running.** OmniWM keeps the last version that loaded, with every shortcut, command, event handler, timer, rule and placement policy. At startup, nothing from a broken file runs.
+- **The last script keeps running.** Galene keeps the last version that loaded, with every shortcut, command, event handler, timer, rule and placement policy. At startup, nothing from a broken file runs.
 - **A notice shows what went wrong.** It names the file, line and error, and offers **Edit init.luau**. The error is also listed on the **Diagnostics** page in Settings. Both clear once a save loads.
 - **`settings.luau` problems show first.** If both files have one, the `settings.luau` notice appears first.
 - **A rule ID already in Settings rejects the whole script.** The notice names the conflicting ID.
@@ -45,7 +45,7 @@ Use `omniwm.notify(text)` to show a message on screen instead.
 
 ## Functions
 
-Shortcuts, commands, event listeners, rules and placement policies are declared while the file loads. Timers can also be created from a callback. Callbacks queue actions and effects, which OmniWM applies in order once the callback succeeds. An action that needs the focused window can fail if focus has moved by then, which stops the remaining actions.
+Shortcuts, commands, event listeners, rules and placement policies are declared while the file loads. Timers can also be created from a callback. Callbacks queue actions and effects, which Galene applies in order once the callback succeeds. An action that needs the focused window can fail if focus has moved by then, which stops the remaining actions.
 
 | Call | What it does |
 | --- | --- |
@@ -68,7 +68,7 @@ Shortcuts, commands, event listeners, rules and placement policies are declared 
 | `omniwm.store.get(key)`, `omniwm.store.set(key, value)`, `omniwm.store.clear(key?)` | Reads, saves or removes a [saved value](#saved-values) from a callback. |
 | `omniwm.log(…)` | Writes to the system log. |
 
-`argv` is a list such as `{ "/usr/bin/open", "-a", "TextEdit" }`. OmniWM runs the program directly, not through a shell.
+`argv` is a list such as `{ "/usr/bin/open", "-a", "TextEdit" }`. Galene runs the program directly, not through a shell.
 
 ## Built-in commands
 
@@ -147,7 +147,7 @@ A shortcut callback receives `ctx`, with these fields:
 
 ### Program output
 
-Pass a result callback to `omniwm.launch` to read a program's output. Supply the executable and each argument as its own string. An absolute path or a name on OmniWM's `PATH` works. Arguments go directly to that program. `launch(argv)` and `act.launch(argv)` keep their launch-only behavior.
+Pass a result callback to `omniwm.launch` to read a program's output. Supply the executable and each argument as its own string. An absolute path or a name on Galene's `PATH` works. Arguments go directly to that program. `launch(argv)` and `act.launch(argv)` keep their launch-only behavior.
 
 The result callback runs separately, with the current focus, workspace and optional `{ reads = { ... } }` snapshot taken when it starts. Later effects in the original callback can proceed once the launch is accepted.
 
@@ -180,7 +180,7 @@ A callback sees a snapshot of the lists it declares. Shortcuts capture their sna
 | `details` | Adds details to the window, workspace and monitor lists declared with it |
 
 The row fields are:
-- **window:** `id`, `bundleId`, `title`, `workspace`, `monitor`, `floating`, `fullscreen` (`"native"` for macOS fullscreen, `"omniwm"` for OmniWM's, absent otherwise) and `minimized`, with `frames`, `frame`, and with `columns`, `column`;
+- **window:** `id`, `bundleId`, `title`, `workspace`, `monitor`, `floating`, `fullscreen` (`"native"` for macOS fullscreen, `"omniwm"` for Galene's, absent otherwise) and `minimized`, with `frames`, `frame`, and with `columns`, `column`;
 - **workspace:** `id`, `name` and `monitor`;
 - **monitor:** `id` and `name`. With `frames`, `frame` is the full display, `visibleFrame` leaves out the menu bar and Dock, and `workingFrame` is the tiling area after the outer gaps.
 
@@ -192,12 +192,12 @@ Each `ctx.apps` row has `bundleId`, an optional cached `name`, and optional `win
 
 Each `ctx.rules` row has the [window rule fields](#window-rules), its `id`, one-based `position`, and native `specificity`. A rule with `passThrough` includes its list of shortcuts. `isValid`, `invalidRegexMessage` and the ordered `validationMessages` report the saved rule's validation. The rows update when Settings loads or the saved rules change in Settings or through the CLI. Rules from `init.luau` are outside this list.
 
-`ctx.workspaceBar` matches `omniwmctl query workspace-bar` without icons or frames. Its `interactionDisplay` is the `id` of the display OmniWM acts on, and `displays` lists each display in the same order as the CLI.
+`ctx.workspaceBar` matches `omniwmctl query workspace-bar` without icons or frames. Its `interactionDisplay` is the `id` of the display Galene acts on, and `displays` lists each display in the same order as the CLI.
 - **A display** has `id`, `name`, `enabled`, `showLabels`, `backgroundOpacity`, `barHeight`, `workspaces` and `scratchpads`. Its `visible` is always `false`, because this fork draws no bar.
 - **A workspace** has `id`, `rawName`, `displayName`, an optional `number`, `focused`, and its app pills in `windows`: tiled windows first, then floating ones. **A scratchpad** has `index`, an optional `label`, `visible` and its app pills in `windows`.
 - **An app pill** has the `id` of its first window, an optional `bundleId` and `name`, `focused`, `windowCount`, and `windows`, each `{ id, title?, focused }`. Pills are grouped by app.
 
-Names, bundle IDs and titles come from OmniWM's caches only. An app OmniWM hasn't seen yet has no `name` and is grouped by process, and a window without a cached title shows its app's cached name. If `truncated.workspaceBar` is `true`, the last pills were cut off.
+Names, bundle IDs and titles come from Galene's caches only. An app Galene hasn't seen yet has no `name` and is grouped by process, and a window without a cached title shows its app's cached name. If `truncated.workspaceBar` is `true`, the last pills were cut off.
 
 With `details`, a window row can also contain these fields.
 
@@ -208,11 +208,11 @@ With `details`, a window row can also contain these fields.
 | `mode` | `"tiling"` or `"floating"`. |
 | `layoutReason` | `"standard"` or `"native-fullscreen"`. |
 | `manualOverride` | `"force-tile"` or `"force-float"` if the window has a manual layout override. |
-| `visible` | Whether OmniWM's model considers the window visible. It can differ from the CLI's live check if an app orders a window out before OmniWM records it. |
-| `hiddenReason` | `"workspace-inactive"`, `"tab-inactive"`, `"layout-transient"` or `"scratchpad"` when OmniWM records a hidden state. |
+| `visible` | Whether Galene's model considers the window visible. It can differ from the CLI's live check if an app orders a window out before Galene records it. |
+| `hiddenReason` | `"workspace-inactive"`, `"tab-inactive"`, `"layout-transient"` or `"scratchpad"` when Galene records a hidden state. |
 | `appHidden` | Whether the app is hidden. |
 | `scratchpad`, `scratchpadSlot` | Whether the window belongs to a scratchpad, and its slot number if assigned. |
-| `focusRank` | Position in OmniWM's global focus history. `0` is the most recently focused managed window. A window without a focus record has no rank. |
+| `focusRank` | Position in Galene's global focus history. `0` is the most recently focused managed window. A window without a focus record has no rank. |
 | `columnSpan`, `columnPosition`, `columnSize` | A Niri tile's settled column span as a proportion of the strip's primary axis, the window's position in that column counting from 1, and the number of windows in the column. A horizontal strip uses width and a vertical strip uses height. These fields are absent when the window has no Niri column. |
 
 With `details`, a workspace row also has these fields. Its `name` is the name `omniwmctl query` calls `raw-name`, and it preserves the exact workspace ID.
@@ -222,7 +222,7 @@ With `details`, a workspace row also has these fields. Its `name` is the name `o
 | `displayName` | The name to show for the workspace. |
 | `number` | The workspace's number, such as `3` for `"3"`. It's absent above Luau's safe integer limit, 2⁵³ − 1. |
 | `layout` | `"niri"` or `"dwindle"`, the layout the workspace uses. `omniwmctl query` reports the setting, which can be `"default"`. |
-| `focused`, `visible`, `current` | Whether the workspace holds the focused window, is shown on a display, and is the one shown on the display OmniWM acts on. |
+| `focused`, `visible`, `current` | Whether the workspace holds the focused window, is shown on a display, and is the one shown on the display Galene acts on. |
 | `windowCounts` | `{ total, tiled, floating, scratchpad }`. |
 | `focusedWindow` | The focused window's ID, when it's on this workspace. |
 | `scrollOffset` | Niri only: how far the strip is scrolled from its active column, in points. During a scroll, it's where the scroll ends. |
@@ -232,17 +232,17 @@ With `details`, a monitor row also has these fields.
 
 | Field | What it reports |
 | --- | --- |
-| `main`, `current` | Whether it's the main display, and the display OmniWM acts on. |
+| `main`, `current` | Whether it's the main display, and the display Galene acts on. |
 | `uuid` | The display's stable UUID, when macOS reports one. |
 | `hasNotch`, `notch` | Whether the display has a notch, and the notch's horizontal extent `{ left, right }`. |
 | `orientation` | `"horizontal"` or `"vertical"`, the Niri strip's direction. |
 | `innerGap`, `outerGaps` | The resolved gaps: between windows, and `{ left, right, top, bottom }` at the display's edges. |
-| `fullscreenUsesOuterGaps` | Whether OmniWM's own fullscreen keeps the outer gaps. |
+| `fullscreenUsesOuterGaps` | Whether Galene's own fullscreen keeps the outer gaps. |
 | `menuBarHeight` | The space above the visible frame. |
 | `barFrames` | Always empty: this fork draws no bar. |
 | `reservedInsets` | `{ left, right, top, bottom }`, always `0`. |
 
-A frame is `{ x, y, width, height }` in points, in the coordinates `omniwmctl query` uses: from the bottom-left corner of the main display, with `y` growing upward. A window's `frame` is where OmniWM last placed or saw it, not a fresh reading from macOS. It's absent while the window isn't on screen: on a workspace that isn't shown, minimized, hidden, on another macOS Space or in native fullscreen.
+A frame is `{ x, y, width, height }` in points, in the coordinates `omniwmctl query` uses: from the bottom-left corner of the main display, with `y` growing upward. A window's `frame` is where Galene last placed or saw it, not a fresh reading from macOS. It's absent while the window isn't on screen: on a workspace that isn't shown, minimized, hidden, on another macOS Space or in native fullscreen.
 
 `ctx.placement` describes the focused window, the one `ctx.windowId` names, and is absent without one. It has `workspace` and `display`, the window's workspace name and display ID. A tiled window on a Niri workspace also has:
 - `column`: its column's position, counting from 1;
@@ -250,7 +250,7 @@ A frame is `{ x, y, width, height }` in points, in the coordinates `omniwmctl qu
 - `members`: the IDs of the windows in that column, in order, with inactive tabs but without minimized or hidden windows;
 - `vertical`: `true` when the strip runs vertically. Moving a column `"up"` then takes it toward a larger `column`, and `"down"` toward a smaller one. In a horizontal strip, `"right"` and `"left"` do that.
 
-`ctx.focusTarget` is the window OmniWM focuses when you switch to the callback's workspace. For `workspace.active`, that is the workspace just switched to. It has `id` and `nativeFullscreen`, which is `true` when the window sits in its own macOS fullscreen Space and `focus` can bring it forward. It's absent when the workspace has no window to focus.
+`ctx.focusTarget` is the window Galene focuses when you switch to the callback's workspace. For `workspace.active`, that is the workspace just switched to. It has `id` and `nativeFullscreen`, which is `true` when the window sits in its own macOS fullscreen Space and `focus` can bring it forward. It's absent when the workspace has no window to focus.
 
 `ctx.dwindle` describes the Dwindle tree of the callback's workspace. It has `workspaceId`, `revision`, `preselect` when a direction is pending (`"left"`, `"right"`, `"up"` or `"down"`), and `nodes`, the tree in preorder:
 - A split is `{ kind = "split", orientation, ratio }`, followed by its first and then its second subtree. The first is on the left of a `"horizontal"` split and at the bottom of a `"vertical"` one. `ratio` is `1` for an even split.
@@ -268,7 +268,7 @@ A callback can replace one tree. A refusal changes nothing, names the reason in 
 
 A window's `column` is the position of its Niri column, counting from 1, numbered like `focus-column` and `omniwmctl query`'s `column-index`. Windows in one column, inactive tabs included, share it, and it counts columns scrolled out of view too. Floating windows, Dwindle windows and windows the layout leaves out, such as minimized ones, have none.
 
-A window `id` is text such as `"9b2f6c0e4d1a7b3c5e8f0a2d4c6e8b1f.48213.912345"`. It names the same window until OmniWM quits, and actions reach that window while OmniWM manages it. A monitor `id` is the display's number as text, such as `"69734208"`.
+A window `id` is text such as `"9b2f6c0e4d1a7b3c5e8f0a2d4c6e8b1f.48213.912345"`. It names the same window until Galene quits, and actions reach that window while Galene manages it. A monitor `id` is the display's number as text, such as `"69734208"`.
 
 Each list holds up to 256 rows and 128 KiB of base fields. `truncated.<list>` is `true` when a list was cut. Frames and column numbers have separate allowances. Each list declared with `details` has a separate 16 KiB allowance for them. When it fills, the remaining rows still have their base fields and any requested frames and column numbers, and `truncated.details.<list>` is `true`.
 
@@ -303,13 +303,13 @@ Each list holds up to 256 rows and 128 KiB of base fields. `truncated.<list>` is
 
 Handlers last until the next reload.
 
-Window geometry events use the same coordinates as [frames](#reads). The first clean observation silently establishes the previous frame. An origin change fires `window.moved`, a size change fires `window.resized`, and a change to both can fire both. During a tracked drag, OmniWM observes the window at release and compares that frame to its earlier position. Geometry events skip OmniWM's own frame writes, Niri scroll animations and parked or hidden windows.
+Window geometry events use the same coordinates as [frames](#reads). The first clean observation silently establishes the previous frame. An origin change fires `window.moved`, a size change fires `window.resized`, and a change to both can fire both. During a tracked drag, Galene observes the window at release and compares that frame to its earlier position. Geometry events skip Galene's own frame writes, Niri scroll animations and parked or hidden windows.
 
 `layout.changed` is one global notification. It fires when windows change Niri columns, columns are renumbered, a column's relation to the viewport or its mode changes, or a workspace switches between Niri and Dwindle, including an empty workspace. Pixel-only scroll ticks, and Dwindle split ratio edits leave this listener idle. Registration and reload start with a silent baseline.
 
 Declare `"workspaces"` and `"details"` to read current layout and column data. Several changes can coalesce into one callback, and its reads describe the captured state. A layout action dispatched from the listener can cause a later notification, so check the current state before dispatching.
 
-OmniWM excludes its own process from app events. An `app.launched` handler can run before the app's windows are tracked. Activation and deactivation use separate pending slots, so their relative order can vary while a callback is busy. Use the latest `app.activated` event to react to the frontmost app.
+Galene excludes its own process from app events. An `app.launched` handler can run before the app's windows are tracked. Activation and deactivation use separate pending slots, so their relative order can vary while a callback is busy. Use the latest `app.activated` event to react to the frontmost app.
 
 A `system.sleep` listener can't delay sleep, and it can run after wake if the queue was busy. `system.theme` fires when the appearance flips. Registration starts with a silent appearance baseline.
 
@@ -354,7 +354,7 @@ A numeric workspace selector addresses that workspace's numbered ID. A string ca
 `place-in-own-column` gives just that window a column of its own at that position on its Niri workspace. A window that shares its column, even with a minimized or hidden window, leaves it; a window alone in its column moves with it. A larger position puts it last. Like the other column actions, it doesn't change focus.
 
 `focus` also takes a table of checks, made when the focus runs rather than when it's queued:
-- `{ targetOf = id }` focuses the window only if workspace `id` is still the focused workspace and the window is still the one it focuses. Focus is also compared with the focus state OmniWM captured for the callback: whatever has focus now, a window, an OmniWM panel or nothing, must be the captured owner or this window, and a pending focus request must be absent, the captured request, or one for this window. Focus that moved away and came back can still pass.
+- `{ targetOf = id }` focuses the window only if workspace `id` is still the focused workspace and the window is still the one it focuses. Focus is also compared with the focus state Galene captured for the callback: whatever has focus now, a window, a Galene panel or nothing, must be the captured owner or this window, and a pending focus request must be absent, the captured request, or one for this window. Focus that moved away and came back can still pass.
 - `{ nativeFullscreen = true }` focuses it only if it still sits in its own fullscreen Space.
 
 When a check fails, nothing happens, so a callback that was still queued can't pull you back after you've moved on.
@@ -368,13 +368,13 @@ When a check fails, nothing happens, so a callback that was still queued can't p
 | `move-to-workspace` | `workspaceId`, the UUID of an existing Niri workspace |
 | `place-in-own-column` | `slot`, a positive safe integer starting at 1 |
 
-Both actions accept an optional `fromWorkspaceId` UUID. OmniWM checks that the window is still on that workspace when the batch applies. Use `id` from the `workspaces` read for both workspace fields.
+Both actions accept an optional `fromWorkspaceId` UUID. Galene checks that the window is still on that workspace when the batch applies. Use `id` from the `workspaces` read for both workspace fields.
 
-A move puts the window in its own column at the destination's end. Moving to the same workspace does nothing. An own-column row uses the order after the preceding rows, and a slot past the last column places it last. If a move takes a workspace's remembered selection, OmniWM picks a window that stays behind, if one remains. A batch refuses to move the focused window or a window about to get focus to another workspace. An own-column row can reposition either window within its workspace while preserving selection and focus.
+A move puts the window in its own column at the destination's end. Moving to the same workspace does nothing. An own-column row uses the order after the preceding rows, and a slot past the last column places it last. If a move takes a workspace's remembered selection, Galene picks a window that stays behind, if one remains. A batch refuses to move the focused window or a window about to get focus to another workspace. An own-column row can reposition either window within its workspace while preserving selection and focus.
 
-The batch applies only to eligible tiled Niri windows, including those on background OmniWM workspaces. Floating windows, scratchpads, hosted windows, minimized or app-hidden windows, and fullscreen windows are refused. A window on an inactive macOS Space can be refused, as can an active drag, resize or swipe affecting a touched workspace.
+The batch applies only to eligible tiled Niri windows, including those on background Galene workspaces. Floating windows, scratchpads, hosted windows, minimized or app-hidden windows, and fullscreen windows are refused. A window on an inactive macOS Space can be refused, as can an active drag, resize or swipe affecting a touched workspace.
 
-A batch either updates all window memberships and columns together or leaves them as they were. A refusal identifies the row and stops the remaining actions in the callback. Earlier actions outside the batch keep their effects. After the model change, OmniWM asks macOS to apply the new frames. Frames can settle at different times on separate displays.
+A batch either updates all window memberships and columns together or leaves them as they were. A refusal identifies the row and stops the remaining actions in the callback. Earlier actions outside the batch keep their effects. After the model change, Galene asks macOS to apply the new frames. Frames can settle at different times on separate displays.
 
 ### Destination tables
 
@@ -386,7 +386,7 @@ A batch either updates all window memberships and columns together or leaves the
 
 ## Window marks
 
-`init.luau` and [`omniwmctl window mark`](https://omniwm.app/reference/cli/actions/#window-marks) share one set of named windows across workspaces. A window can have several names. Marks survive a script reload and disappear when the window closes or OmniWM quits. Run `omniwmctl window mark list` to see them, or declare `{ reads = { "marks" } }` to read `ctx.marks` in a callback.
+`init.luau` and [`omniwmctl window mark`](https://omniwm.app/reference/cli/actions/#window-marks) share one set of named windows across workspaces. A window can have several names. Marks survive a script reload and disappear when the window closes or Galene quits. Run `omniwmctl window mark list` to see them, or declare `{ reads = { "marks" } }` to read `ctx.marks` in a callback.
 
 `omniwm.dispatch("mark", action, name)` takes one of these actions:
 
@@ -397,7 +397,7 @@ A batch either updates all window memberships and columns together or leaves the
 | `summon` | Brings the marked tiled window beside the window the callback saw in focus. That anchor must still be focused and selected in the layout on the same workspace. A pending focus request for another window, a hidden or floating target, or summoning the anchor itself can refuse the action. |
 | `remove` | Removes the name. An unknown name is refused. |
 
-Names are strings. OmniWM trims whitespace at the edges and compares the remaining UTF-8 bytes exactly. Empty names and names containing control characters after trimming are refused. Mark actions require enabled automation and a closed Overview. A refusal shows its reason and source line in the config notice and stops the remaining actions in that callback.
+Names are strings. Galene trims whitespace at the edges and compares the remaining UTF-8 bytes exactly. Empty names and names containing control characters after trimming are refused. Mark actions require enabled automation and a closed Overview. A refusal shows its reason and source line in the config notice and stops the remaining actions in that callback.
 
 ## Workspace actions
 
@@ -412,7 +412,7 @@ A number, or a string of digits, always means a raw workspace ID, even when anot
 | Action | Arguments after the target | What it does |
 | --- | --- | --- |
 | `focus-name` | None | Switches to the workspace. Focusing the workspace you're on changes nothing. |
-| `move-to-monitor` | `"left"`, `"right"`, `"up"` or `"down"`, then an optional `{ force = true }` | Moves the workspace to the next display in that direction from the display it's on now. A workspace assigned to a display in Settings stays there unless you pass `force`. A forced move lasts until the workspace returns to its assigned display, the settings are applied again or OmniWM restarts. |
+| `move-to-monitor` | `"left"`, `"right"`, `"up"` or `"down"`, then an optional `{ force = true }` | Moves the workspace to the next display in that direction from the display it's on now. A workspace assigned to a display in Settings stays there unless you pass `force`. A forced move lasts until the workspace returns to its assigned display, the settings are applied again or Galene restarts. |
 | `rename` | A display name | Sets the name to show for the workspace. An empty name, or the raw ID, restores the default. The workspace must be in Settings. |
 | `scroll` | A signed, finite offset in points, then optional `{ animate = false }` | Scrolls relative to the active column on a visible Niri workspace. The offset is clamped to Niri's bounds. Animation defaults to on and follows the app's motion setting. A single-window workspace stays in place. |
 
@@ -433,7 +433,7 @@ Hand-edited rules and one shortcut per action live in `settings.luau` and the Se
 
 A title rule is checked again when a window's title changes.
 
-**Let an app keep some shortcuts.** `passThrough` lists shortcuts that go to the app instead of OmniWM while a matching window has focus. Here Option+H and Option+L reach Ghostty:
+**Let an app keep some shortcuts.** `passThrough` lists shortcuts that go to the app instead of Galene while a matching window has focus. Here Option+H and Option+L reach Ghostty:
 
 ```luau
 omniwm.rule {
@@ -442,7 +442,7 @@ omniwm.rule {
 }
 ```
 
-- **Names:** the same as `keymap.set`, up to 64 per rule. A name OmniWM doesn't recognize rejects the load.
+- **Names:** the same as `keymap.set`, up to 64 per rule. A name Galene doesn't recognize rejects the load.
 - **Several rules:** when more than one rule matches the window, the app gets the shortcuts from all of them.
 - **Global shortcuts only:** mouse bindings, and keys in key modes, Prefix and Window mode, work as usual.
 
@@ -452,9 +452,9 @@ omniwm.rule {
 
 - Omit the target or pass `nil` to use the managed window that had focus when the callback was queued. It must still have focus on the same workspace when the action runs.
 - Pass `{ windowId = id }` to target one window by its `init.luau` ID.
-- Pass `{ pid = pid }` to target a process that already has a managed window. The PID must be a positive integer. Like [`omniwmctl rule apply --pid`](https://omniwm.app/reference/cli/rules/#rule-actions), OmniWM also checks windows of that process from the Accessibility inventory. The per-app AX window query has a 0.5-second timeout.
+- Pass `{ pid = pid }` to target a process that already has a managed window. The PID must be a positive integer. Like [`omniwmctl rule apply --pid`](https://omniwm.app/reference/cli/rules/#rule-actions), Galene also checks windows of that process from the Accessibility inventory. The per-app AX window query has a 0.5-second timeout.
 
-The action needs enabled automation and a closed Overview. The callback waits for the re-evaluation before continuing. Evaluating at least one window counts as success even when the rules change nothing or native admission defers work. If the target is missing or stale, or the config is retired during evaluation, OmniWM refuses the action and stops the rest of the callback. A deferred retry can apply native automatic rules after the config is retired, but it loses permission to move an existing window to a rule’s workspace or scratchpad.
+The action needs enabled automation and a closed Overview. The callback waits for the re-evaluation before continuing. Evaluating at least one window counts as success even when the rules change nothing or native admission defers work. If the target is missing or stale, or the config is retired during evaluation, Galene refuses the action and stops the rest of the callback. A deferred retry can apply native automatic rules after the config is retired, but it loses permission to move an existing window to a rule’s workspace or scratchpad.
 
 **Re-apply rules to the focused app after editing a rule.** Register this command:
 
@@ -471,12 +471,12 @@ end, { reads = { "workspaceWindows", "details" } })
 
 ## Initial placement
 
-`omniwm.placement { … }` chooses where a new tiled window opens in OmniWM's first layout. Declare policies at load time. The first policy whose `match` fields all match wins. Omit `match` to match every eligible window.
+`omniwm.placement { … }` chooses where a new tiled window opens in Galene's first layout. Declare policies at load time. The first policy whose `match` fields all match wins. Omit `match` to match every eligible window.
 
 - Match the app by `bundleId` and the ordinary destination by `workspace` or `display`. Use exact names. A workspace can match its raw name or the display name you configured for it. Displays with the same name match the same policies.
-- Set the outer `workspace` field to send the window to an existing workspace. Use its raw name or a unique configured display name. If that workspace is missing or unavailable when the window opens, OmniWM uses its ordinary placement. A policy needs a `workspace` or a `niri` field.
+- Set the outer `workspace` field to send the window to an existing workspace. Use its raw name or a unique configured display name. If that workspace is missing or unavailable when the window opens, Galene uses its ordinary placement. A policy needs a `workspace` or a `niri` field.
 - Choose the usual Niri action with `niri.otherwise`. With `niri.atColumnCount = { count = n, action = … }`, its action takes over when the destination already has at least `n` populated columns. Offscreen columns count. Each new window sees the columns created by earlier arrivals in the same layout.
-- Use `{ kind = "default" }` for ordinary placement. `{ kind = "own-column" }` opens a new column with the usual sizing, optionally with `tabbed = true`. `{ kind = "focused-tab" }` adds and selects a tab in the column of the window that had focus at create time. The captured window is the anchor even if focus goes elsewhere. If it closes, moves out of the destination, or becomes ineligible, OmniWM uses ordinary placement.
+- Use `{ kind = "default" }` for ordinary placement. `{ kind = "own-column" }` opens a new column with the usual sizing, optionally with `tabbed = true`. `{ kind = "focused-tab" }` adds and selects a tab in the column of the window that had focus at create time. The captured window is the anchor even if focus goes elsewhere. If it closes, moves out of the destination, or becomes ineligible, Galene uses ordinary placement.
 
 A workspace assignment in a window rule keeps its destination. A Niri policy can still choose a slot there. Tracked parents and restored windows keep their native placement. Policies apply to newly opened ordinary tiled windows, including windows a rule forces to tile. Dwindle uses its ordinary layout in the chosen workspace. Floating, scratchpad, fullscreen and already managed windows keep their normal handling. `window.open` observes the admission.
 
@@ -515,11 +515,11 @@ The 16-timer limit includes timers declared at load, timers created by callbacks
 - **Reading:** `omniwm.store.get(key)` returns the value, or `nil`. A table comes back as a new copy, nested tables included, so changing it changes nothing until you `set` it.
 - **Saving:** `omniwm.store.set(key, value)` takes a boolean, a finite number, a string, or a table of these, and tables can hold tables. For example, `{ apps = { "com.apple.Safari" }, options = { enabled = true } }`. `set(key, nil)` removes the key, as `omniwm.store.clear(key)` does, and `omniwm.store.clear()` removes them all.
 - **Lists and tables:** keys 1, 2, 3 and so on make a list, and string keys make a table. `{}` is an empty table. Keys inside a table follow the same rule as store keys. Mixed keys, gaps and a table that contains itself are refused.
-- **When it's saved:** a callback sees its own changes right away. OmniWM saves them together when the callback succeeds, and a failed callback saves nothing. If the saved file would pass 64 KiB, the save fails and the old file stays. Setting the value a key already has writes nothing.
+- **When it's saved:** a callback sees its own changes right away. Galene saves them together when the callback succeeds, and a failed callback saves nothing. If the saved file would pass 64 KiB, the save fails and the old file stays. Setting the value a key already has writes nothing.
 - **Keys:** 1 to 64 letters, digits, `.`, `_` and `-`, and case matters. Dotted keys such as `work.apps` keep modules apart.
 - **The file:** `~/.local/state/omniwm/script-store.json` by default. If its contents aren't valid, `get`, `set` and `clear(key)` report an error and leave it alone, and `omniwm.store.clear()` starts over. If the file can't be read at all, for example because of its permissions, every store call reports that and nothing replaces it. If a save fails, the callback reports an error at its first change and its actions don't run.
 
-A window ID lasts only while OmniWM runs, so save bundle IDs or names instead.
+A window ID lasts only while Galene runs, so save bundle IDs or names instead.
 
 ## Limits
 
@@ -661,7 +661,7 @@ omniwm.command("Move Work Right", function(ctx: ConfigContext)
 end, { reads = { "workspaces", "details" } })
 ```
 
-**Count the apps on each workspace.** Run **Show Workspace Apps** to see how many apps each workspace has on the display OmniWM acts on.
+**Count the apps on each workspace.** Run **Show Workspace Apps** to see how many apps each workspace has on the display Galene acts on.
 
 ```lua
 omniwm.command("Show Workspace Apps", function(ctx: ConfigContext)
@@ -816,7 +816,7 @@ end)
 
 Use `wm.act.openApp`, `wm.act.launch` or `wm.act.notify` whenever you need an action to bind or save. A callback can build one too, then dispatch it later while the same config is loaded. Identical actions share storage.
 
-Inside a callback, `wm.openApp`, `wm.launch` and `wm.notify` queue effects. OmniWM performs them in order when the callback succeeds and discards them if it fails.
+Inside a callback, `wm.openApp`, `wm.launch` and `wm.notify` queue effects. Galene performs them in order when the callback succeeds and discards them if it fails.
 
 **Vim-style keys alongside the defaults.** Option with H, J, K or L focuses, and adding Shift moves the window.
 
@@ -1166,7 +1166,7 @@ equalize("Control+Option+Shift+2", "50%")
 equalize("Control+Option+Shift+3", "33.333%")
 ```
 
-**Summon a group of apps.** These rules put Slack, Discord and Telegram in scratchpad slot 2 as OmniWM starts managing their windows, and Control + Option + Shift + C shows or hides them together on the workspace you're on. Use the same slot number in both places. The windows float while they're in the slot.
+**Summon a group of apps.** These rules put Slack, Discord and Telegram in scratchpad slot 2 as Galene starts managing their windows, and Control + Option + Shift + C shows or hides them together on the workspace you're on. Use the same slot number in both places. The windows float while they're in the slot.
 
 ```lua
 local wm = omniwm

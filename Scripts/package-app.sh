@@ -4,7 +4,7 @@ set -euo pipefail
 CONFIG="${1:-release}"
 SIGN_AND_NOTARIZE="${2:-true}"
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-APP_NAME="${OMNIWM_APP_NAME:-OmniWM}"
+APP_NAME="${OMNIWM_APP_NAME:-Galene}"
 BUNDLE_ID="${OMNIWM_BUNDLE_ID:-com.barut.OmniWM}"
 case "$APP_NAME" in
   .|..|*/*)
@@ -17,18 +17,18 @@ SWIFT_BUILD_ARGS=(-c "$CONFIG" --arch arm64)
 
 # Signing identity and notarization profile
 SIGNING_IDENTITY="${OMNIWM_SIGNING_IDENTITY:-Developer ID Application: Oliver Nikolic (VF8LDJRGFM)}"
-NOTARIZE_PROFILE="${OMNIWM_NOTARIZE_PROFILE:-OmniWM-Notarize}"
-ENTITLEMENTS="$ROOT_DIR/OmniWM.entitlements"
+NOTARIZE_PROFILE="${OMNIWM_NOTARIZE_PROFILE:-Galene-Notarize}"
+ENTITLEMENTS="$ROOT_DIR/Galene.entitlements"
 
 if [ "$SIGN_AND_NOTARIZE" = "true" ]; then
   echo "Running release checks..."
   make -C "$ROOT_DIR" release-check
 fi
 
-echo "Building OmniWM arm64 binary ($CONFIG)..."
+echo "Building Galene arm64 binary ($CONFIG)..."
 swift build "${SWIFT_BUILD_ARGS[@]}"
 BUILD_DIR="$(swift build "${SWIFT_BUILD_ARGS[@]}" --show-bin-path)"
-EXECUTABLE="$BUILD_DIR/OmniWM"
+EXECUTABLE="$BUILD_DIR/Galene"
 CLI_EXECUTABLE="$BUILD_DIR/omniwmctl"
 
 echo "Verifying arm64 binaries..."
@@ -40,12 +40,12 @@ rm -rf "$APP_DIR"
 mkdir -p "$APP_DIR/Contents/MacOS"
 mkdir -p "$APP_DIR/Contents/Resources"
 
-cp "$EXECUTABLE" "$APP_DIR/Contents/MacOS/OmniWM"
+cp "$EXECUTABLE" "$APP_DIR/Contents/MacOS/Galene"
 cp "$CLI_EXECUTABLE" "$APP_DIR/Contents/MacOS/omniwmctl"
 cp "$ROOT_DIR/Info.plist" "$APP_DIR/Contents/Info.plist"
 if command -v plutil >/dev/null 2>&1; then
   plutil -replace OMNIWMGitHash -string "$(git -C "$ROOT_DIR" rev-parse --short HEAD 2>/dev/null || echo SNAPSHOT)" "$APP_DIR/Contents/Info.plist"
-  if [ "$APP_NAME" != "OmniWM" ] || [ "$BUNDLE_ID" != "com.barut.OmniWM" ]; then
+  if [ "$APP_NAME" != "Galene" ] || [ "$BUNDLE_ID" != "com.barut.OmniWM" ]; then
     plutil -replace CFBundleIdentifier -string "$BUNDLE_ID" "$APP_DIR/Contents/Info.plist"
     plutil -replace CFBundleName -string "$APP_NAME" "$APP_DIR/Contents/Info.plist"
     plutil -replace CFBundleDisplayName -string "$APP_NAME" "$APP_DIR/Contents/Info.plist"
@@ -53,10 +53,10 @@ if command -v plutil >/dev/null 2>&1; then
 fi
 cp "$ROOT_DIR/Resources/AppIcon.icns" "$APP_DIR/Contents/Resources/AppIcon.icns"
 mkdir -p "$APP_DIR/Contents/Resources/Licenses"
-cp "$ROOT_DIR/Sources/OmniWMLuau/LICENSE.txt" "$APP_DIR/Contents/Resources/Licenses/Luau-LICENSE.txt"
-cp "$ROOT_DIR/Sources/OmniWMLuau/lua_LICENSE.txt" "$APP_DIR/Contents/Resources/Licenses/Lua-LICENSE.txt"
+cp "$ROOT_DIR/Sources/GaleneLuau/LICENSE.txt" "$APP_DIR/Contents/Resources/Licenses/Luau-LICENSE.txt"
+cp "$ROOT_DIR/Sources/GaleneLuau/lua_LICENSE.txt" "$APP_DIR/Contents/Resources/Licenses/Lua-LICENSE.txt"
 cp "$ROOT_DIR/Resources/Licenses/"*.txt "$APP_DIR/Contents/Resources/Licenses/"
-cp -R "$BUILD_DIR/OmniWM_OmniWM.bundle" "$APP_DIR/Contents/Resources/"
+cp -R "$BUILD_DIR/Galene_Galene.bundle" "$APP_DIR/Contents/Resources/"
 
 if command -v plutil >/dev/null 2>&1; then
   plutil -lint "$APP_DIR/Contents/Info.plist" >/dev/null
@@ -65,14 +65,14 @@ fi
 if [ "$SIGN_AND_NOTARIZE" = "true" ]; then
   echo "Signing $APP_DIR with hardened runtime..."
   codesign --force --options runtime --sign "$SIGNING_IDENTITY" --timestamp "$APP_DIR/Contents/MacOS/omniwmctl"
-  codesign --force --options runtime --entitlements "$ENTITLEMENTS" --sign "$SIGNING_IDENTITY" --timestamp "$APP_DIR/Contents/MacOS/OmniWM"
+  codesign --force --options runtime --entitlements "$ENTITLEMENTS" --sign "$SIGNING_IDENTITY" --timestamp "$APP_DIR/Contents/MacOS/Galene"
   codesign --force --options runtime --entitlements "$ENTITLEMENTS" --sign "$SIGNING_IDENTITY" --timestamp "$APP_DIR"
 
   echo "Verifying signature..."
   codesign --verify --verbose "$APP_DIR"
 
   echo "Creating ZIP for notarization..."
-  ZIP_PATH="$ROOT_DIR/dist/OmniWM.zip"
+  ZIP_PATH="$ROOT_DIR/dist/Galene.zip"
   rm -f "$ZIP_PATH"
   ditto -c -k --keepParent "$APP_DIR" "$ZIP_PATH"
 
@@ -99,7 +99,7 @@ elif [ "$SIGN_AND_NOTARIZE" = "dev" ]; then
   fi
   echo "Signing $APP_DIR for development (identity: $IDENTITY)..."
   codesign --force --sign "$IDENTITY" "$APP_DIR/Contents/MacOS/omniwmctl"
-  codesign --force --entitlements "$ENTITLEMENTS" --sign "$IDENTITY" "$APP_DIR/Contents/MacOS/OmniWM"
+  codesign --force --entitlements "$ENTITLEMENTS" --sign "$IDENTITY" "$APP_DIR/Contents/MacOS/Galene"
   codesign --force --entitlements "$ENTITLEMENTS" --sign "$IDENTITY" "$APP_DIR"
   codesign --verify --verbose "$APP_DIR"
   echo "Done. Launch with 'open $APP_DIR' so LaunchServices assigns the app identity."

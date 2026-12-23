@@ -8,18 +8,18 @@ let usesXCTestStandIn = ProcessInfo.processInfo.environment["OMNIWM_XCTEST_STAND
 )
 
 let package = Package(
-    name: "OmniWM",
+    name: "Galene",
     platforms: [
         .macOS(.v26)
     ],
     products: [
         .executable(
-            name: "OmniWM",
-            targets: ["OmniWMApp"]
+            name: "Galene",
+            targets: ["GaleneApp"]
         ),
         .executable(
             name: "omniwmctl",
-            targets: ["OmniWMCtl"]
+            targets: ["GaleneCtl"]
         )
     ],
     dependencies: [
@@ -27,31 +27,31 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "OmniWMAutomation",
+            name: "GaleneAutomation",
             swiftSettings: [
                 .swiftLanguageMode(.v6),
                 .treatAllWarnings(as: .error)
             ]
         ),
         .target(
-            name: "OmniWMIPC",
-            dependencies: ["OmniWMAutomation"],
-            path: "Sources/OmniWMIPC",
+            name: "GaleneIPC",
+            dependencies: ["GaleneAutomation"],
+            path: "Sources/GaleneIPC",
             swiftSettings: [
                 .swiftLanguageMode(.v6),
                 .treatAllWarnings(as: .error)
             ]
         ),
         .target(
-            name: "OmniWMLayerCorners",
-            path: "Sources/OmniWMLayerCorners",
+            name: "GaleneLayerCorners",
+            path: "Sources/GaleneLayerCorners",
             cSettings: [
                 .treatAllWarnings(as: .error)
             ]
         ),
         .target(
-            name: "OmniWMLuau",
-            path: "Sources/OmniWMLuau",
+            name: "GaleneLuau",
+            path: "Sources/GaleneLuau",
             exclude: ["LICENSE.txt", "lua_LICENSE.txt", "VERSION", "Bytecode/src/BytecodeGraph.cpp"],
             cxxSettings: [
                 .headerSearchPath("Common/include"),
@@ -66,27 +66,27 @@ let package = Package(
             ]
         ),
         .target(
-            name: "OmniWMScriptHost",
-            dependencies: ["OmniWMLuau"],
-            path: "Sources/OmniWMScriptHost",
+            name: "GaleneScriptHost",
+            dependencies: ["GaleneLuau"],
+            path: "Sources/GaleneScriptHost",
             cxxSettings: [
-                .headerSearchPath("../OmniWMLuau/Ast/include"),
-                .headerSearchPath("../OmniWMLuau/Common/include"),
+                .headerSearchPath("../GaleneLuau/Ast/include"),
+                .headerSearchPath("../GaleneLuau/Common/include"),
                 .unsafeFlags(["-O2"], .when(configuration: .debug)),
                 .treatAllWarnings(as: .error),
                 .treatWarning("unused-command-line-argument", as: .warning)
             ] + (liveChecks ? [.define("OMNIWM_LIVE_CHECKS")] : [])
         ),
         .target(
-            name: "OmniWM",
+            name: "Galene",
             dependencies: [
-                "OmniWMAutomation",
-                "OmniWMIPC",
-                "OmniWMLayerCorners",
-                "OmniWMScriptHost",
+                "GaleneAutomation",
+                "GaleneIPC",
+                "GaleneLayerCorners",
+                "GaleneScriptHost",
                 .product(name: "TOML", package: "swift-toml")
             ],
-            path: "Sources/OmniWM",
+            path: "Sources/Galene",
             resources: [
                 .process("Resources")
             ],
@@ -108,9 +108,9 @@ let package = Package(
             ]
         ),
         .executableTarget(
-            name: "OmniWMApp",
-            dependencies: ["OmniWM"],
-            path: "Sources/OmniWMApp",
+            name: "GaleneApp",
+            dependencies: ["Galene"],
+            path: "Sources/GaleneApp",
             swiftSettings: [
                 .swiftLanguageMode(.v6),
                 .treatAllWarnings(as: .error)
@@ -125,9 +125,9 @@ let package = Package(
             ]
         ),
         .executableTarget(
-            name: "OmniWMCtl",
-            dependencies: ["OmniWMAutomation", "OmniWMIPC"],
-            path: "Sources/OmniWMCtl",
+            name: "GaleneCtl",
+            dependencies: ["GaleneAutomation", "GaleneIPC"],
+            path: "Sources/GaleneCtl",
             swiftSettings: [
                 .swiftLanguageMode(.v6),
                 .treatAllWarnings(as: .error)
@@ -138,7 +138,7 @@ let package = Package(
 )
 
 let testDependencies: [Target.Dependency] = [
-    "OmniWM", "OmniWMAutomation", "OmniWMCtl", "OmniWMLayerCorners", "OmniWMScriptHost", "ProgramCaptureFixture"
+    "Galene", "GaleneAutomation", "GaleneCtl", "GaleneLayerCorners", "GaleneScriptHost", "ProgramCaptureFixture"
 ]
 let testResources: [Resource] = [.copy("Fixtures")]
 let testSettings: [SwiftSetting] = [
@@ -149,26 +149,26 @@ let testSettings: [SwiftSetting] = [
 if usesXCTestStandIn {
     // Only the test runner of Xcode can link the code of a program, so the stand-in builds the CLI as a library.
     package.products.removeAll { $0.name == "omniwmctl" }
-    package.targets.removeAll { $0.name == "OmniWMCtl" }
+    package.targets.removeAll { $0.name == "GaleneCtl" }
     package.targets += [
         .target(
-            name: "OmniWMCtl",
-            dependencies: ["OmniWMAutomation", "OmniWMIPC"],
-            path: "Sources/OmniWMCtl",
+            name: "GaleneCtl",
+            dependencies: ["GaleneAutomation", "GaleneIPC"],
+            path: "Sources/GaleneCtl",
             exclude: ["CLIEntry.swift"],
             swiftSettings: testSettings
         ),
         .target(name: "XCTest", path: "Tests/XCTestStandIn/XCTest", swiftSettings: testSettings),
         .target(
-            name: "OmniWMTests",
+            name: "GaleneTests",
             dependencies: testDependencies + ["XCTest"],
-            path: "Tests/OmniWMTests",
+            path: "Tests/GaleneTests",
             resources: testResources,
             swiftSettings: testSettings
         ),
         .executableTarget(
             name: "omniwm-tests",
-            dependencies: ["OmniWMTests", "XCTest"],
+            dependencies: ["GaleneTests", "XCTest"],
             path: "Tests/XCTestStandIn/Runner",
             swiftSettings: testSettings
         ),
@@ -188,9 +188,9 @@ if usesXCTestStandIn {
 } else {
     package.targets.append(
         .testTarget(
-            name: "OmniWMTests",
+            name: "GaleneTests",
             dependencies: testDependencies,
-            path: "Tests/OmniWMTests",
+            path: "Tests/GaleneTests",
             resources: testResources,
             swiftSettings: testSettings
         )

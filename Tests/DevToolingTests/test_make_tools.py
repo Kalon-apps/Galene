@@ -106,6 +106,6 @@ class MakeToolTests(unittest.TestCase):
                 env={**os.environ, "PATH": f"{decoys}:/usr/bin:/bin", "OMNIWM_DEV_TOOLS": shell_tools.name},
             )
             self.assertNotEqual(doctor.returncode, 0)
-            self.assertIn("Building OmniWM requires macOS", doctor.stderr)
+            self.assertIn("Building Galene requires macOS", doctor.stderr)
             for name in ("swiftformat", "swiftlint"):
                 self.assertIn(f"{name}: {versions[name.upper() + '_VERSION']} ({shell_tools}/bin/{name})", doctor.stdout)

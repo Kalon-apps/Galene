@@ -114,7 +114,7 @@ class CIWorkflowTests(unittest.TestCase):
                 result = subprocess.run(["/bin/bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script],
                                         capture_output=True, text=True, env={**os.environ, "PATH": f"{tmp}:{os.environ['PATH']}",
                                         "PR_NUMBER": number, "EVENT_SHA": event_sha, "GITHUB_EVENT_NAME": event,
-                                        "GH_REPO": "OmniNull/OmniWM", "GH_TOKEN": "fixture", "GITHUB_OUTPUT": str(output),
+                                        "GH_REPO": "OmniNull/Galene", "GH_TOKEN": "fixture", "GITHUB_OUTPUT": str(output),
                                         "CALLS": str(calls), "ANSWERS": "\n".join(map(json.dumps, answers)),
                                         "QUERY_STATUS": str(status)})
                 self.assertEqual(result.returncode == 0, expected is not None, result.stdout + result.stderr)
@@ -122,7 +122,7 @@ class CIWorkflowTests(unittest.TestCase):
                 requests = calls.read_text().splitlines() if calls.exists() else []
                 self.assertEqual(len(requests), len(answers))
                 for request in requests:
-                    self.assertTrue(request.startswith(f"gh api repos/OmniNull/OmniWM/pulls/{number} --jq "), request)
+                    self.assertTrue(request.startswith(f"gh api repos/OmniNull/Galene/pulls/{number} --jq "), request)
                 if error:
                     self.assertIn(error, result.stdout)
 

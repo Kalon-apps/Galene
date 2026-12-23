@@ -1,5 +1,5 @@
 {
-  description = "OmniWM developer tooling";
+  description = "Galene developer tooling";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
 
@@ -45,7 +45,7 @@
         pkgs: name: version: url: sha256:
         unzipped pkgs name version url sha256 "install -Dm755 ${name} $out/bin/${name}";
 
-      vendoredLuau = lib.splitString " " (lib.removeSuffix "\n" (builtins.readFile ./Sources/OmniWMLuau/VERSION));
+      vendoredLuau = lib.splitString " " (lib.removeSuffix "\n" (builtins.readFile ./Sources/GaleneLuau/VERSION));
 
       luauCheck =
         pkgs:

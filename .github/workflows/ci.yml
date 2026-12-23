@@ -1,4 +1,4 @@
-name: OmniWM CI
+name: Galene CI
 
 on:
   pull_request:

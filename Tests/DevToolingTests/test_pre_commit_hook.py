@@ -10,7 +10,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOLS = Path(os.environ.get("OMNIWM_DEV_TOOLS") or ROOT / ".cache/flake-tools")
-GOOD_SWIFT = (ROOT / "Sources/OmniWMIPC/IPCSocketPath.swift").read_text()
+GOOD_SWIFT = (ROOT / "Sources/GaleneIPC/IPCSocketPath.swift").read_text()
 
 
 class MissingAsset(BaseHTTPRequestHandler):
@@ -64,7 +64,7 @@ class PreCommitHookTests(unittest.TestCase):
         repo, git = self.make_repo()
         for script in ("generate_ipc_wire.py", "ipc_wire_models.py", "dev-tools.env"):
             shutil.copy2(ROOT / "Scripts" / script, repo / "Scripts")
-        for module in ("OmniWMIPC", "OmniWMAutomation"):
+        for module in ("GaleneIPC", "GaleneAutomation"):
             shutil.copytree(ROOT / "Sources" / module, repo / "Sources" / module)
         git("add", "Scripts", "Sources")
         baseline = self.commit(git, "-c", "core.hooksPath=/dev/null")
@@ -144,7 +144,7 @@ class PreCommitHookTests(unittest.TestCase):
 
     def test_ipc_check_compares_the_staged_models_and_encoders(self):
         repo, git = self.make_ipc_repo()
-        generated = repo / "Sources/OmniWMIPC/IPCJSONWriter+Models01.swift"
+        generated = repo / "Sources/GaleneIPC/IPCJSONWriter+Models01.swift"
         original = generated.read_text()
         outdated = original.replace(f"begin({ord('{')})", f"begin({ord('[')})", 1)
         self.assertNotEqual(original, outdated)
@@ -173,7 +173,7 @@ class PreCommitHookTests(unittest.TestCase):
     def test_ipc_check_runs_when_only_a_staged_automation_model_changes(self):
         repo, git = self.make_ipc_repo()
         model = next(
-            path for path in (repo / "Sources/OmniWMAutomation").glob("*.swift")
+            path for path in (repo / "Sources/GaleneAutomation").glob("*.swift")
             if "public struct IPCSizeChange:" in path.read_text()
         )
         original = model.read_text()
@@ -191,7 +191,7 @@ class PreCommitHookTests(unittest.TestCase):
 
     def test_ipc_check_ignores_intent_to_add_encoders(self):
         repo, git = self.make_ipc_repo()
-        extra = "Sources/OmniWMIPC/IPCJSONWriter+Models99.swift"
+        extra = "Sources/GaleneIPC/IPCJSONWriter+Models99.swift"
         (repo / extra).write_text("// in progress\n")
         intent = git("add", "-N", extra)
         self.assertEqual(intent.returncode, 0, intent.stderr)
@@ -211,8 +211,8 @@ class PreCommitHookTests(unittest.TestCase):
         result = self.commit(git)
 
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertFalse((repo / "Sources/OmniWMIPC").exists())
-        self.assertFalse((repo / "Sources/OmniWMAutomation").exists())
+        self.assertFalse((repo / "Sources/GaleneIPC").exists())
+        self.assertFalse((repo / "Sources/GaleneAutomation").exists())
 
     def test_ipc_check_rejects_a_formatter_that_differs_from_the_staged_pin(self):
         for stage_generator in (False, True):

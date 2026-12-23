@@ -15,11 +15,11 @@ from itertools import groupby
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TEST_TARGETS = ("OmniWMTests",)
+TEST_TARGETS = ("GaleneTests",)
 SHARDS = 4
 SHELL_SUITES = {
-    "OmniWMTests.CLICompletionSelectorTests", "OmniWMTests.CLICompletionTemplateTests",
-    "OmniWMTests.NuCompletionTests", "OmniWMTests.WorkspaceMoveIPCContractTests",
+    "GaleneTests.CLICompletionSelectorTests", "GaleneTests.CLICompletionTemplateTests",
+    "GaleneTests.NuCompletionTests", "GaleneTests.WorkspaceMoveIPCContractTests",
 }
 SECONDS = json.loads((ROOT / "Scripts/ci-suite-seconds.json").read_text())
 DEFAULT_SECONDS = 0.1
