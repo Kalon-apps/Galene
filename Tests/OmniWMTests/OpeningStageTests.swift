@@ -14,6 +14,7 @@ final class OpeningStageTests: XCTestCase {
 
         var glides: [Glide] = []
         var added: [WindowToken: CGRect] = [:]
+        var glidesWhenRedrawn: [Int] = []
         var redrawn: [WindowToken] = []
         var removedWithFade: TimeInterval?
 
@@ -24,7 +25,10 @@ final class OpeningStageTests: XCTestCase {
         }
 
         func add(_ token: WindowToken, _: CGImage?, at frame: CGRect, appears _: Bool) { added[token] = frame }
-        func redraw(_ token: WindowToken, as _: CGImage) { redrawn.append(token) }
+        func redraw(_ token: WindowToken, as _: CGImage) {
+            redrawn.append(token)
+            glidesWhenRedrawn.append(glides.count)
+        }
         func remove(fade: TimeInterval) { removedWithFade = fade }
     }
 
@@ -168,6 +172,37 @@ final class OpeningStageTests: XCTestCase {
         let glide = try XCTUnwrap(surface.glides.first)
         XCTAssertEqual(glide.moves, [old: .init(from: whole, to: left), new: .init(from: appPlace, to: right)])
         XCTAssertEqual(glide.duration, OpeningStage.glide / 2)
+        await finish()
+    }
+
+    /// The window manager often says the same thing twice.
+    func testTheSameLayoutAgainChangesNothing() async {
+        let stage = stage()
+        stage.cover(new, at: appPlace, current: alone)
+        stage.move(split()) { nil }
+        await passTime(OpeningStage.settleStep)
+        XCTAssertTrue(stage.move(split()) { nil })
+        await drawn()
+        XCTAssertEqual(Set(surfaces.first?.redrawn ?? []), [old, new])
+        XCTAssertEqual(surfaces.first?.glides.count, 1)
+        await finish()
+    }
+
+    /// A window that is still waited for when the layout changes again gets its picture after all.
+    func testAnotherLayoutForgetsNoPicture() async {
+        let stage = stage(), low = CGRect(x: 500, y: 0, width: 500, height: 300)
+        stage.move(split()) { self.alone }
+        stage.move(.init(frames: [old: left, new: low], speed: 1)) { nil }
+        await drawn()
+        XCTAssertEqual(Set(surfaces.first?.redrawn ?? []), [old, new])
+        await finish()
+    }
+
+    func testTheMovementBeginsBeforeTheNewPicturesAreShown() async {
+        let stage = stage()
+        stage.move(split()) { self.alone }
+        await drawn()
+        XCTAssertEqual(surfaces.first?.glidesWhenRedrawn, [1, 1], "a window that does not move yet cannot take one")
         await finish()
     }
 

@@ -33,7 +33,7 @@ final class OpeningStageLayersTests: XCTestCase {
         return context.makeImage()!
     }
 
-    private func layers(_ tiles: [(WindowToken, CGRect)]) throws -> OpeningStageLayers {
+    private func layers(_ tiles: [(WindowToken, CGRect)], picture own: CGImage? = nil) throws -> OpeningStageLayers {
         let layers = OpeningStageLayers(
             scene: .init(
                 workspaceId: WorkspaceDescriptor.ID(), displayId: 1, frame: Self.screen,
@@ -41,7 +41,7 @@ final class OpeningStageLayersTests: XCTestCase {
             ),
             pictures: .init(
                 backdrop: picture(Self.screen.size, plain: 1),
-                tiles: Dictionary(uniqueKeysWithValues: tiles.map { ($0.0, picture($0.1.size)) })
+                tiles: Dictionary(uniqueKeysWithValues: tiles.map { ($0.0, own ?? picture($0.1.size)) })
             ),
             scale: 1
         )
@@ -166,8 +166,8 @@ final class OpeningStageLayersTests: XCTestCase {
         )!
         context.addPath(CGPath(roundedRect: CGRect(origin: .zero, size: size), cornerWidth: 20, cornerHeight: 20, transform: nil))
         context.fillPath()
-        XCTAssertEqual(try XCTUnwrap(Look(context.makeImage()!)).corner, 20, accuracy: 3.5)
-        XCTAssertEqual(try XCTUnwrap(Look(picture(size))).corner, 0)
+        XCTAssertEqual(Look.corner(of: context.makeImage()!), 20, accuracy: 3.5)
+        XCTAssertEqual(Look.corner(of: picture(size)), 0)
     }
 
     func testNoFlashWhenAWindowCloses() throws {
@@ -249,15 +249,15 @@ final class OpeningStageLayersTests: XCTestCase {
         }
     }
 
-    private func redLayers() throws -> OpeningStageLayers {
+    private func redLayers(_ place: CGRect? = nil) throws -> OpeningStageLayers {
         let layers = OpeningStageLayers(
             scene: .init(
                 workspaceId: WorkspaceDescriptor.ID(), displayId: 1, frame: Self.screen,
-                tiles: [.init(token: one, frame: left), .init(token: two, frame: right)]
+                tiles: [.init(token: one, frame: place ?? left)] + (place == nil ? [.init(token: two, frame: right)] : [])
             ),
             pictures: .init(
                 backdrop: picture(Self.screen.size, plain: 0),
-                tiles: [one: picture(left.size, red: 0.8), two: picture(right.size)]
+                tiles: [one: picture((place ?? left).size, red: 0.8), two: picture(right.size)]
             ), scale: 1
         )
         try watch(layers)
@@ -293,6 +293,56 @@ final class OpeningStageLayersTests: XCTestCase {
         let film = try film(), last = film.frames.count - 1
         XCTAssertEqual(film.pixel(last, 44, 140)[2], 128, "the mark is as wide as before")
         XCTAssertLessThan(film.pixel(last, 48, 140)[2], 40)
+    }
+
+    /// The finished window is what is seen growing, from the very first picture.
+    func testAWindowThatGrowsShowsItsNewSelfAtOnce() throws {
+        let layers = try redLayers()
+        move(layers, [one: (left, whole)], leaving: [two])
+        layers.redraw(one, as: picture(whole.size, red: 0.6))
+        let film = try film()
+        for frame in film.frames.indices {
+            XCTAssertEqual(Double(film.pixel(frame, 100, 60)[0]), 153, accuracy: 3, "picture \(frame)")
+        }
+        let edge = edges(film)
+        XCTAssertEqual(Double(film.pixel(10, CGFloat(edge[10] - 3), 60)[0]), 153, accuracy: 3, "up to its moving edge")
+    }
+
+    /// Its new self is too small at first: the edge would be seen in the middle.
+    func testAWindowThatShrinksShowsItsNewSelfWhenItHasNearlyArrived() throws {
+        let layers = try redLayers(whole)
+        move(layers, [one: (whole, left)])
+        layers.redraw(one, as: picture(left.size, red: 0.6))
+        let film = try film()
+        XCTAssertEqual(Double(film.pixel(6, 100, 60)[0]), 204, accuracy: 3)
+        XCTAssertEqual(Double(film.pixel(film.frames.count - 1, 100, 60)[0]), 153, accuracy: 3)
+    }
+
+    /// Until then its own edge is drawn out, not a plain area.
+    func testAWindowThatGrowsWithoutANewPictureIsContinued() throws {
+        let context = CGContext(
+            data: nil, width: 141, height: 168, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        )!
+        for (height, red) in [(0, 0.2), (84, 0.8)] {
+            context.setFillColor(red: red, green: 0.1, blue: 0.1, alpha: 1)
+            context.fill(CGRect(x: 0, y: height, width: 141, height: 84))
+        }
+        let layers = try layers([(one, left)], picture: context.makeImage()!)
+        move(layers, [one: (left, whole)])
+        let film = try film(), last = film.frames.count - 1
+        XCTAssertEqual(Double(film.pixel(last, 220, 30)[0]), 51, accuracy: 3)
+        XCTAssertEqual(Double(film.pixel(last, 220, 150)[0]), 204, accuracy: 3)
+    }
+
+    func testTheTopOfAWindowThatGrowsStaysAsItIs() throws {
+        let low = CGRect(x: 6, y: 94, width: 288, height: 80)
+        let layers = try layers([(one, low)])
+        move(layers, [one: (low, whole)])
+        let film = try film(), last = film.frames.count - 1
+        XCTAssertEqual(film.pixel(last, 20, 138)[2], 128, "the mark is as high as before")
+        XCTAssertLessThan(film.pixel(last, 20, 130)[2], 40)
+        XCTAssertLessThan(film.pixel(last, 20, 20)[2], 40)
     }
 
     func testAFreshPictureReplacesTheOldOneButAnEmptyOneDoesNot() throws {

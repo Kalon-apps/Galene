@@ -16,10 +16,14 @@ final class OpeningStageLayers {
     /// What lies over what, from the bottom up.
     private static let old: CGFloat = -3, overOld: CGFloat = -2, standing: CGFloat = -1, going: CGFloat = 0
     private static let moving: CGFloat = 1, new: CGFloat = 2
+    /// This much of a window belongs to its border.
+    private static let edge: CGFloat = 20
 
-    /// A window that moves: a coloured sheet with its shadow, and inside it the pictures, cut at its edges.
+    /// A window that moves: its shadow, and inside it the pictures, cut at its edges.
     private struct Box {
-        let layer = CALayer(), inside = CALayer()
+        let layer = CALayer(), inside = CALayer(), content: CALayer
+        /// Its size when it began to move, and when it may show itself in a smaller one.
+        var start: CGSize, shrunk: CFTimeInterval = 0
     }
 
     private let origin: CGPoint
@@ -27,7 +31,6 @@ final class OpeningStageLayers {
     /// The old screen, window by window.
     private var stills: [WindowToken: CALayer] = [:]
     private var boxes: [WindowToken: Box] = [:]
-    private var looks: [WindowToken: Look] = [:]
     /// Windows that have not drawn anything yet, and where they will be.
     private var waiting: [WindowToken: CGRect] = [:]
     private var count = 0
@@ -49,7 +52,7 @@ final class OpeningStageLayers {
             for tile in scene.tiles {
                 guard let picture = pictures.tiles[tile.token] else { continue }
                 let layer = still(picture, local(tile.frame))
-                giveShadow(layer, corner: Look(picture)?.corner ?? 0)
+                giveShadow(layer, corner: Look.corner(of: picture))
                 stills[tile.token] = layer
                 root.addSublayer(layer)
             }
@@ -65,12 +68,12 @@ final class OpeningStageLayers {
 
     /// A window that is new on the screen, where its app has put it.
     func add(_ token: WindowToken, _ picture: CGImage?, at frame: CGRect, appears: Bool) {
-        guard let picture, let look = Look(picture), !look.isPlain else {
+        guard let picture, !Look.isPlain(picture) else {
             waiting[token] = frame
             return
         }
         without {
-            let box = box(token, picture, look, frame)
+            let box = box(token, picture, frame)
             if appears { animate(box.layer, "opacity", from: Float(0), to: Float(1), OpeningStage.redrawFade) }
         }
     }
@@ -87,7 +90,11 @@ final class OpeningStageLayers {
         animate(root, "speedOfNothing", from: 0, to: 0, duration)
         for (token, move) in moves {
             if waiting[token] != nil { waiting[token] = move.to }
-            guard let box = boxes[token] ?? lift(token, from: move.from) else { continue }
+            guard var box = boxes[token] ?? lift(token, from: move.from) else { continue }
+            let now = box.layer.presentation()?.bounds.size ?? box.layer.bounds.size
+            box.start = now
+            box.shrunk = CACurrentMediaTime() + duration * OpeningStage.shrunk
+            boxes[token] = box
             glide(box, to: local(move.to), duration)
         }
         showGaps(between: places)
@@ -107,21 +114,34 @@ final class OpeningStageLayers {
         CATransaction.commit()
     }
 
-    /// The window has drawn itself in its new size: the fresh picture fades in over the old one.
+    /// The window has drawn itself in its new size. From now on this is what moves: a window that grows shows
+    /// its new self up to its moving edge. One that shrinks is still larger than that, so it waits.
     func redraw(_ token: WindowToken, as picture: CGImage) {
-        guard let look = Look(picture) else { return }
         // An app that has only just begun shows an empty window. Better the old picture than a flash.
-        if look.isPlain, looks[token]?.isPlain == false { return }
+        if boxes[token] != nil, Look.isPlain(picture) { return }
         without {
             if let place = waiting.removeValue(forKey: token) {
-                animate(box(token, picture, look, place).layer, "opacity", from: Float(0), to: Float(1), OpeningStage.redrawFade)
+                animate(box(token, picture, place).layer, "opacity", from: Float(0), to: Float(1), OpeningStage.redrawFade)
             } else if let box = boxes[token] {
-                let layer = content(picture)
+                let layer = content(picture), size = layer.frame.size, start = box.start
                 box.inside.addSublayer(layer)
-                looks[token] = look
-                animate(layer, "opacity", from: Float(0), to: Float(1), OpeningStage.redrawFade)
+                if size.width >= start.width - 1, size.height >= start.height - 1 {
+                    box.content.isHidden = true
+                } else if size.width <= start.width + 1, size.height <= start.height + 1 {
+                    appear(layer, at: box.shrunk)
+                }
             }
         }
+    }
+
+    private func appear(_ layer: CALayer, at time: CFTimeInterval) {
+        let fade = CABasicAnimation(keyPath: "opacity")
+        fade.fromValue = Float(0)
+        fade.toValue = Float(1)
+        fade.duration = OpeningStage.redrawFade
+        fade.beginTime = max(time, CACurrentMediaTime())
+        fade.fillMode = .backwards
+        layer.add(fade, forKey: "opacity")
     }
 
     func clear() {
@@ -150,19 +170,16 @@ final class OpeningStageLayers {
     private func lift(_ token: WindowToken, from frame: CGRect) -> Box? {
         guard let contents = stills[token]?.contents else { return nil }
         let picture = contents as! CGImage // swiftlint:disable:this force_cast
-        guard let look = Look(picture) else { return nil }
-        let box = box(token, picture, look, frame)
+        let box = box(token, picture, frame)
         box.layer.zPosition = Self.moving
         return box
     }
 
-    private func box(_ token: WindowToken, _ picture: CGImage, _ look: Look, _ frame: CGRect) -> Box {
-        let box = Box(), corner = look.corner / scale
+    private func box(_ token: WindowToken, _ picture: CGImage, _ frame: CGRect) -> Box {
+        let corner = Look.corner(of: picture), box = Box(content: content(picture), start: frame.size)
         box.layer.frame = local(frame)
         box.layer.zPosition = Self.new
-        box.layer.backgroundColor = look.color
-        box.layer.cornerRadius = corner
-        giveShadow(box.layer, corner: look.corner)
+        giveShadow(box.layer, corner: corner)
         // The size changes on the way, and the shadow with it.
         box.layer.shadowPath = nil
         // Pictures hang at the top left corner, where windows keep their content when their size changes.
@@ -170,12 +187,11 @@ final class OpeningStageLayers {
         box.inside.anchorPoint = .zero
         box.inside.bounds.size = frame.size
         box.inside.masksToBounds = true
-        box.inside.cornerRadius = corner
-        box.inside.addSublayer(content(picture))
+        box.inside.cornerRadius = corner / scale
+        box.inside.addSublayer(box.content)
         box.layer.addSublayer(box.inside)
         root.addSublayer(box.layer)
         boxes[token] = box
-        looks[token] = look
         return box
     }
 
@@ -184,6 +200,10 @@ final class OpeningStageLayers {
         layer.frame = CGRect(x: 0, y: 0, width: CGFloat(picture.width) / scale, height: CGFloat(picture.height) / scale)
         layer.contentsScale = scale
         layer.contents = picture
+        // Where it has to be larger than its picture, one line of pixels near its edges is drawn out.
+        let width = CGFloat(picture.width), height = CGFloat(picture.height)
+        let edge = min(Self.edge * scale, (width / 3).rounded(), (height / 3).rounded())
+        layer.contentsCenter = CGRect(x: 1 - (edge + 1) / width, y: 1 - (edge + 1) / height, width: 1 / width, height: 1 / height)
         return layer
     }
 
@@ -225,6 +245,9 @@ final class OpeningStageLayers {
         let layer = box.layer, position = layer.position, size = layer.bounds.size
         layer.frame = frame
         box.inside.bounds.size = frame.size
+        box.content.frame.size = CGSize(
+            width: max(box.content.frame.width, frame.width), height: max(box.content.frame.height, frame.height)
+        )
         let way = CGPoint(x: position.x - layer.position.x, y: position.y - layer.position.y)
         let growth = CGSize(width: size.width - frame.width, height: size.height - frame.height)
         for (key, start, end) in [
@@ -259,51 +282,38 @@ final class OpeningStageLayers {
     }
 }
 
-/// What a picture looks like from far away.
-struct Look {
-    let color: CGColor
+/// What a picture looks like, without looking at all of it.
+enum Look {
     /// One even colour, as in a window that has not drawn itself yet.
-    let isPlain: Bool
-    /// How round its corners are, in pixels.
-    let corner: CGFloat
-
-    init?(_ picture: CGImage) {
+    static func isPlain(_ picture: CGImage) -> Bool {
         let side = 16
-        var pixels = [UInt8](repeating: 0, count: side * side * 4)
-        let space = CGColorSpaceCreateDeviceRGB()
-        guard let context = CGContext(
-            data: &pixels, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4, space: space,
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ) else { return nil }
-        context.interpolationQuality = .none
-        context.draw(picture, in: CGRect(x: 0, y: 0, width: side, height: side))
-        var sums = [0.0, 0.0, 0.0], bright: [Double] = []
-        for pixel in stride(from: 0, to: pixels.count, by: 4) {
-            for part in 0 ..< 3 { sums[part] += Double(pixels[pixel + part]) / 255 }
-            bright.append((0 ..< 3).reduce(0) { $0 + Double(pixels[pixel + $1]) / 765 })
+        guard let pixels = pixels(picture, side) else { return true }
+        let bright = stride(from: 0, to: pixels.count, by: 4).map { pixel in
+            (0 ..< 3).reduce(0) { $0 + Double(pixels[pixel + $1]) / 765 }
         }
-        let number = Double(side * side), mean = bright.reduce(0, +) / number
-        isPlain = bright.reduce(0) { $0 + ($1 - mean) * ($1 - mean) } / number < 0.0001
-        color = CGColor(
-            colorSpace: space, components: sums.map { CGFloat($0 / number) } + [1]
-        ) ?? CGColor(gray: mean, alpha: 1)
-        corner = Self.corner(picture)
+        let mean = bright.reduce(0, +) / Double(bright.count)
+        return bright.reduce(0) { $0 + ($1 - mean) * ($1 - mean) } / Double(bright.count) < 0.0001
     }
 
-    /// The first pixel on the diagonal that belongs to the window tells how round it is.
-    private static func corner(_ picture: CGImage) -> CGFloat {
+    /// How round its corners are, in pixels: the first one on the diagonal that belongs to the window tells.
+    static func corner(of picture: CGImage) -> CGFloat {
         let side = 40
         guard let part = picture.cropping(to: CGRect(x: 0, y: 0, width: side, height: side)),
-              part.width == side, part.height == side
+              part.width == side, part.height == side, let pixels = pixels(part, side)
         else { return 0 }
+        var first = 0
+        while first < side - 1, pixels[(first * side + first) * 4 + 3] < 128 { first += 1 }
+        return CGFloat(Double(first) / (1 - 0.5.squareRoot()))
+    }
+
+    private static func pixels(_ picture: CGImage, _ side: Int) -> [UInt8]? {
         var pixels = [UInt8](repeating: 0, count: side * side * 4)
         guard let context = CGContext(
             data: &pixels, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ) else { return 0 }
-        context.draw(part, in: CGRect(x: 0, y: 0, width: side, height: side))
-        var first = 0
-        while first < side - 1, pixels[(first * side + first) * 4 + 3] < 128 { first += 1 }
-        return CGFloat(Double(first) / (1 - 0.5.squareRoot()))
+        ) else { return nil }
+        context.interpolationQuality = .none
+        context.draw(picture, in: CGRect(x: 0, y: 0, width: side, height: side))
+        return pixels
     }
 }

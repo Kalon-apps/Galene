@@ -96,7 +96,9 @@ final class OpeningStage {
     static let glide: TimeInterval = springEnd / 800.squareRoot()
     static let redrawFade: TimeInterval = 0.1
     /// A window that grows waits this long for its picture in the new size, so that there is something to show.
-    static let longestHold: Duration = .milliseconds(70)
+    static let longestHold: Duration = .milliseconds(120)
+    /// A window that shrinks shows its new self after this part of the way, when its edge has nearly arrived.
+    static let shrunk: Double = 0.55
     /// How long the layout may take after a window has closed.
     static let layoutTime: Duration = .milliseconds(50)
     /// An app that has not closed its window by then is asking something.
@@ -120,6 +122,8 @@ final class OpeningStage {
     private var turn = 0
     private var hasGlided = false
     private var hasSettled = false
+    /// Windows whose picture in the new size is still to come.
+    private var undrawn: Set<WindowToken> = []
 
     init(system: System) {
         self.system = system
@@ -196,6 +200,7 @@ final class OpeningStage {
         }
         let known = Set(scene.tiles.map(\.token))
         let new = change.frames.filter { !known.contains($0.key) }
+        if phase == .moving, moves.isEmpty, new.isEmpty, leaving.isEmpty { return true } // The same once more.
         if change.speed != nil, !new.isEmpty {
             for (token, arrival) in system.arrivals(new) {
                 let start = arrival.from.flatMap { scene.frame.intersects($0) ? $0 : nil }
@@ -210,7 +215,9 @@ final class OpeningStage {
         hasSettled = false
         hasGlided = change.speed == nil
         let resized = moves.filter { $0.value.from.size != $0.value.to.size }
-        settle(change, redrawn: Set(new.keys).union(resized.keys))
+        undrawn.formUnion(new.keys)
+        undrawn.formUnion(resized.keys)
+        settle(change)
         guard let speed = change.speed else {
             end(after: Self.longestCover)
             return true
@@ -282,7 +289,7 @@ final class OpeningStage {
         return true
     }
 
-    private func settle(_ change: Change, redrawn: Set<WindowToken>) {
+    private func settle(_ change: Change) {
         settling?.cancel()
         // Windows that leave the screen are parked elsewhere, so only the others can be waited for.
         let places = change.frames.filter { scene?.frame.intersects($0.value) == true }
@@ -295,12 +302,13 @@ final class OpeningStage {
             guard (try? await system.sleep(Self.drawTime)) != nil, !Task.isCancelled else { return }
             if change.speed != nil {
                 // All at the same time: each is one more wait for an app.
-                let fresh = redrawn.map { token in (token, Task { await system.picture(token) }) }
-                for (token, image) in fresh {
-                    guard let image = await image.value, !Task.isCancelled else { continue }
-                    self?.surface?.redraw(token, as: image)
-                }
-                if !Task.isCancelled { self?.startHeld() }
+                let asked = (self?.undrawn ?? []).map { token in (token, Task { await system.picture(token) }) }
+                var fresh: [(WindowToken, CGImage)] = []
+                for (token, image) in asked { if let image = await image.value { fresh.append((token, image)) } }
+                guard !Task.isCancelled, let self else { return }
+                startHeld()
+                for (token, image) in fresh { surface?.redraw(token, as: image) }
+                undrawn = []
             }
             guard !Task.isCancelled, let self else { return }
             hasSettled = true
@@ -327,7 +335,7 @@ final class OpeningStage {
     private func reset() {
         for task in [preparing, settling, limit, holding] { task?.cancel() }
         (preparing, settling, limit, holding, held) = (nil, nil, nil, nil, nil)
-        (pictures, scene) = (nil, nil)
+        (pictures, scene, undrawn) = (nil, nil, [])
         phase = .idle
     }
 
