@@ -185,7 +185,7 @@ final class WindowCloserTests: XCTestCase {
     }
 
     func testTheDesktopStaysWhileItsWindowsClose() async {
-        for id in ["com.apple.finder", "com.apple.dock", "com.apple.loginwindow", "com.apple.systemuiserver", "dev.dbar"] {
+        for id in ["com.apple.finder", "com.apple.dock", "com.apple.loginwindow", "com.apple.systemuiserver", "dev.kalon"] {
             let app = App()
             await app.optionQ(bundleId: id)
             XCTAssertEqual(app.events, ["close"], id)

@@ -56,7 +56,7 @@ final class WindowCloser {
         return [
             "com.apple.finder", "com.apple.dock", "com.apple.loginwindow", "com.apple.systemuiserver",
             "com.apple.controlcenter", "com.apple.notificationcenterui"
-        ].contains(bundleId) || bundleId == "dev.dbar" || bundleId.hasPrefix("dev.dbar.")
+        ].contains(bundleId) || bundleId == "dev.kalon" || bundleId.hasPrefix("dev.kalon.")
     }
 
     func onlyWindow(of pid: pid_t) -> Int? {
