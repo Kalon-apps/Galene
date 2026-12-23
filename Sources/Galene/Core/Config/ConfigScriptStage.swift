@@ -345,7 +345,7 @@ extension ConfigScriptStage {
 extension ConfigScriptStage {
     private static func action(_ id: UInt32, in stage: UnsafeMutablePointer<Self>) throws(ConfigScriptError) -> Action {
         guard stage.pointee.actions.indices.contains(Int(id)) else {
-            throw ConfigScriptError(line: nil, message: "Expected an action from omniwm.cmd or omniwm.act.")
+            throw ConfigScriptError(line: nil, message: "Expected an action from galene.cmd or galene.act.")
         }
         return stage.pointee.actions[Int(id)]
     }

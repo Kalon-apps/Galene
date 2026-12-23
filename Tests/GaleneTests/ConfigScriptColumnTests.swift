@@ -101,16 +101,16 @@ final class ConfigScriptColumnTests: XCTestCase {
             end
             assert(count == total)
         end
-        omniwm.command('Off', function(ctx)
+        galene.command('Off', function(ctx)
             for _, w in ctx.windows do assert(w.column == nil) end
             for _, w in ctx.workspaceWindows do assert(w.column == nil) end
         end, { reads = { 'workspaceWindows', 'windows' } })
-        omniwm.command('On', function(ctx)
+        galene.command('On', function(ctx)
             check(ctx.windows, \(all.count))
             check(ctx.workspaceWindows, \(shown.count))
             assert(ctx.truncated.windows == false and ctx.truncated.columns == nil)
         end, { reads = { 'workspaceWindows', 'windows', 'columns' } })
-        omniwm.command('With frames', function(ctx)
+        galene.command('With frames', function(ctx)
             check(ctx.windows, \(all.count))
             check(ctx.workspaceWindows, \(shown.count))
             for _, w in ctx.workspaceWindows do
@@ -207,7 +207,7 @@ final class ConfigScriptColumnTests: XCTestCase {
         let listeners = mixes.map { mix in
             let want = mix.map { "\($0) = true" }.joined(separator: ", ")
             let reads = mix.map { "'\($0)'" }.joined(separator: ", ")
-            return "omniwm.on('workspace.active', function(e) check(e, { \(want) }) end, { reads = { \(reads) } })"
+            return "galene.on('workspace.active', function(e) check(e, { \(want) }) end, { reads = { \(reads) } })"
         }
         let nameList = names.map { "'\($0)'" }.joined(separator: ", ")
         let source = """
@@ -393,7 +393,7 @@ final class ConfigScriptColumnTests: XCTestCase {
         let overlapping = "Option+Shift+L"
         let chord = try XCTUnwrap(KeySymbolMapper.fromHumanReadable(overlapping))
         let saved = try XCTUnwrap(settings.hotkeyBindings.first { $0.binding.chordBinding == chord })
-        try await fixture.load(recipes + "\nomniwm.keymap.set('\(overlapping)', function() end)")
+        try await fixture.load(recipes + "\ngalene.keymap.set('\(overlapping)', function() end)")
         XCTAssertNil(fixture.script.diagnostic)
         XCTAssertEqual(settings.configScriptShortcutConflicts?.overrides.map(\.bindingID), [saved.id])
     }

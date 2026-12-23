@@ -81,7 +81,7 @@ final class ConfigScriptGeometryQueueTests: XCTestCase {
 
     private func source(accepted: String, expected: [String]) -> [String] {
         let kinds: [ConfigScriptEventKind] = [.windowMoved, .windowResized]
-        return ["local wm, received = omniwm, {}"] + kinds.flatMap { kind in
+        return ["local wm, received = galene, {}"] + kinds.flatMap { kind in
             [
                 "wm.on('\(kind.rawValue)', function(e)",
                 "    assert(e.bundleId == '\(accepted)' and e.visibleFrame == nil)",

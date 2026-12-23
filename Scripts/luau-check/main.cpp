@@ -107,7 +107,7 @@ int main(int argc, char **argv) {
     Luau::Frontend frontend(Luau::SolverMode::New, &fileResolver, &configResolver);
     Luau::registerBuiltinGlobals(frontend, frontend.globals);
     const auto loaded = frontend.loadDefinitionFile(
-        frontend.globals, frontend.globals.globalScope, *definitions, "@omniwm", false
+        frontend.globals, frontend.globals.globalScope, *definitions, "@galene", false
     );
     if (!loaded.success) {
         for (const auto &error : loaded.parseResult.errors) {

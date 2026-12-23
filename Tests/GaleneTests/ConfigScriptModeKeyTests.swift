@@ -14,7 +14,7 @@ final class ConfigScriptModeKeyTests: XCTestCase {
 
     private func binding(_ chord: String, _ member: String, _ modeKey: String? = nil) -> String {
         let options = modeKey.map { ", { modeKey = '\($0)' }" } ?? ""
-        return "omniwm.keymap.set('\(chord)', omniwm.cmd.\(member)()\(options))"
+        return "galene.keymap.set('\(chord)', galene.cmd.\(member)()\(options))"
     }
 
     private func evaluate(_ source: String) async throws -> ConfigScriptEvaluation {
@@ -40,7 +40,7 @@ final class ConfigScriptModeKeyTests: XCTestCase {
         ) { labels.append($0.commandLabels) }
         let modeKey = try XCTUnwrap(KeySymbolMapper.fromHumanReadable("J"))
         func source(_ label: String) -> String {
-            "omniwm.keymap.set('Control+Option+Shift+K', omniwm.cmd.focus('left'), { modeKey = 'J', label = '\(label)' })"
+            "galene.keymap.set('Control+Option+Shift+K', galene.cmd.focus('left'), { modeKey = 'J', label = '\(label)' })"
         }
         try await publish(source("Look Left"), into: script)
         try await publish(source("Peek Left"), into: script)
@@ -111,8 +111,8 @@ final class ConfigScriptModeKeyTests: XCTestCase {
         ]
         let source = modes.flatMap { mode in
             [
-                "omniwm.keymap.mode('\(mode.name)'\(mode.options))",
-                "omniwm.keymap.set('H', omniwm.cmd.focus('left'), { mode = '\(mode.name)' })"
+                "galene.keymap.mode('\(mode.name)'\(mode.options))",
+                "galene.keymap.set('H', galene.cmd.focus('left'), { mode = '\(mode.name)' })"
             ]
         }
         let evaluation = try await evaluate(source.joined(separator: "\n"))
@@ -143,7 +143,7 @@ final class ConfigScriptModeKeyTests: XCTestCase {
             (", { true }", "expected a string token")
         ]
         for (options, message) in cases {
-            let source = ["local wm = omniwm", "wm.keymap.mode('move-once'\(options))"]
+            let source = ["local wm = galene", "wm.keymap.mode('move-once'\(options))"]
             do {
                 _ = try await evaluate(source.joined(separator: "\n"))
                 XCTFail("Unexpectedly accepted \(options)")
@@ -156,17 +156,17 @@ final class ConfigScriptModeKeyTests: XCTestCase {
 
     func testRepeatWhileHeldStagesNamedActionsAndSidedCallbacks() async throws {
         let mode = "move"
-        let action = "omniwm.cmd.\(paletteMember)()"
+        let action = "galene.cmd.\(paletteMember)()"
         let bindings: [(declaration: String, repeats: Bool)] = [
-            ("omniwm.keymap.set('H', \(action), { mode = '\(mode)', repeatWhileHeld = true })", true),
+            ("galene.keymap.set('H', \(action), { mode = '\(mode)', repeatWhileHeld = true })", true),
             (
-                "omniwm.keymap.set('Left Option+J', function() end, { repeatWhileHeld = true, reads = { 'windows' } })",
+                "galene.keymap.set('Left Option+J', function() end, { repeatWhileHeld = true, reads = { 'windows' } })",
                 true
             ),
-            ("omniwm.keymap.set('Left Option+I', \(action), { repeatWhileHeld = false })", false),
-            ("omniwm.keymap.set('Left Option+K', \(action))", false)
+            ("galene.keymap.set('Left Option+I', \(action), { repeatWhileHeld = false })", false),
+            ("galene.keymap.set('Left Option+K', \(action))", false)
         ]
-        let source = ["omniwm.keymap.mode('\(mode)')"] + bindings.map(\.declaration)
+        let source = ["galene.keymap.mode('\(mode)')"] + bindings.map(\.declaration)
         let evaluation = try await evaluate(source.joined(separator: "\n"))
         XCTAssertEqual(evaluation.bindings.map(\.repeatWhileHeld), bindings.map(\.repeats))
         XCTAssertEqual(evaluation.bindings.first?.modeName, mode)
@@ -177,8 +177,8 @@ final class ConfigScriptModeKeyTests: XCTestCase {
     func testRepeatWhileHeldRequiresBooleanAtBindingSite() async throws {
         for value in ["0", "'true'", "{}"] {
             let source = [
-                "local action = omniwm.cmd.\(paletteMember)()",
-                "omniwm.keymap.set('\(chord)', action, { repeatWhileHeld = \(value) })"
+                "local action = galene.cmd.\(paletteMember)()",
+                "galene.keymap.set('\(chord)', action, { repeatWhileHeld = \(value) })"
             ]
             do {
                 _ = try await evaluate(source.joined(separator: "\n"))
@@ -193,21 +193,21 @@ final class ConfigScriptModeKeyTests: XCTestCase {
     func testOnReleaseStagesAndResolvesBindings() async throws {
         let mode = "release"
         let modeKey = "F13"
-        let action = "omniwm.cmd.\(paletteMember)()"
+        let action = "galene.cmd.\(paletteMember)()"
         let bindings: [(declaration: String, releases: Bool)] = [
-            ("omniwm.keymap.set('\(chord)', \(action), { modeKey = '\(modeKey)', onRelease = true })", true),
+            ("galene.keymap.set('\(chord)', \(action), { modeKey = '\(modeKey)', onRelease = true })", true),
             (
-                "omniwm.keymap.set('Left Option+J', function() end, { onRelease = true, reads = { 'windows' } })",
+                "galene.keymap.set('Left Option+J', function() end, { onRelease = true, reads = { 'windows' } })",
                 true
             ),
             (
-                "omniwm.keymap.set('H', \(action), { mode = '\(mode)', onRelease = true, repeatWhileHeld = false })",
+                "galene.keymap.set('H', \(action), { mode = '\(mode)', onRelease = true, repeatWhileHeld = false })",
                 true
             ),
-            ("omniwm.keymap.set('Left Option+I', \(action), { repeatWhileHeld = true, onRelease = false })", false),
-            ("omniwm.keymap.set('Left Option+K', \(action))", false)
+            ("galene.keymap.set('Left Option+I', \(action), { repeatWhileHeld = true, onRelease = false })", false),
+            ("galene.keymap.set('Left Option+K', \(action))", false)
         ]
-        let source = ["omniwm.keymap.mode('\(mode)')"] + bindings.map(\.declaration)
+        let source = ["galene.keymap.mode('\(mode)')"] + bindings.map(\.declaration)
         let evaluation = try await evaluate(source.joined(separator: "\n"))
         XCTAssertEqual(evaluation.bindings.map(\.onRelease), bindings.map(\.releases))
         let sided = try XCTUnwrap(evaluation.bindings.first { $0.rawChord == "Left Option+J" })
@@ -240,11 +240,11 @@ final class ConfigScriptModeKeyTests: XCTestCase {
             ("onRelease = {}", "onRelease expects a boolean"),
             ("repeatWhileHeld = true, onRelease = true", "repeatWhileHeld and onRelease cannot both be true")
         ]
-        for action in ["omniwm.cmd.\(paletteMember)()", "function() end"] {
+        for action in ["galene.cmd.\(paletteMember)()", "function() end"] {
             for (options, message) in invalid {
                 let source = [
                     "local action = \(action)",
-                    "omniwm.keymap.set('\(chord)', action, { \(options) })"
+                    "galene.keymap.set('\(chord)', action, { \(options) })"
                 ]
                 do {
                     _ = try await evaluate(source.joined(separator: "\n"))
@@ -258,7 +258,7 @@ final class ConfigScriptModeKeyTests: XCTestCase {
     }
 
     func testInvalidOptionsAndIneligibleActionsReportTheirDeclaration() async throws {
-        let action = "omniwm.cmd.\(paletteMember)()"
+        let action = "galene.cmd.\(paletteMember)()"
         let options = [
             "42",
             "{ mode = 'H' }",
@@ -266,7 +266,7 @@ final class ConfigScriptModeKeyTests: XCTestCase {
             "{ modeKey = 'Escape' }",
             "{ modeKey = 'Option+H' }"
         ]
-        var invalid = options.map { "omniwm.keymap.set('\(chord)', \(action), \($0))" }
+        var invalid = options.map { "galene.keymap.set('\(chord)', \(action), \($0))" }
         invalid += [binding(chord, "beginPrefix", "H"), binding("J", paletteMember, "J")]
         for line in invalid {
             do {

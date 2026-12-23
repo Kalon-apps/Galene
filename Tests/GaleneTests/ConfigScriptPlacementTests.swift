@@ -183,10 +183,10 @@ final class ConfigScriptPlacementTests: XCTestCase {
         try await fixture.load(try Self.recipe() + """
 
         local forward = alongStrip(true)
-        omniwm.command("Queue a column, then move forward", function(ctx)
+        galene.command("Queue a column, then move forward", function(ctx)
             local p = ctx.placement
             if p and p.column then
-                omniwm.dispatch("window", "place-in-own-column", "\(fixture.id(2))", p.columns + 1)
+                galene.dispatch("window", "place-in-own-column", "\(fixture.id(2))", p.columns + 1)
             end
             forward(ctx)
         end, { reads = { "placement" } })

@@ -87,7 +87,7 @@ final class ConfigScriptListDetailsTests: XCTestCase {
         }
         try await invoke("""
         local expected = { \(expected.joined(separator: ",\n")) }
-        omniwm.on('workspace.active', function(ctx)
+        galene.on('workspace.active', function(ctx)
             assert(#ctx.workspaces == \(query.count))
             for _, row in ctx.workspaces do
                 local want = assert(expected[row.id], row.id)
@@ -110,7 +110,7 @@ final class ConfigScriptListDetailsTests: XCTestCase {
             end
             assert(ctx.truncated.details.workspaces == false and ctx.truncated.details.monitors == nil)
         end, { reads = { 'workspaces', 'details' } })
-        omniwm.on('workspace.active', function(ctx)
+        galene.on('workspace.active', function(ctx)
             for _, row in ctx.workspaces do
                 assert(row.displayName == nil and row.layout == nil and row.windowCounts == nil, row.name)
                 assert(row.focused == nil and row.scrollOffset == nil and row.columns == nil, row.name)
@@ -187,18 +187,18 @@ final class ConfigScriptListDetailsTests: XCTestCase {
             end
             return cut
         end
-        omniwm.on('workspace.active', function(ctx)
+        galene.on('workspace.active', function(ctx)
             assert(#ctx.workspaces == \(count) and ctx.truncated.workspaces == false)
             assert(ctx.truncated.details.workspaces == true and ctx.truncated.details.monitors == false)
             local cut = detailed(ctx.workspaces)
             assert(cut > 1 and cut <= \(count), 'details stop at a row boundary')
             assert(ctx.monitors[1].main ~= nil and ctx.monitors[1].orientation)
         end, { reads = { 'workspaces', 'monitors', 'details' } })
-        omniwm.on('workspace.active', function(ctx)
+        galene.on('workspace.active', function(ctx)
             assert(ctx.truncated.details.monitors == false and ctx.truncated.details.workspaces == nil)
             assert(ctx.monitors[1].orientation and ctx.workspaces == nil)
         end, { reads = { 'monitors', 'details' } })
-        omniwm.on('workspace.active', function(ctx)
+        galene.on('workspace.active', function(ctx)
             assert(#ctx.workspaces == \(count) and ctx.truncated.details == nil and detailed(ctx.workspaces) == 1)
         end, { reads = { 'workspaces' } })
         """, expecting: reads, on: snapshot)
@@ -214,7 +214,7 @@ final class ConfigScriptListDetailsTests: XCTestCase {
         )
         let snapshot = capture([.workspaces, .workspaceDetails], from: base.controller)
         try await invoke("""
-        omniwm.on('workspace.active', function(ctx)
+        galene.on('workspace.active', function(ctx)
             local rows = {}
             for _, row in ctx.workspaces do rows[row.name] = row end
             assert(rows['\(names[0])'].number == \(largest), 'the largest exact number')
@@ -254,7 +254,7 @@ final class ConfigScriptListDetailsTests: XCTestCase {
                 assert(values[key] == wanted[index], name .. '.' .. key)
             end
         end
-        omniwm.on('workspace.active', function(ctx)
+        galene.on('workspace.active', function(ctx)
             assert(#ctx.monitors == \(query.count))
             for _, row in ctx.monitors do
                 local want = assert(expected[row.id], row.id)

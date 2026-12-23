@@ -53,7 +53,7 @@ final class ConfigScriptReloadTests: XCTestCase {
     private let coarse = 12
 
     private func binding(_ chord: String, amount: Int) -> String {
-        "omniwm.keymap.set(\"\(chord)\", omniwm.cmd.setContainerPrimarySpan(\"+\(amount)%\"))"
+        "galene.keymap.set(\"\(chord)\", galene.cmd.setContainerPrimarySpan(\"+\(amount)%\"))"
     }
 
     private func action(_ amount: Int) -> HotkeyCommand {
@@ -77,7 +77,7 @@ final class ConfigScriptReloadTests: XCTestCase {
         try await processed(fixture) { fixture.script.start() }
         XCTAssertTrue(fixture.publications.isEmpty)
 
-        try await processed(fixture) { try fixture.write("omniwm.cmd.mistyped()") }
+        try await processed(fixture) { try fixture.write("galene.cmd.mistyped()") }
         XCTAssertTrue(fixture.publications.isEmpty)
         XCTAssertTrue(try XCTUnwrap(fixture.script.diagnostic).contains("init.luau:1:"))
         XCTAssertNil(fixture.settings.configNotice)
@@ -85,7 +85,7 @@ final class ConfigScriptReloadTests: XCTestCase {
         try await processed(fixture) { try fixture.write(first, atomic: true) }
         XCTAssertNil(fixture.script.diagnostic)
         XCTAssertEqual(fixture.publications.map { $0.map(\.command) }, [[action(fine)]])
-        try await processed(fixture) { try fixture.write(second + "\nomniwm.cmd.mistyped()") }
+        try await processed(fixture) { try fixture.write(second + "\ngalene.cmd.mistyped()") }
         XCTAssertTrue(try XCTUnwrap(fixture.script.diagnostic).contains("init.luau:2:"))
         XCTAssertEqual(fixture.script.effectiveBindings.map(\.command), [action(fine)])
 
@@ -108,9 +108,9 @@ final class ConfigScriptReloadTests: XCTestCase {
         fixture.controller = controller
         let first = "Writing"
         let next = "Review"
-        let initial = "omniwm.placement { workspace = '\(first)' }"
-        let replacement = "omniwm.placement { workspace = '\(next)' }"
-        let invalid = "omniwm.placement { niri = { otherwise = { kind = 'tab' } } }"
+        let initial = "galene.placement { workspace = '\(first)' }"
+        let replacement = "galene.placement { workspace = '\(next)' }"
+        let invalid = "galene.placement { niri = { otherwise = { kind = 'tab' } } }"
         func destination() -> String? {
             guard let index = controller.initialPlacementPolicies.firstBundleIndex(bundleId: nil) else { return nil }
             return controller.initialPlacementPolicies.decision(at: index).workspace
@@ -265,9 +265,9 @@ final class ConfigScriptReloadTests: XCTestCase {
         fixture.settings.hyperKeyModifiers = initial
         let fixedChord = "\(updated.humanReadableString)+H"
         let lines = [
-            "omniwm.keymap.mode('resize')",
-            "omniwm.keymap.set('Hyper+H', omniwm.cmd.focus('left'), { mode = 'resize' })",
-            "omniwm.keymap.set('\(fixedChord)', omniwm.cmd.focus('right'), { mode = 'resize' })"
+            "galene.keymap.mode('resize')",
+            "galene.keymap.set('Hyper+H', galene.cmd.focus('left'), { mode = 'resize' })",
+            "galene.keymap.set('\(fixedChord)', galene.cmd.focus('right'), { mode = 'resize' })"
         ]
         try fixture.write(lines.joined(separator: "\n"))
         let loaded = await ConfigScriptLoader().load(fileURL: fixture.file, hyperMask: initial.carbonMask)
@@ -310,7 +310,7 @@ extension ConfigScriptReloadTests {
         func moduleSource(_ amount: Int, _ layout: String) -> Data {
             Data(("""
             \(binding(chord, amount: amount))
-            omniwm.rule { bundleId = "\(bundle)", layout = "\(layout)" }
+            galene.rule { bundleId = "\(bundle)", layout = "\(layout)" }
             return true
             """).utf8)
         }

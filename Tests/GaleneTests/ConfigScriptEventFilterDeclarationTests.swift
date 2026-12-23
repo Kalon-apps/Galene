@@ -48,7 +48,7 @@ final class ConfigScriptEventFilterDeclarationTests: XCTestCase {
         for kind in ConfigScriptEventKind.allCases {
             for field in Field.allCases {
                 let declaration =
-                    "omniwm.on('\(kind.rawValue)', callback, { filter = { \(field.rawValue) = 'fixture' } })"
+                    "galene.on('\(kind.rawValue)', callback, { filter = { \(field.rawValue) = 'fixture' } })"
                 do {
                     let loaded = try await evaluate(declaration)
                     XCTAssertTrue(field.events.contains(kind), declaration)
@@ -69,7 +69,7 @@ final class ConfigScriptEventFilterDeclarationTests: XCTestCase {
         let workspace = "Workspace"
         let literals = bundleIDs.map(\.debugDescription).joined(separator: ", ")
         let loaded = try await evaluate("""
-        omniwm.on('window.open', callback, {
+        galene.on('window.open', callback, {
             reads = {'workspaceWindows'},
             filter = { bundleId = { \(literals) }, workspace = '\(workspace)' },
         })
@@ -82,7 +82,7 @@ final class ConfigScriptEventFilterDeclarationTests: XCTestCase {
         ))
         XCTAssertEqual(event.reads, .workspaceWindows)
 
-        let unfiltered = try await evaluate("omniwm.on('system.theme', callback, { filter = {} })")
+        let unfiltered = try await evaluate("galene.on('system.theme', callback, { filter = {} })")
         XCTAssertNil(unfiltered.events.first?.filter)
     }
 
@@ -109,12 +109,12 @@ final class ConfigScriptEventFilterDeclarationTests: XCTestCase {
         ]
         for (filter, message) in options {
             try await reject(
-                "omniwm.on('app.activated', callback, { filter = \(filter) })",
+                "galene.on('app.activated', callback, { filter = \(filter) })",
                 message: message
             )
         }
         try await reject(
-            "omniwm.command('Inspect', callback, { filter = { bundleId = 'test.App' } })",
+            "galene.command('Inspect', callback, { filter = { bundleId = 'test.App' } })",
             message: "unknown callback option"
         )
     }

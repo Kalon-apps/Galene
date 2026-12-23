@@ -5,7 +5,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFINITIONS = ROOT / "Sources/Galene/Resources/omniwm-config.d.luau"
+DEFINITIONS = ROOT / "Sources/Galene/Resources/galene-config.d.luau"
 GUIDE = ROOT / "docs/init-luau.md"
 FIXTURES = ROOT / "Tests/DevToolingTests/Fixtures/luau-check"
 STRICT = "--!strict"

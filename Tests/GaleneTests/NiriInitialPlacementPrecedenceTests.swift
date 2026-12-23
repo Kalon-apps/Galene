@@ -20,7 +20,7 @@ final class NiriInitialPlacementPrecedenceTests: XCTestCase {
         try fixture.focus(ordinary)
 
         try await fixture.script.load("""
-        omniwm.placement({
+        galene.placement({
             match = {workspace = "\(Fixture.unconfiguredWorkspaceName)"},
             workspace = "\(Fixture.secondaryName)",
             niri = {otherwise = {kind = "focused-tab"}}
@@ -39,12 +39,12 @@ final class NiriInitialPlacementPrecedenceTests: XCTestCase {
         let fixture = try Fixture()
         defer { fixture.stop() }
         try await fixture.script.load("""
-        omniwm.placement({
+        galene.placement({
             match = {workspace = "\(Fixture.primaryName)", display = "\(fixture.primary.name)"},
             workspace = "\(Fixture.secondaryName)",
             niri = {otherwise = {kind = "own-column", tabbed = true}}
         })
-        omniwm.placement({workspace = "\(Fixture.primaryName)"})
+        galene.placement({workspace = "\(Fixture.primaryName)"})
         """)
 
         let incoming = fixture.window()
@@ -75,7 +75,7 @@ final class NiriInitialPlacementPrecedenceTests: XCTestCase {
             .executed
         )
         try await fixture.script.load("""
-        omniwm.placement({match = {workspace = "\(sourceLabel)"}, workspace = "\(destinationLabel)"})
+        galene.placement({match = {workspace = "\(sourceLabel)"}, workspace = "\(destinationLabel)"})
         """)
 
         let incoming = fixture.window()
@@ -93,11 +93,11 @@ final class NiriInitialPlacementPrecedenceTests: XCTestCase {
         defer { fixture.stop() }
         let existingWorkspaces = Set(fixture.manager.workspaces.map(\.id))
         try await fixture.script.load("""
-        omniwm.placement({
+        galene.placement({
             workspace = "\(Fixture.unconfiguredWorkspaceName)",
             niri = {otherwise = {kind = "own-column", tabbed = true}}
         })
-        omniwm.placement({workspace = "\(Fixture.secondaryName)"})
+        galene.placement({workspace = "\(Fixture.secondaryName)"})
         """)
 
         let incoming = fixture.window()
@@ -115,9 +115,9 @@ final class NiriInitialPlacementPrecedenceTests: XCTestCase {
         let assignedBundle = "dev.galene.fixture.rule-assigned"
         let tileBundle = "dev.galene.fixture.rule-tiled"
         try await fixture.script.load("""
-        omniwm.rule({bundleId = "\(assignedBundle)", layout = "tile", assignToWorkspace = "\(Fixture.primaryName)"})
-        omniwm.rule({bundleId = "\(tileBundle)", layout = "tile"})
-        omniwm.placement({workspace = "\(Fixture.secondaryName)"})
+        galene.rule({bundleId = "\(assignedBundle)", layout = "tile", assignToWorkspace = "\(Fixture.primaryName)"})
+        galene.rule({bundleId = "\(tileBundle)", layout = "tile"})
+        galene.placement({workspace = "\(Fixture.secondaryName)"})
         """)
 
         let assigned = fixture.window(bundleId: assignedBundle)
@@ -139,9 +139,9 @@ final class NiriInitialPlacementPrecedenceTests: XCTestCase {
         let floatingBundle = "dev.galene.fixture.floating"
         let scratchpadBundle = "dev.galene.fixture.scratchpad"
         try await fixture.script.load("""
-        omniwm.rule({bundleId = "\(floatingBundle)", layout = "float"})
-        omniwm.rule({bundleId = "\(scratchpadBundle)", scratchpad = 1})
-        omniwm.placement({
+        galene.rule({bundleId = "\(floatingBundle)", layout = "float"})
+        galene.rule({bundleId = "\(scratchpadBundle)", scratchpad = 1})
+        galene.placement({
             workspace = "\(Fixture.secondaryName)",
             niri = {otherwise = {kind = "own-column", tabbed = true}}
         })
@@ -165,7 +165,7 @@ final class NiriInitialPlacementPrecedenceTests: XCTestCase {
         let fixture = try Fixture(layout: .dwindle)
         defer { fixture.stop() }
         try await fixture.script.load("""
-        omniwm.placement({
+        galene.placement({
             match = {workspace = "\(Fixture.secondaryName)"},
             workspace = "\(Fixture.primaryName)",
             niri = {otherwise = {kind = "own-column", tabbed = true}}
@@ -187,7 +187,7 @@ final class NiriInitialPlacementPrecedenceTests: XCTestCase {
         let fixture = try Fixture()
         defer { fixture.stop() }
         try await fixture.script.load("""
-        omniwm.placement({
+        galene.placement({
             workspace = "\(Fixture.secondaryName)",
             niri = {otherwise = {kind = "own-column", tabbed = true}}
         })
@@ -222,7 +222,7 @@ final class NiriInitialPlacementPrecedenceTests: XCTestCase {
             let incoming = fixture.window()
             let cap = [anchor, restoring].count
             try await fixture.script.load("""
-            omniwm.placement({
+            galene.placement({
                 niri = {
                     otherwise = {kind = "own-column", tabbed = true},
                     atColumnCount = {count = \(cap), action = {kind = "focused-tab"}}
@@ -271,7 +271,7 @@ final class NiriInitialPlacementPrecedenceTests: XCTestCase {
         let fixture = try Fixture(bootRestoreCatalog: catalog)
         defer { fixture.stop() }
         try await fixture.script.load("""
-        omniwm.placement({
+        galene.placement({
             workspace = "\(Fixture.secondaryName)",
             niri = {otherwise = {kind = "own-column", tabbed = true}}
         })
@@ -291,7 +291,7 @@ final class NiriInitialPlacementPrecedenceTests: XCTestCase {
         let fixture = try Fixture()
         defer { fixture.stop() }
         try await fixture.script.load("""
-        omniwm.placement({niri = {otherwise = {kind = "own-column", tabbed = true}}})
+        galene.placement({niri = {otherwise = {kind = "own-column", tabbed = true}}})
         """)
         let moving = fixture.window()
         await fixture.admit(moving)
@@ -309,12 +309,12 @@ final class NiriInitialPlacementPrecedenceTests: XCTestCase {
         let fixture = try Fixture()
         defer { fixture.stop() }
         try await fixture.script.load("""
-        omniwm.placement({niri = {otherwise = {kind = "own-column", tabbed = true}}})
+        galene.placement({niri = {otherwise = {kind = "own-column", tabbed = true}}})
         """)
         let before = fixture.window()
         await fixture.admit(before)
         try await fixture.script.load("""
-        omniwm.placement({workspace = "\(Fixture.secondaryName)"})
+        galene.placement({workspace = "\(Fixture.secondaryName)"})
         """)
 
         _ = try fixture.plan()

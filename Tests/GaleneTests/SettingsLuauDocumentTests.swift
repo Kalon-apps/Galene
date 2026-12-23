@@ -169,7 +169,7 @@ final class SettingsLuauDocumentTests: XCTestCase {
     }
 
     func testSettingsHaveNoAutomationShellOrSystemServices() throws {
-        let source = "assert(omniwm == nil and ui == nil and os == nil and io == nil and require == nil)\nreturn {gaps = {size = math.max(2, 3)}}"
+        let source = "assert(galene == nil and ui == nil and os == nil and io == nil and require == nil)\nreturn {gaps = {size = math.max(2, 3)}}"
         XCTAssertEqual(try SettingsLuauDocument(Data(source.utf8)).export.gaps.size, 3)
     }
 

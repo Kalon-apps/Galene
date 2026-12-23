@@ -45,8 +45,8 @@ final class ConfigScriptFocusTargetTests: XCTestCase {
         -> ConfigScriptWindowRequest
     {
         let table = checks.map { ", \($0)" } ?? ""
-        let source = "omniwm.command('Stage', function() "
-            + "omniwm.dispatch('window', 'focus', '\(fixture.id(window))'\(table)) end)"
+        let source = "galene.command('Stage', function() "
+            + "galene.dispatch('window', 'focus', '\(fixture.id(window))'\(table)) end)"
         let result = try await ConfigScriptLoader().evaluate(Data(source.utf8), hyperMask: 0)
         let vm = try XCTUnwrap(result.generation)
         let stage = try XCTUnwrap(result.namedCommands.first)
@@ -211,9 +211,9 @@ final class ConfigScriptFocusTargetTests: XCTestCase {
 
     private func loadCountedRecipe(into fixture: ConfigScriptWindowFixture) async throws {
         let counter = [
-            "local host = omniwm",
+            "local host = galene",
             "local dispatched = 0",
-            "local omniwm = { on = host.on, dispatch = function(...) dispatched += 1; host.dispatch(...) end }",
+            "local galene = { on = host.on, dispatch = function(...) dispatched += 1; host.dispatch(...) end }",
             "for n = 0, 1 do",
             "    host.command('Dispatched ' .. n, function() assert(dispatched == n, 'dispatched ' .. dispatched) end)",
             "end"

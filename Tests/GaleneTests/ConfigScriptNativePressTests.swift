@@ -46,7 +46,7 @@ final class ConfigScriptNativePressTests: XCTestCase {
         XCTAssertEqual(keys.count, inputs.count)
         let source = zip(keys, inputs).map { key, input in
             let args = input.arguments.map { "'\($0)'" }.joined(separator: ", ")
-            return "omniwm.keymap.set('Left Option+\(key)', omniwm.cmd.\(input.member)(\(args)), { modeKey = '\(key)' })"
+            return "galene.keymap.set('Left Option+\(key)', galene.cmd.\(input.member)(\(args)), { modeKey = '\(key)' })"
         }.joined(separator: "\n")
         let beforeLoad = galene_config_vm_entry_count()
         let mask = settings.hyperKeyModifiers.carbonMask

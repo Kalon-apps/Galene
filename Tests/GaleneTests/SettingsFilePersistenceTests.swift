@@ -63,7 +63,7 @@ final class SettingsFilePersistenceTests: XCTestCase {
         let fixture = try makeFixture()
         defer { fixture.remove() }
 
-        let targetURL = fixture.dotfilesDirectory.appendingPathComponent("omniwm.luau", isDirectory: false)
+        let targetURL = fixture.dotfilesDirectory.appendingPathComponent("galene.luau", isDirectory: false)
         try SettingsLuauDocument.initialSource(SettingsExport.defaults()).write(to: targetURL)
         try FileManager.default.setAttributes([.posixPermissions: 0o640], ofItemAtPath: targetURL.path)
 
@@ -90,13 +90,13 @@ final class SettingsFilePersistenceTests: XCTestCase {
         let nestedURL = storeURL.appendingPathComponent("nested", isDirectory: true)
         try FileManager.default.createDirectory(at: nestedURL, withIntermediateDirectories: true)
 
-        let targetURL = storeURL.appendingPathComponent("omniwm.luau", isDirectory: false)
+        let targetURL = storeURL.appendingPathComponent("galene.luau", isDirectory: false)
         try SettingsLuauDocument.initialSource(SettingsExport.defaults()).write(to: targetURL)
 
         let directoryLinkURL = fixture.root.appendingPathComponent("dotfiles-link", isDirectory: false)
         try FileManager.default.createSymbolicLink(at: directoryLinkURL, withDestinationURL: nestedURL)
 
-        let destination = "../dotfiles-link/../omniwm.luau"
+        let destination = "../dotfiles-link/../galene.luau"
         let linkURL = settingsURL(in: fixture)
         try FileManager.default.createSymbolicLink(atPath: linkURL.path, withDestinationPath: destination)
 
@@ -107,7 +107,7 @@ final class SettingsFilePersistenceTests: XCTestCase {
 
         try assertSymlink(at: linkURL, destination: destination)
         XCTAssertEqual(try SettingsLuauDocument(Data(contentsOf: targetURL)).export.gaps.size, export.gaps.size)
-        XCTAssertFalse(FileManager.default.fileExists(atPath: fixture.root.appendingPathComponent("omniwm.luau").path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: fixture.root.appendingPathComponent("galene.luau").path))
     }
 
     @MainActor

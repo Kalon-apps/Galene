@@ -43,7 +43,7 @@ final class ConfigScriptModuleTests: XCTestCase {
         let fixture = try Fixture()
         defer { fixture.close() }
         let declarations = [
-            "local wm = omniwm",
+            "local wm = galene",
             "return function()",
             "    wm.keymap.set('Control+Option+J', wm.cmd.openSettings())",
             "end"
@@ -110,7 +110,7 @@ final class ConfigScriptModuleTests: XCTestCase {
             ("return require('./init')", "init.luau -> outer.luau -> inner.luau -> init.luau"),
             ("return )", "Expected"),
             ("error('module failed')", "module failed"),
-            ("omniwm.cmd.notACommand()", "Unknown command"),
+            ("galene.cmd.notACommand()", "Unknown command"),
             ("return require('./absent')", "absent.luau")
         ] {
             try fixture.write("config/inner.luau", lines: prefix + [statement])

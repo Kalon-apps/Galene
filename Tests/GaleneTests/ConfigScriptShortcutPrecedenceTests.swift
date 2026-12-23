@@ -33,7 +33,7 @@ final class ConfigScriptShortcutPrecedenceTests: XCTestCase {
         XCTAssertTrue(fixture.controller.hotkeys.setKeyboardMode(.normal))
         XCTAssertEqual(fixture.plannedCommands(for: chord), [winner])
 
-        let rejected = vim + "\nomniwm.cmd.mistyped()"
+        let rejected = vim + "\ngalene.cmd.mistyped()"
         try await fixture.load(rejected, accepted: false)
         XCTAssertEqual(fixture.settings.configScriptShortcutConflicts?.overrides.first, mask)
         XCTAssertEqual(fixture.plannedCommands(for: chord), [winner])
@@ -52,7 +52,7 @@ final class ConfigScriptShortcutPrecedenceTests: XCTestCase {
         let winner = HotkeyCommand.toggleOverview
         fixture.settings.overview.enabled = false
         fixture.setSettings([saved])
-        try await fixture.load("omniwm.keymap.set('\(text)', omniwm.cmd.toggleOverview())")
+        try await fixture.load("galene.keymap.set('\(text)', galene.cmd.toggleOverview())")
         XCTAssertEqual(fixture.plannedCommands(for: chord), [saved.command])
         XCTAssertNil(fixture.settings.configScriptShortcutConflicts)
 

@@ -80,12 +80,12 @@ final class ConfigScriptDynamicTimerTests: XCTestCase {
         let key = "parent.finished"
         let before = galene_config_live_vm_count()
         let run = try await load([
-            "omniwm.timer({afterSeconds = \(minimum)}, function()",
-            "    omniwm.timer({afterSeconds = \(reminder)}, function()",
-            "        assert(omniwm.store.get('\(key)') == true)",
-            "        omniwm.notify('\(message)')",
+            "galene.timer({afterSeconds = \(minimum)}, function()",
+            "    galene.timer({afterSeconds = \(reminder)}, function()",
+            "        assert(galene.store.get('\(key)') == true)",
+            "        galene.notify('\(message)')",
             "    end)",
-            "    omniwm.store.set('\(key)', true)",
+            "    galene.store.set('\(key)', true)",
             "end)"
         ], loader: ConfigScriptLoader(store: ConfigScriptStore(fileURL: location)))
 
@@ -107,10 +107,10 @@ final class ConfigScriptDynamicTimerTests: XCTestCase {
         let refusal = "    error('cancelled before failure')"
         let lines = [
             "local published",
-            "omniwm.command('\(start)', function()",
-            "    published = omniwm.timer({afterSeconds = \(minimum)}, function() error('cancelled timer fired') end)",
+            "galene.command('\(start)', function()",
+            "    published = galene.timer({afterSeconds = \(minimum)}, function() error('cancelled timer fired') end)",
             "end)",
-            "omniwm.command('\(cancel)', function()",
+            "galene.command('\(cancel)', function()",
             "    published.cancel()",
             refusal, "end)"
         ]
@@ -142,11 +142,11 @@ final class ConfigScriptDynamicTimerTests: XCTestCase {
     func testCancellingATimerInItsCreatingCallbackNeverSchedulesIt() async throws {
         let message = "Parent completed"
         let run = try await load([
-            "omniwm.timer({afterSeconds = \(minimum)}, function()",
-            "    local child = omniwm.timer({afterSeconds = \(reminder)}, function() error('cancelled child fired') end)",
+            "galene.timer({afterSeconds = \(minimum)}, function()",
+            "    local child = galene.timer({afterSeconds = \(reminder)}, function() error('cancelled child fired') end)",
             "    child.cancel()",
             "    child.cancel()",
-            "    omniwm.notify('\(message)')",
+            "    galene.notify('\(message)')",
             "end)"
         ])
 
@@ -164,10 +164,10 @@ final class ConfigScriptDynamicTimerTests: XCTestCase {
             let location = try storeLocation()
             let refusal = "    \(statement)"
             let lines = [
-                "omniwm.timer({afterSeconds = \(minimum)}, function()",
-                "    omniwm.timer({afterSeconds = \(reminder)}, function() error('discarded child fired') end)",
-                "    omniwm.store.set('parent.finished', true)",
-                "    omniwm.notify('discarded effect')",
+                "galene.timer({afterSeconds = \(minimum)}, function()",
+                "    galene.timer({afterSeconds = \(reminder)}, function() error('discarded child fired') end)",
+                "    galene.store.set('parent.finished', true)",
+                "    galene.notify('discarded effect')",
                 refusal, "end)"
             ]
             let run = try await load(lines, loader: ConfigScriptLoader(store: ConfigScriptStore(fileURL: location)))
@@ -192,10 +192,10 @@ final class ConfigScriptDynamicTimerTests: XCTestCase {
         try existing.write(to: location)
         try FileManager.default.setAttributes([.posixPermissions: Int(S_IRUSR | S_IXUSR)], ofItemAtPath: folder.path)
         defer { try? FileManager.default.setAttributes([.posixPermissions: Int(S_IRWXU)], ofItemAtPath: folder.path) }
-        let change = "    omniwm.store.set('same', true)"
+        let change = "    galene.store.set('same', true)"
         let lines = [
-            "omniwm.timer({afterSeconds = \(minimum)}, function()",
-            "    omniwm.timer({afterSeconds = \(reminder)}, function() error('discarded child fired') end)",
+            "galene.timer({afterSeconds = \(minimum)}, function()",
+            "    galene.timer({afterSeconds = \(reminder)}, function() error('discarded child fired') end)",
             change, "end)"
         ]
         let run = try await load(lines, loader: ConfigScriptLoader(store: ConfigScriptStore(fileURL: location)))
@@ -212,10 +212,10 @@ final class ConfigScriptDynamicTimerTests: XCTestCase {
     }
 
     func testTimerCapacityIncludesTheFiringTimerAndPendingCreations() async throws {
-        let child = "omniwm.timer({afterSeconds = \(reminder)}, function() end)"
+        let child = "galene.timer({afterSeconds = \(reminder)}, function() end)"
         let overflow = "    \(child)"
         let lines = [
-            "omniwm.timer({afterSeconds = \(minimum)}, function()",
+            "galene.timer({afterSeconds = \(minimum)}, function()",
             "    for i = 1, \(limit - 1) do \(child) end",
             overflow, "end)"
         ]
@@ -233,10 +233,10 @@ final class ConfigScriptDynamicTimerTests: XCTestCase {
 
     func testFiringTimerKeepsItsSlotUntilDeliveryCompletes() async throws {
         let parent = "Parent is delivering"
-        let overflow = "    omniwm.timer({afterSeconds = \(reminder)}, function() end)"
+        let overflow = "    galene.timer({afterSeconds = \(reminder)}, function() end)"
         let lines = [
-            "omniwm.timer({afterSeconds = \(minimum)}, function() omniwm.notify('\(parent)') end)",
-            "omniwm.command('Fill timer capacity', function()",
+            "galene.timer({afterSeconds = \(minimum)}, function() galene.notify('\(parent)') end)",
+            "galene.command('Fill timer capacity', function()",
             "    for i = 1, \(limit - 1) do \(overflow) end",
             overflow, "end)"
         ]
@@ -275,15 +275,15 @@ final class ConfigScriptDynamicTimerTests: XCTestCase {
 
     func testTimersAndEffectsShareTheCallbackActionLimitInEitherOrder() async throws {
         let commandLimit = Int(GALENE_CONFIG_COMMAND_LIMIT)
-        let notice = "omniwm.notify('staged effect')"
-        let timer = "omniwm.timer({afterSeconds = \(reminder)}, function() error('discarded child fired') end)"
+        let notice = "galene.notify('staged effect')"
+        let timer = "galene.timer({afterSeconds = \(reminder)}, function() error('discarded child fired') end)"
         let attempts = [
             ["    for i = 1, \(commandLimit) do \(notice) end", "    \(timer)"],
             ["    for i = 1, \(commandLimit - 1) do \(notice) end", "    \(timer)", "    \(notice)"]
         ]
         for attempt in attempts {
             let refusal = try XCTUnwrap(attempt.last)
-            let lines = ["omniwm.timer({afterSeconds = \(minimum)}, function()"] + attempt + ["end)"]
+            let lines = ["galene.timer({afterSeconds = \(minimum)}, function()"] + attempt + ["end)"]
             let run = try await load(lines)
 
             await run.start()
@@ -302,13 +302,13 @@ final class ConfigScriptDynamicTimerTests: XCTestCase {
         let message = "New timer fired"
         let run = try await load([
             "local cancelled",
-            "local expired = omniwm.timer({afterSeconds = \(minimum)}, function()",
-            "    cancelled = omniwm.timer({afterSeconds = \(reminder)}, function() error('cancelled child fired') end)",
+            "local expired = galene.timer({afterSeconds = \(minimum)}, function()",
+            "    cancelled = galene.timer({afterSeconds = \(reminder)}, function() error('cancelled child fired') end)",
             "    cancelled.cancel()",
             "end)",
-            "omniwm.command('Fill timer capacity', function()",
+            "galene.command('Fill timer capacity', function()",
             "    for i = 1, \(limit) do",
-            "        omniwm.timer({afterSeconds = \(reminder)}, function() omniwm.notify('\(message)') end)",
+            "        galene.timer({afterSeconds = \(reminder)}, function() galene.notify('\(message)') end)",
             "    end",
             "    assert(not expired.rearm(\(reminder)))",
             "    assert(not cancelled.rearm(\(reminder)))",

@@ -225,7 +225,7 @@ final class NiriInitialPlacementTests: XCTestCase {
             _ = try fixture.plan()
             try fixture.focus(anchor)
             try await fixture.script.load(#"""
-            omniwm.placement({niri = {otherwise = {kind = "focused-tab"}}})
+            galene.placement({niri = {otherwise = {kind = "focused-tab"}}})
             """#)
             if invalidation == .noFocus {
                 XCTAssertTrue(fixture.manager.clearNativeFocusOwner())
@@ -263,8 +263,8 @@ final class NiriInitialPlacementTests: XCTestCase {
         let bundleId = "dev.galene.fixture.minimum-width"
         let incoming = fixture.window(bundleId: bundleId)
         try await fixture.script.load("""
-        omniwm.rule({bundleId = "\(bundleId)", minWidth = \(minimumWidth)})
-        omniwm.placement({niri = {otherwise = {kind = "focused-tab"}}})
+        galene.rule({bundleId = "\(bundleId)", minWidth = \(minimumWidth)})
+        galene.placement({niri = {otherwise = {kind = "focused-tab"}}})
         """)
         await fixture.admit(incoming)
         let after = try fixture.plan()
@@ -344,7 +344,7 @@ final class NiriInitialPlacementTests: XCTestCase {
     ) async throws {
         let match = display.map { "match = {display = '\($0.name)'}, " } ?? ""
         try await fixture.script.load("""
-        omniwm.placement({
+        galene.placement({
             \(match)niri = {
                 otherwise = {kind = "own-column", tabbed = \(tabbed)},
                 atColumnCount = {count = \(cap), action = {kind = "focused-tab"}}

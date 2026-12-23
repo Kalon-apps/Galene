@@ -21,13 +21,13 @@ final class ConfigScriptWindowDispatchTests: XCTestCase {
             "direction": IPCDirection.right.rawValue, "cycle-direction": IPCCycleDirection.forward.rawValue,
             "size-change": "+12%"
         ]
-        var source = ["omniwm.command('Window requests', function()"]
+        var source = ["galene.command('Window requests', function()"]
         var expected: [(IPCWindowActionName, WindowAction)] = []
         for descriptor in IPCAutomationManifest.windowActionDescriptors {
             let words = try [descriptor.name.rawValue] + descriptor.arguments.map { try XCTUnwrap(arguments[$0]) }
             let cli = try XCTUnwrap(IPCWindowRequest(actionWords: words))
             expected.append((descriptor.name, try XCTUnwrap(WindowAction(cli))))
-            source.append("    omniwm.dispatch('window', " + words.map { "'\($0)'" }.joined(separator: ", ") + ")")
+            source.append("    galene.dispatch('window', " + words.map { "'\($0)'" }.joined(separator: ", ") + ")")
         }
         source.append("end)")
         let result = try await ConfigScriptLoader().evaluate(Data(source.joined(separator: "\n").utf8), hyperMask: 0)
@@ -35,7 +35,7 @@ final class ConfigScriptWindowDispatchTests: XCTestCase {
         let callback = try XCTUnwrap(result.namedCommands.first)
         let staged = try await vm.invoke(function: callback.function, context: ConfigScriptContext()).commands
         XCTAssertEqual(staged.count, expected.count)
-        let lines = source.indices.filter { source[$0].contains("omniwm.dispatch") }.map { $0 + 1 }
+        let lines = source.indices.filter { source[$0].contains("galene.dispatch") }.map { $0 + 1 }
         XCTAssertEqual(staged.map(\.line), lines)
         for (dispatch, (name, action)) in zip(staged, expected) {
             guard case let .window(window) = dispatch.operation else { return XCTFail("Expected a window request") }
@@ -66,9 +66,9 @@ final class ConfigScriptWindowDispatchTests: XCTestCase {
             "'window', 'focus', '\(IPCWindowOpaqueID.encode(token: token, sessionToken: UUID().uuidString))'"
         ] {
             let source = [
-                "omniwm.keymap.set('I', function()",
-                "    omniwm.dispatch(omniwm.cmd.switchWorkspace('\(fixture.destination)'))",
-                "    pcall(function() omniwm.dispatch(\(invalid)) end)",
+                "galene.keymap.set('I', function()",
+                "    galene.dispatch(galene.cmd.switchWorkspace('\(fixture.destination)'))",
+                "    pcall(function() galene.dispatch(\(invalid)) end)",
                 "end)"
             ]
             fixture.apply(try await fixture.load(source))
@@ -92,8 +92,8 @@ final class ConfigScriptWindowDispatchTests: XCTestCase {
             ("assign-to-scratchpad", "\(index)", .assignToScratchpad(try XCTUnwrap(ScratchpadIndex(index))))
         ]
         let calls = cases
-            .map { action, argument, _ in "  omniwm.dispatch('window', '\(action)', '\(id)', \(argument))" }
-        let prefix = ["omniwm.command('Window selectors', function()"]
+            .map { action, argument, _ in "  galene.dispatch('window', '\(action)', '\(id)', \(argument))" }
+        let prefix = ["galene.command('Window selectors', function()"]
         let source = (prefix + calls + ["end)"]).joined(separator: "\n")
         let evaluation = try await ConfigScriptLoader().evaluate(Data(source.utf8), hyperMask: 0)
         let vm = try XCTUnwrap(evaluation.generation)
@@ -122,8 +122,8 @@ final class ConfigScriptWindowDispatchTests: XCTestCase {
         }
         let id = ConfigScriptWindowID.string(moving, session: wm.scriptSession.identity)
         let move = [
-            "omniwm.keymap.set('I', function()",
-            "    omniwm.dispatch('window', 'move-to-workspace', '\(id)', '\(fixture.destination)')",
+            "galene.keymap.set('I', function()",
+            "    galene.dispatch('window', 'move-to-workspace', '\(id)', '\(fixture.destination)')",
             "end)"
         ]
         fixture.apply(try await fixture.load(move))
@@ -137,9 +137,9 @@ final class ConfigScriptWindowDispatchTests: XCTestCase {
         XCTAssertEqual(manager.nativeManagedFocusToken, other)
 
         let focus = [
-            "omniwm.keymap.set('I', function()",
-            "    omniwm.dispatch('window', 'focus', '\(id)')",
-            "    omniwm.dispatch(omniwm.cmd.switchWorkspace('\(fixture.destination)'))",
+            "galene.keymap.set('I', function()",
+            "    galene.dispatch('window', 'focus', '\(id)')",
+            "    galene.dispatch(galene.cmd.switchWorkspace('\(fixture.destination)'))",
             "end)"
         ]
         fixture.apply(try await fixture.load(focus))

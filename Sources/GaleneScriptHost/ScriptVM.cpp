@@ -23,7 +23,7 @@ void budgetHook(lua_State *L, int gc);
 
 dispatch_queue_t watchdogQueue() {
     static dispatch_queue_t queue = dispatch_queue_create_with_target(
-        "omniwm.script.watchdog",
+        "galene.script.watchdog",
         DISPATCH_QUEUE_SERIAL,
         dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0)
     );
@@ -165,7 +165,7 @@ void closeRuntime(ScriptRuntime &vm) noexcept {
 }
 
 lua_CompileOptions scriptCompileOptions() {
-    static const char *const mutableGlobals[] = {"omniwm", nullptr};
+    static const char *const mutableGlobals[] = {"galene", nullptr};
     lua_CompileOptions options{};
     options.optimizationLevel = 1;
     options.debugLevel = 1;

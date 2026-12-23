@@ -122,19 +122,19 @@ final class ConfigScriptFrameTests: XCTestCase {
             local a, b, m = rows['\(fixture.id(1))'], rows['\(fixture.id(2))'], ctx.monitors and ctx.monitors[1]
         """
         try await fixture.load("""
-        omniwm.command('Off', function(ctx)
+        galene.command('Off', function(ctx)
         \(rows)
             assert(a.frame == nil and b.frame == nil and m.frame == nil and m.visibleFrame == nil)
             assert(m.workingFrame == nil)
         end, { reads = { 'workspaceWindows', 'monitors' } })
-        omniwm.command('On', function(ctx)
+        galene.command('On', function(ctx)
         \(rows)
             assert(table.isfrozen(a.frame) and \(rect("a.frame", start)) and \(rect("b.frame", tiled)))
             assert(\(rect("m.frame", display.frame)) and \(rect("m.visibleFrame", display.visibleFrame)))
             assert(table.isfrozen(m.workingFrame) and \(working))
             assert(ctx.truncated.workspaceWindows == false and ctx.truncated.frames == nil)
         end, { reads = { 'workspaceWindows', 'monitors', 'frames' } })
-        omniwm.command('Moved', function(ctx)
+        galene.command('Moved', function(ctx)
         \(rows)
             assert(m == nil and \(rect("a.frame", moved)))
         end, { reads = { 'workspaceWindows', 'frames' } })
@@ -161,7 +161,7 @@ final class ConfigScriptFrameTests: XCTestCase {
         }
         try await fixture.focus(1, on: "1")
         try await fixture.load("""
-        omniwm.command('Inspect', function(ctx)
+        galene.command('Inspect', function(ctx)
             local rows = {}
             for _, w in ctx.windows do rows[w.id] = w end
             for _, id in { '\(fixture.id(1))', '\(fixture.id(8))' } do assert(rows[id].frame, id) end
@@ -204,21 +204,21 @@ final class ConfigScriptFrameTests: XCTestCase {
         }
         try await fixture.focus(1, on: "1")
         let source = """
-        omniwm.on('workspace.active', function(e)
+        galene.on('workspace.active', function(e)
             assert(e.workspaceWindows == nil)
             for _, m in e.monitors do assert(m.frame and m.visibleFrame and m.workingFrame) end
         end, { reads = { 'monitors', 'frames' } })
-        omniwm.on('workspace.active', function(e)
+        galene.on('workspace.active', function(e)
             for _, m in e.monitors do assert(m.frame == nil and m.visibleFrame == nil and m.workingFrame == nil) end
         end, { reads = { 'monitors' } })
-        omniwm.on('workspace.active', function(e)
+        galene.on('workspace.active', function(e)
             assert(e.monitors == nil and #e.workspaceWindows == 2)
             for _, w in e.workspaceWindows do assert(w.frame == nil) end
         end, { reads = { 'workspaceWindows' } })
-        omniwm.on('workspace.active', function(e)
+        galene.on('workspace.active', function(e)
             for _, w in e.windows do assert(w.frame) end
         end, { reads = { 'windows', 'frames' } })
-        omniwm.on('workspace.active', function(e)
+        galene.on('workspace.active', function(e)
             for _, w in e.windows do assert(w.frame == nil) end
         end, { reads = { 'windows' } })
         """
@@ -400,8 +400,8 @@ final class ConfigScriptFrameTests: XCTestCase {
         let visible = displays[0].visibleFrame
         let frame = CGRect(x: visible.minX, y: visible.minY, width: visible.width / 2, height: visible.height / 2)
         try await fixture.inspect([
-            "omniwm.dispatch('window', 'toggle-floating', ctx.windowId)",
-            "omniwm.dispatch('window', 'set-floating-frame', ctx.windowId, " +
+            "galene.dispatch('window', 'toggle-floating', ctx.windowId)",
+            "galene.dispatch('window', 'set-floating-frame', ctx.windowId, " +
                 "{ x = \(frame.minX), y = \(frame.minY), width = \(frame.width), height = \(frame.height) })"
         ], reads: [])
         XCTAssertEqual(base.manager.entry(for: base.token(1))?.mode, .floating)
@@ -539,7 +539,7 @@ final class ConfigScriptFrameTests: XCTestCase {
         let overlapping = "Option+Shift+L"
         let chord = try XCTUnwrap(KeySymbolMapper.fromHumanReadable(overlapping))
         let saved = try XCTUnwrap(settings.hotkeyBindings.first { $0.binding.chordBinding == chord })
-        try await fixture.load(recipes + "\nomniwm.keymap.set('\(overlapping)', function() end)")
+        try await fixture.load(recipes + "\ngalene.keymap.set('\(overlapping)', function() end)")
         XCTAssertNil(fixture.script.diagnostic)
         XCTAssertEqual(settings.configScriptShortcutConflicts?.overrides.map(\.bindingID), [saved.id])
     }

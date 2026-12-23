@@ -67,7 +67,7 @@ final class ConfigScriptMarkReadTests: XCTestCase {
     ) async throws {
         try await invoke("""
         local expected = { \(expected) }
-        omniwm.on('workspace.active', function(ctx)
+        galene.on('workspace.active', function(ctx)
             assert(#ctx.marks == #expected and table.isfrozen(ctx.marks) and table.isfrozen(ctx.truncated))
             assert(ctx.truncated.marks == false and ctx.truncated.workspaces == nil and ctx.workspaces == nil)
             for index, row in ctx.marks do
@@ -76,12 +76,12 @@ final class ConfigScriptMarkReadTests: XCTestCase {
                 for key, value in want do assert(row[key] == value, key) end
             end
         end, { reads = { 'marks' } })
-        omniwm.on('workspace.active', function(ctx)
+        galene.on('workspace.active', function(ctx)
             assert(ctx.marks == nil and ctx.truncated.marks == nil)
             assert(ctx.truncated.workspaces == false and #ctx.workspaces > 0)
             assert(ctx.truncated.workspaceWindows == false and ctx.workspaceWindows ~= nil)
         end, { reads = { 'workspaces', 'workspaceWindows' } })
-        omniwm.on('workspace.active', function(ctx)
+        galene.on('workspace.active', function(ctx)
             local namesByID = {}
             for _, row in ctx.workspaces do namesByID[row.id] = row.name end
             for _, mark in ctx.marks do assert(namesByID[mark.workspaceId] == mark.workspace) end
@@ -143,7 +143,7 @@ final class ConfigScriptMarkReadTests: XCTestCase {
             """
         }.joined(separator: "\n")
         try await invoke("""
-        omniwm.on('workspace.active', function(ctx)
+        galene.on('workspace.active', function(ctx)
             local marks = {}
             for _, mark in ctx.marks do marks[mark.name] = mark end
             local row
@@ -170,7 +170,7 @@ final class ConfigScriptMarkReadTests: XCTestCase {
         for (snapshot, truncated) in [(empty, false), (full, true)] {
             try await invoke("""
             local expected = { \(truncated ? expected : "") }
-            omniwm.on('workspace.active', function(ctx)
+            galene.on('workspace.active', function(ctx)
                 assert(#ctx.marks == #expected and ctx.truncated.marks == \(truncated))
                 for index, row in ctx.marks do assert(row.name == expected[index]) end
                 assert(#ctx.workspaces > 0 and ctx.truncated.workspaces == false)
@@ -199,7 +199,7 @@ final class ConfigScriptMarkReadTests: XCTestCase {
         let reads: ConfigScriptReads = [.marks, .workspaces]
         let snapshot = capture(reads, from: controller)
         try await invoke("""
-        omniwm.on('workspace.active', function(ctx)
+        galene.on('workspace.active', function(ctx)
             assert(#ctx.marks == 1 and ctx.truncated.marks == true)
             local row = ctx.marks[1]
             assert(row.name == '\(names[0])' and row.title == '\(firstTitle)')

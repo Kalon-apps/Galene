@@ -66,10 +66,10 @@ final class ConfigScriptCallbackQueueTests: XCTestCase {
         let fixture = try Fixture(test: self)
         let missing = WorkspaceIDPolicy.lowestUnusedRawID(in: [fixture.origin, fixture.destination])
         let body = [
-            "omniwm.keymap.set('Control+Option+I', function()",
-            "    omniwm.dispatch(omniwm.cmd.switchWorkspace('\(fixture.destination)'))",
-            "    omniwm.dispatch(omniwm.cmd.switchWorkspace('\(missing)'))",
-            "    omniwm.dispatch(omniwm.cmd.switchWorkspace('\(fixture.origin)'))",
+            "galene.keymap.set('Control+Option+I', function()",
+            "    galene.dispatch(galene.cmd.switchWorkspace('\(fixture.destination)'))",
+            "    galene.dispatch(galene.cmd.switchWorkspace('\(missing)'))",
+            "    galene.dispatch(galene.cmd.switchWorkspace('\(fixture.origin)'))",
             "end)"
         ]
         fixture.apply(try await fixture.load(body))
@@ -87,8 +87,8 @@ final class ConfigScriptCallbackQueueTests: XCTestCase {
         let fixture = try Fixture(test: self)
         let name = "Switch workspace"
         let body = [
-            "local destination = omniwm.cmd.switchWorkspace('\(fixture.destination)')",
-            "omniwm.command('\(name)', function() omniwm.dispatch(destination) end)"
+            "local destination = galene.cmd.switchWorkspace('\(fixture.destination)')",
+            "galene.command('\(name)', function() galene.dispatch(destination) end)"
         ]
         var published: [[String]] = []
         fixture.script.onCommandsChanged = { published.append(fixture.script.acceptedCommands.map(\.name)) }
@@ -106,7 +106,7 @@ final class ConfigScriptCallbackQueueTests: XCTestCase {
             XCTAssertEqual(fixture.press(action), .executed)
         }
         XCTAssertEqual(fixture.press(action), .windowActionFailed)
-        let declarationLine = try XCTUnwrap(body.firstIndex { $0.contains("omniwm.command") }) + 1
+        let declarationLine = try XCTUnwrap(body.firstIndex { $0.contains("galene.command") }) + 1
         XCTAssertTrue(
             try XCTUnwrap(fixture.script.diagnostic)
                 .contains("init.luau:\(declarationLine): Callback queue is full")
@@ -121,8 +121,8 @@ final class ConfigScriptCallbackQueueTests: XCTestCase {
     func testBoundedBurstDropsOverflowAndDiscardsEveryFailedCallsCommands() async throws {
         let fixture = try Fixture(test: self)
         let body = [
-            "omniwm.keymap.set('Control+Option+I', function()",
-            "    omniwm.dispatch(omniwm.cmd.switchWorkspace('\(fixture.destination)'))",
+            "galene.keymap.set('Control+Option+I', function()",
+            "    galene.dispatch(galene.cmd.switchWorkspace('\(fixture.destination)'))",
             "    error('broken callback')",
             "end)"
         ]
@@ -148,7 +148,7 @@ final class ConfigScriptCallbackQueueTests: XCTestCase {
 
     func testOverflowObserverCanReplaceScriptAndRetireItsQueueBeforeTheKeyReturns() async throws {
         let fixture = try Fixture(test: self)
-        fixture.apply(try await fixture.load(["omniwm.keymap.set('Control+Option+I', function() end)"]))
+        fixture.apply(try await fixture.load(["galene.keymap.set('Control+Option+I', function() end)"]))
         let command = try fixture.command
         let worker = try XCTUnwrap(fixture.script.callbackQueue?.worker)
         let before = galene_config_vm_entry_count()
@@ -171,8 +171,8 @@ final class ConfigScriptCallbackQueueTests: XCTestCase {
     func testFullQueuePublishesOnlyChangesToTheSourceOrDiagnostic() async throws {
         let fixture = try Fixture(test: self)
         let lines = [
-            "omniwm.keymap.set('Control+Option+I', function() end)",
-            "omniwm.keymap.set('Control+Option+J', function() end)"
+            "galene.keymap.set('Control+Option+I', function() end)",
+            "galene.keymap.set('Control+Option+J', function() end)"
         ]
         fixture.apply(try await fixture.load(lines))
         let rows = fixture.script.acceptedBindings
@@ -208,7 +208,7 @@ final class ConfigScriptCallbackQueueTests: XCTestCase {
 
     func testFullQueueRefusalReachesTheNoticeOnceUntilALoadClearsIt() async throws {
         let fixture = try Fixture(test: self)
-        let lines = ["omniwm.keymap.set('Control+Option+I', function() end)"]
+        let lines = ["galene.keymap.set('Control+Option+I', function() end)"]
         fixture.apply(try await fixture.load(lines))
         let command = try fixture.command
         let settings = fixture.controller.settings
@@ -239,8 +239,8 @@ final class ConfigScriptCallbackQueueTests: XCTestCase {
         let rule = AppRule(bundleId: "com.apple.TextEdit", layout: .float)
         let body = [
             "local nextError = 'first failure'",
-            "omniwm.rule { id = '\(rule.id)', bundleId = '\(rule.bundleId)', layout = 'tile' }",
-            "omniwm.keymap.set('Control+Option+I', function()",
+            "galene.rule { id = '\(rule.id)', bundleId = '\(rule.bundleId)', layout = 'tile' }",
+            "galene.keymap.set('Control+Option+I', function()",
             "    local message = nextError",
             "    nextError = 'second failure'",
             "    error(message)",
@@ -250,7 +250,7 @@ final class ConfigScriptCallbackQueueTests: XCTestCase {
         let command = try fixture.command
         let directory = fixture.controller.settings.settingsFileURL.deletingLastPathComponent()
         let path = directory.appendingPathComponent("init.luau").path
-        let ruleLine = try XCTUnwrap(body.firstIndex { $0.contains("omniwm.rule") }) + 1
+        let ruleLine = try XCTUnwrap(body.firstIndex { $0.contains("galene.rule") }) + 1
         let errorLine = try XCTUnwrap(body.firstIndex { $0.contains("error(message)") }) + 1
         let conflict = "\(path):\(ruleLine): Rule ID \(rule.id) conflicts with Settings."
         let first = "\(path):\(errorLine): first failure"
@@ -275,10 +275,10 @@ final class ConfigScriptCallbackQueueTests: XCTestCase {
         let fixture = try Fixture(test: self)
         let missing = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let source = [
-            "omniwm.command('Start program', function()",
-            "    omniwm.dispatch(omniwm.cmd.switchWorkspace('\(fixture.destination)'))",
-            "    omniwm.launch({'\(missing.path)'})",
-            "    omniwm.dispatch(omniwm.cmd.switchWorkspace('\(fixture.origin)'))",
+            "galene.command('Start program', function()",
+            "    galene.dispatch(galene.cmd.switchWorkspace('\(fixture.destination)'))",
+            "    galene.launch({'\(missing.path)'})",
+            "    galene.dispatch(galene.cmd.switchWorkspace('\(fixture.origin)'))",
             "end)"
         ]
         fixture.apply(try await fixture.load(source))
@@ -286,19 +286,19 @@ final class ConfigScriptCallbackQueueTests: XCTestCase {
         XCTAssertEqual(fixture.press(.configFunction(named.function)), .executed)
         await fixture.script.callbackQueue?.waitUntilParked()
         XCTAssertEqual(fixture.controller.activeWorkspace()?.name, fixture.destination)
-        let failedLine = try XCTUnwrap(source.firstIndex { $0.contains("omniwm.launch") }) + 1
+        let failedLine = try XCTUnwrap(source.firstIndex { $0.contains("galene.launch") }) + 1
         XCTAssertTrue(try XCTUnwrap(fixture.script.diagnostic).contains("init.luau:\(failedLine):"))
     }
 
     func testSlowCallbackDropsItsCommandsAndLaterPressStillRuns() async throws {
         let fixture = try Fixture(test: self)
         let lines = [
-            "local destination = omniwm.cmd.switchWorkspace('\(fixture.destination)')",
-            "omniwm.keymap.set('Control+Option+I', function()",
-            "    omniwm.dispatch(destination)",
+            "local destination = galene.cmd.switchWorkspace('\(fixture.destination)')",
+            "galene.keymap.set('Control+Option+I', function()",
+            "    galene.dispatch(destination)",
             "    while true do end",
             "end)",
-            "omniwm.keymap.set('Control+Option+J', function() omniwm.dispatch(destination) end)"
+            "galene.keymap.set('Control+Option+J', function() galene.dispatch(destination) end)"
         ]
         fixture.apply(try await fixture.load(lines))
         let slow = try XCTUnwrap(fixture.script.acceptedBindings.first?.command)
@@ -317,8 +317,8 @@ final class ConfigScriptCallbackQueueTests: XCTestCase {
     func testRejectedSaveKeepsAQueuedPressAndSuccessfulReplacementRetiresIt() async throws {
         let fixture = try Fixture(test: self)
         let callback = try await fixture.load([
-            "omniwm.keymap.set('Control+Option+I', function()",
-            "    omniwm.dispatch(omniwm.cmd.switchWorkspace('\(fixture.destination)'))",
+            "galene.keymap.set('Control+Option+I', function()",
+            "    galene.dispatch(galene.cmd.switchWorkspace('\(fixture.destination)'))",
             "end)"
         ])
         let missing = ConfigScriptLoad(versions: [:], result: .success(nil))
@@ -336,7 +336,7 @@ final class ConfigScriptCallbackQueueTests: XCTestCase {
         assertConfigVMEntries(1, since: before)
 
         let newLoad = try await fixture
-            .load(["omniwm.keymap.set('Control+Option+I', function() error('new handler') end)"])
+            .load(["galene.keymap.set('Control+Option+I', function() error('new handler') end)"])
         let queue = try XCTUnwrap(fixture.script.callbackQueue)
         XCTAssertEqual(fixture.press(oldCommand), .executed)
         let waiting = try XCTUnwrap(queue.worker)

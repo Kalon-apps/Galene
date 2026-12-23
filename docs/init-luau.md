@@ -2,18 +2,18 @@
 
 This page comes from the Galene 0.9.6 documentation, without the parts about features that this fork does not have.
 
-This fork has no command palette. `omniwm.command` still registers a named command, but nothing on screen starts it: to run one of the recipes below that use it, give the same function to `omniwm.keymap.set` with a shortcut.
+This fork has no command palette. `galene.command` still registers a named command, but nothing on screen starts it: to run one of the recipes below that use it, give the same function to `galene.keymap.set` with a shortcut.
 
 `init.luau` is optional and lives next to `settings.luau`, so by default it's `~/.config/galene/init.luau`. It adds shortcuts, event handlers, timers and window rules. Settings values stay in [`settings.luau`](https://omniwm.app/config/configuration/).
 
-Saving `init.luau`, or any file it loads with `require("./name")`, reloads it. For editor completion and type checking, register `omniwm-config.d.luau` as described in [Configuration](https://omniwm.app/config/configuration/). It also lists every typed form of each call on this page.
+Saving `init.luau`, or any file it loads with `require("./name")`, reloads it. For editor completion and type checking, register `galene-config.d.luau` as described in [Configuration](https://omniwm.app/config/configuration/). It also lists every typed form of each call on this page.
 
 ## Your first shortcut
 
 1. Add this line to `init.luau` beside your `settings.luau`, creating the file if needed:
 
    ```lua
-   omniwm.keymap.set("Control+Option+T", omniwm.cmd.switchWorkspace(2))
+   galene.keymap.set("Control+Option+T", galene.cmd.switchWorkspace(2))
    ```
 
 2. Save it. Galene loads the file right away.
@@ -35,13 +35,13 @@ If the file fails to load, the notice identifies the file and error, with a line
 - **A repeat stays quiet.** The same error from the same line changes nothing, so a notice you dismissed stays dismissed. A different error shows the notice again.
 - **A save that loads clears it,** together with any load error.
 
-`omniwm.log(...)` writes to the system log. To watch it:
+`galene.log(...)` writes to the system log. To watch it:
 
 ```bash
 log stream --predicate 'subsystem == "dev.galene.Galene" AND category == "config"'
 ```
 
-Use `omniwm.notify(text)` to show a message on screen instead.
+Use `galene.notify(text)` to show a message on screen instead.
 
 ## Functions
 
@@ -49,37 +49,37 @@ Shortcuts, commands, event listeners, rules and placement policies are declared 
 
 | Call | What it does |
 | --- | --- |
-| `omniwm.keymap.set(chord, action, opts?)` | Binds a shortcut, such as `"Control+Option+K"`, to an action. `opts.modeKey` also binds a key for Prefix and Window mode. With `opts.mode`, the chord is a key inside a [key mode](#key-modes) instead. Use `opts.repeatWhileHeld = true` to [repeat](#repeat-while-held) a mode key or sided shortcut. Set `opts.onRelease = true` to [run on release](#run-on-release). `opts.label` names the shortcut in the key mode indicator and Settings' Script Shortcuts list; without it, a function shows as Script Function. |
-| `omniwm.keymap.mode(name, opts?)` | Declares a [key mode](#key-modes) and returns the action that enters it. Set `opts.oneShot = true` for a [one-shot mode](#one-shot-modes). |
-| `omniwm.keymap.set(chord, function(ctx) … end, opts?)` | Runs a function instead. `opts` can also hold `reads`. |
-| `omniwm.command(name, function(ctx) … end, opts?)` | Registers a named command. |
-| `omniwm.on(event, function(e) … end, opts?)` | Handles an [event](#events). |
-| `omniwm.timer({ afterSeconds = n }, fn)` or `omniwm.timer({ everySeconds = n }, fn)` | Starts a [timer](#timers) that runs `fn` once or repeatedly. Returns a handle with `cancel()` and `rearm(seconds)`. Pass `{ reads = … }` to give `fn` a context. |
-| `omniwm.cmd.<name>(…)` | Builds a built-in action for `keymap.set` or `dispatch`, such as `omniwm.cmd.focus("left")`. |
-| `omniwm.act.openApp(bundleId)`, `omniwm.act.launch(argv)`, `omniwm.act.notify(text)` | Builds an action that opens an app, launches a program or shows a notice. |
-| `omniwm.dispatch(action)` | Queues an action from a callback. |
-| `omniwm.dispatch("window", action, id, …)` | Queues an action on one window by its ID; see [window actions](#window-actions). |
-| `omniwm.dispatch("mark", action, name)` | Queues an action on a [window mark](#window-marks) by name. |
-| `omniwm.dispatch("workspace", action, target, …)` | Queues an action on a workspace by name, number or ID; see [workspace actions](#workspace-actions). |
-| `omniwm.openApp(bundleId)`, `omniwm.launch(argv)`, `omniwm.notify(text)` | Queues an effect from inside a callback. |
-| `omniwm.launch(argv, onResult, opts?)` | Starts a program from a callback and calls `onResult(result, ctx)` with its status and separate stdout and stderr. |
-| `omniwm.rule { … }` | Adds a [window rule](#window-rules). |
-| `omniwm.placement { … }` | Chooses an [initial placement](#initial-placement) for newly opened tiled windows. |
-| `omniwm.store.get(key)`, `omniwm.store.set(key, value)`, `omniwm.store.clear(key?)` | Reads, saves or removes a [saved value](#saved-values) from a callback. |
-| `omniwm.log(…)` | Writes to the system log. |
+| `galene.keymap.set(chord, action, opts?)` | Binds a shortcut, such as `"Control+Option+K"`, to an action. `opts.modeKey` also binds a key for Prefix and Window mode. With `opts.mode`, the chord is a key inside a [key mode](#key-modes) instead. Use `opts.repeatWhileHeld = true` to [repeat](#repeat-while-held) a mode key or sided shortcut. Set `opts.onRelease = true` to [run on release](#run-on-release). `opts.label` names the shortcut in the key mode indicator and Settings' Script Shortcuts list; without it, a function shows as Script Function. |
+| `galene.keymap.mode(name, opts?)` | Declares a [key mode](#key-modes) and returns the action that enters it. Set `opts.oneShot = true` for a [one-shot mode](#one-shot-modes). |
+| `galene.keymap.set(chord, function(ctx) … end, opts?)` | Runs a function instead. `opts` can also hold `reads`. |
+| `galene.command(name, function(ctx) … end, opts?)` | Registers a named command. |
+| `galene.on(event, function(e) … end, opts?)` | Handles an [event](#events). |
+| `galene.timer({ afterSeconds = n }, fn)` or `galene.timer({ everySeconds = n }, fn)` | Starts a [timer](#timers) that runs `fn` once or repeatedly. Returns a handle with `cancel()` and `rearm(seconds)`. Pass `{ reads = … }` to give `fn` a context. |
+| `galene.cmd.<name>(…)` | Builds a built-in action for `keymap.set` or `dispatch`, such as `galene.cmd.focus("left")`. |
+| `galene.act.openApp(bundleId)`, `galene.act.launch(argv)`, `galene.act.notify(text)` | Builds an action that opens an app, launches a program or shows a notice. |
+| `galene.dispatch(action)` | Queues an action from a callback. |
+| `galene.dispatch("window", action, id, …)` | Queues an action on one window by its ID; see [window actions](#window-actions). |
+| `galene.dispatch("mark", action, name)` | Queues an action on a [window mark](#window-marks) by name. |
+| `galene.dispatch("workspace", action, target, …)` | Queues an action on a workspace by name, number or ID; see [workspace actions](#workspace-actions). |
+| `galene.openApp(bundleId)`, `galene.launch(argv)`, `galene.notify(text)` | Queues an effect from inside a callback. |
+| `galene.launch(argv, onResult, opts?)` | Starts a program from a callback and calls `onResult(result, ctx)` with its status and separate stdout and stderr. |
+| `galene.rule { … }` | Adds a [window rule](#window-rules). |
+| `galene.placement { … }` | Chooses an [initial placement](#initial-placement) for newly opened tiled windows. |
+| `galene.store.get(key)`, `galene.store.set(key, value)`, `galene.store.clear(key?)` | Reads, saves or removes a [saved value](#saved-values) from a callback. |
+| `galene.log(…)` | Writes to the system log. |
 
 `argv` is a list such as `{ "/usr/bin/open", "-a", "TextEdit" }`. Galene runs the program directly, not through a shell.
 
 ## Built-in commands
 
-Use the first word of an [`galenectl` command](https://omniwm.app/reference/cli/commands/) as the camelCase member of `omniwm.cmd`. Pass workspace numbers, column and window indices, and slots as positive safe integers (at most 2⁵³ − 1) or their existing strings. Pass the inactive-dimming strength as a number from `0` to `1`. Keep literal words and sizes as strings. For example, `switch-workspace slot 2` becomes `omniwm.cmd.switchWorkspace("slot", 2)`. The generated `omniwm-config.d.luau` definition lists the members and their accepted arguments. [Your first shortcut](#your-first-shortcut) binds one to a key.
+Use the first word of an [`galenectl` command](https://omniwm.app/reference/cli/commands/) as the camelCase member of `galene.cmd`. Pass workspace numbers, column and window indices, and slots as positive safe integers (at most 2⁵³ − 1) or their existing strings. Pass the inactive-dimming strength as a number from `0` to `1`. Keep literal words and sizes as strings. For example, `switch-workspace slot 2` becomes `galene.cmd.switchWorkspace("slot", 2)`. The generated `galene-config.d.luau` definition lists the members and their accepted arguments. [Your first shortcut](#your-first-shortcut) binds one to a key.
 
 ## Key modes
 
-A key mode gives keys and chords their own meaning until you leave it, like Hyprland's submaps. `omniwm.keymap.mode(name)` declares one and returns the action that enters it. Bind that action to a shortcut, or dispatch it from a callback. `omniwm.keymap.set(key, action, { mode = name })` binds a key inside the mode, and a function works there too.
+A key mode gives keys and chords their own meaning until you leave it, like Hyprland's submaps. `galene.keymap.mode(name)` declares one and returns the action that enters it. Bind that action to a shortcut, or dispatch it from a callback. `galene.keymap.set(key, action, { mode = name })` binds a key inside the mode, and a function works there too.
 
 - A mode chord uses one key with any combination of Shift, Control, Option and Command. Use unsided modifier names such as `Option`. Distinct modes can bind the same chord.
-- Escape leaves the mode, and so does `omniwm.cmd.exitKeyboardMode()`. Unbound chords pass through to shortcuts and apps while the mode stays active.
+- Escape leaves the mode, and so does `galene.cmd.exitKeyboardMode()`. Unbound chords pass through to shortcuts and apps while the mode stays active.
 - One mode is on at a time. Entering another mode, Pause, Prefix or Window mode replaces it. A mode has no timeout, and reloading `init.luau` leaves it.
 - While a mode is on, the indicator shows its name and keys, and the `keybinds.submap` event reports its name.
 - A name has up to 32 lowercase letters, digits, `-` and `_`, and starts with a letter. `normal`, `paused`, `prefix` and `window` are taken. A config declares at most 16 modes, each with 1 to 64 keys. An overlapping global chord in the same script rejects the load.
@@ -89,7 +89,7 @@ A key mode gives keys and chords their own meaning until you leave it, like Hypr
 **Navigate with Control in a mode.** Enter with Control + Option + Shift + I, then use Control + H or Control + L to focus left or right. Escape leaves the mode.
 
 ```lua
-local wm = omniwm
+local wm = galene
 local navigate = wm.keymap.mode("navigate")
 wm.keymap.set("Control+Option+Shift+I", navigate)
 wm.keymap.set("Control+H", wm.cmd.focus("left"), { mode = "navigate" })
@@ -101,7 +101,7 @@ wm.keymap.set("Control+L", wm.cmd.focus("right"), { mode = "navigate" })
 Set `oneShot = true` to return to normal mode before applying a bound action. Unbound keys pass through and leave the mode active. Escape exits the mode. A binding with `onRelease` ends the mode at key-up. A `repeatWhileHeld` binding keeps repeating until key-up.
 
 ```lua
-local wm = omniwm
+local wm = galene
 local move = wm.keymap.mode("move-once", { oneShot = true })
 wm.keymap.set("Control+Option+Shift+U", move)
 wm.keymap.set("H", wm.cmd.move("left"), { mode = "move-once" })
@@ -116,7 +116,7 @@ A key in a named mode or a sided shortcut such as `Left Option+L` fires once per
 Plain shortcuts keep their existing repeat behavior. Overview and keyboard mode commands still ignore repeats.
 
 ```lua
-local wm = omniwm
+local wm = galene
 local resize = wm.keymap.mode("resize-held")
 wm.keymap.set("Control+Option+Shift+Y", resize)
 wm.keymap.set("H", wm.cmd.resize("horizontal", "shrink"), { mode = "resize-held", repeatWhileHeld = true })
@@ -128,7 +128,7 @@ wm.keymap.set("Left Option+L", wm.cmd.resize("horizontal", "grow"), { repeatWhil
 Set `onRelease = true` on a shortcut, a sided shortcut or a mode key to run its action or function once when you lift the key. The binding stays attached to that press if you release its modifiers first or leave its mode. A successful reload, removal, suspension or reassignment of the shortcut cancels the pending action. A failed reload keeps it. Only one of `onRelease` and `repeatWhileHeld` can be true on a binding.
 
 ```lua
-local wm = omniwm
+local wm = galene
 local review = wm.keymap.mode("review")
 wm.keymap.set("Control+Option+Shift+R", review)
 wm.keymap.set("H", wm.act.notify("Released H"), { mode = "review", onRelease = true })
@@ -147,7 +147,7 @@ A shortcut callback receives `ctx`, with these fields:
 
 ### Program output
 
-Pass a result callback to `omniwm.launch` to read a program's output. Supply the executable and each argument as its own string. An absolute path or a name on Galene's `PATH` works. Arguments go directly to that program. `launch(argv)` and `act.launch(argv)` keep their launch-only behavior.
+Pass a result callback to `galene.launch` to read a program's output. Supply the executable and each argument as its own string. An absolute path or a name on Galene's `PATH` works. Arguments go directly to that program. `launch(argv)` and `act.launch(argv)` keep their launch-only behavior.
 
 The result callback runs separately, with the current focus, workspace and optional `{ reads = { ... } }` snapshot taken when it starts. Later effects in the original callback can proceed once the launch is accepted.
 
@@ -180,7 +180,7 @@ A callback sees a snapshot of the lists it declares. Shortcuts capture their sna
 | `details` | Adds details to the window, workspace and monitor lists declared with it |
 
 The row fields are:
-- **window:** `id`, `bundleId`, `title`, `workspace`, `monitor`, `floating`, `fullscreen` (`"native"` for macOS fullscreen, `"omniwm"` for Galene's, absent otherwise) and `minimized`, with `frames`, `frame`, and with `columns`, `column`;
+- **window:** `id`, `bundleId`, `title`, `workspace`, `monitor`, `floating`, `fullscreen` (`"native"` for macOS fullscreen, `"galene"` for Galene's, absent otherwise) and `minimized`, with `frames`, `frame`, and with `columns`, `column`;
 - **workspace:** `id`, `name` and `monitor`;
 - **monitor:** `id` and `name`. With `frames`, `frame` is the full display, `visibleFrame` leaves out the menu bar and Dock, and `workingFrame` is the tiling area after the outer gaps.
 
@@ -258,7 +258,7 @@ A frame is `{ x, y, width, height }` in points, in the coordinates `galenectl qu
 
 An empty workspace has no nodes. `revision` is text that changes when the tree, a ratio, a tile's windows or tab, or the preselect changes, and stays the same otherwise; a window that closes and opens again counts as a change. `ctx.dwindle` is absent on other layouts and until Dwindle has laid out the workspace's current windows, for example in a `window.close` callback before the layout catches up. A tree with more than 256 windows gives `nil`, with `truncated.dwindle` set to `true`.
 
-`omniwm.dispatch("dwindle", "replace", tree)` replaces the Dwindle layout of the workspace you're on with `tree`, in the same format as `ctx.dwindle`. Read `ctx.dwindle`, build a changed copy, and pass it back:
+`galene.dispatch("dwindle", "replace", tree)` replaces the Dwindle layout of the workspace you're on with `tree`, in the same format as `ctx.dwindle`. Read `ctx.dwindle`, build a changed copy, and pass it back:
 - `workspaceId` and `revision` come from that read. The workspace must still be the one shown, and its tree mustn't have changed since.
 - `nodes` lists every tiled window of the workspace exactly once, inactive tabs included, as one complete tree. Each split is followed by both of its subtrees; each leaf has at least one window and an `active` position. A ratio is from `0` to `2`, with `1` for an even split.
 - The focused window must stay the shown tab of its group, and the windows' minimum sizes must fit the display.
@@ -274,7 +274,7 @@ Each list holds up to 256 rows and 128 KiB of base fields. `truncated.<list>` is
 
 ## Events
 
-`omniwm.on(name, function(e) … end, opts?)`. Use `opts.reads` to include the lists you declare. Use `opts.filter` to select events by name or bundle ID.
+`galene.on(name, function(e) … end, opts?)`. Use `opts.reads` to include the lists you declare. Use `opts.filter` to select events by name or bundle ID.
 
 | Event | Fields | Delivery |
 | --- | --- | --- |
@@ -327,7 +327,7 @@ Use raw workspace names and display names. A sample that matches no listener lea
 
 ## Window actions
 
-`omniwm.dispatch("window", action, id, …)` takes these actions. Take `id` from `ctx.windowId`, a row or an event. IDs from `galenectl` don't work here.
+`galene.dispatch("window", action, id, …)` takes these actions. Take `id` from `ctx.windowId`, a row or an event. IDs from `galenectl` don't work here.
 
 | Action | Extra arguments |
 | --- | --- |
@@ -361,7 +361,7 @@ When a check fails, nothing happens, so a callback that was still queued can't p
 
 ### Checked window batches
 
-`omniwm.dispatch("batch", rows)` applies a dense list of window actions together. Each row needs a session-scoped window `id` from a read or event. Include each window at most once.
+`galene.dispatch("batch", rows)` applies a dense list of window actions together. Each row needs a session-scoped window `id` from a read or event. Include each window at most once.
 
 | Action | Additional fields |
 | --- | --- |
@@ -388,7 +388,7 @@ A batch either updates all window memberships and columns together or leaves the
 
 `init.luau` and [`galenectl window mark`](https://omniwm.app/reference/cli/actions/#window-marks) share one set of named windows across workspaces. A window can have several names. Marks survive a script reload and disappear when the window closes or Galene quits. Run `galenectl window mark list` to see them, or declare `{ reads = { "marks" } }` to read `ctx.marks` in a callback.
 
-`omniwm.dispatch("mark", action, name)` takes one of these actions:
+`galene.dispatch("mark", action, name)` takes one of these actions:
 
 | Action | What it does |
 | --- | --- |
@@ -401,7 +401,7 @@ Names are strings. Galene trims whitespace at the edges and compares the remaini
 
 ## Workspace actions
 
-`omniwm.dispatch("workspace", action, target, …)` can focus, move or rename a workspace like [`galenectl workspace`](https://omniwm.app/reference/cli/actions/#workspace-actions), or scroll the Niri viewport. The target is one of these:
+`galene.dispatch("workspace", action, target, …)` can focus, move or rename a workspace like [`galenectl workspace`](https://omniwm.app/reference/cli/actions/#workspace-actions), or scroll the Niri viewport. The target is one of these:
 
 - a name: a raw workspace ID such as `"2"`, or a display name set in Settings. Display names are compared without case and must match exactly one workspace;
 - a workspace number such as `2`, which means the same as `"2"`;
@@ -426,7 +426,7 @@ Hand-edited rules and one shortcut per action live in `settings.luau` and the Se
 
 ## Window rules
 
-`omniwm.rule { … }` takes the same fields as [`appRules`](https://omniwm.app/config/settings-reference/#apprules) in `settings.luau`.
+`galene.rule { … }` takes the same fields as [`appRules`](https://omniwm.app/config/settings-reference/#apprules) in `settings.luau`.
 - **Matchers:** `bundleId`, `appNameSubstring`, `titleSubstring`, `titleRegex`, `axRole` and `axSubrole`.
 - **Effects:** `layout` (`"auto"`, `"tile"` or `"float"`), `assignToWorkspace`, `assignToWorkspaceForAllWindows`, `initialContainerPrimarySpan`, `minWidth`, `minHeight`, `borderPlacement` (`"above"` or `"below"`), `exemptFromInactiveDimming`, `scratchpad` and `passThrough`.
 - **`id`:** optional, but it must not repeat an ID from Settings.
@@ -436,7 +436,7 @@ A title rule is checked again when a window's title changes.
 **Let an app keep some shortcuts.** `passThrough` lists shortcuts that go to the app instead of Galene while a matching window has focus. Here Option+H and Option+L reach Ghostty:
 
 ```luau
-omniwm.rule {
+galene.rule {
     bundleId = "com.mitchellh.ghostty",
     passThrough = { "Option+H", "Option+L" },
 }
@@ -448,7 +448,7 @@ omniwm.rule {
 
 ### Re-apply rules to open windows
 
-`omniwm.dispatch("rule", "apply", target?)` evaluates the currently accepted Settings and `init.luau` rules. It can update ongoing effects or move a window to the workspace or scratchpad a rule names. Rule records and files stay as they are. The initial container span is a one-time setting for new containers.
+`galene.dispatch("rule", "apply", target?)` evaluates the currently accepted Settings and `init.luau` rules. It can update ongoing effects or move a window to the workspace or scratchpad a rule names. Rule records and files stay as they are. The initial container span is a one-time setting for new containers.
 
 - Omit the target or pass `nil` to use the managed window that had focus when the callback was queued. It must still have focus on the same workspace when the action runs.
 - Pass `{ windowId = id }` to target one window by its `init.luau` ID.
@@ -459,10 +459,10 @@ The action needs enabled automation and a closed Overview. The callback waits fo
 **Re-apply rules to the focused app after editing a rule.** Register this command:
 
 ```luau
-omniwm.command("Re-apply Rules to Focused App", function(ctx)
+galene.command("Re-apply Rules to Focused App", function(ctx)
     for _, window in ctx.workspaceWindows or {} do
         if window.id == ctx.windowId and window.pid then
-            omniwm.dispatch("rule", "apply", { pid = window.pid })
+            galene.dispatch("rule", "apply", { pid = window.pid })
             return
         end
     end
@@ -471,7 +471,7 @@ end, { reads = { "workspaceWindows", "details" } })
 
 ## Initial placement
 
-`omniwm.placement { … }` chooses where a new tiled window opens in Galene's first layout. Declare policies at load time. The first policy whose `match` fields all match wins. Omit `match` to match every eligible window.
+`galene.placement { … }` chooses where a new tiled window opens in Galene's first layout. Declare policies at load time. The first policy whose `match` fields all match wins. Omit `match` to match every eligible window.
 
 - Match the app by `bundleId` and the ordinary destination by `workspace` or `display`. Use exact names. A workspace can match its raw name or the display name you configured for it. Displays with the same name match the same policies.
 - Set the outer `workspace` field to send the window to an existing workspace. Use its raw name or a unique configured display name. If that workspace is missing or unavailable when the window opens, Galene uses its ordinary placement. A policy needs a `workspace` or a `niri` field.
@@ -483,7 +483,7 @@ A workspace assignment in a window rule keeps its destination. A Niri policy can
 **Open tabs at two columns on a chosen display.** Replace `"Built-in Display"` with the name of your display. Open two windows and focus either column. The next window opens as the active tab there. Close an entire column and the next window gets its own column again.
 
 ```luau
-omniwm.placement {
+galene.placement {
     match = { display = "Built-in Display" },
     niri = {
         otherwise = { kind = "own-column", tabbed = true },
@@ -510,14 +510,14 @@ The 16-timer limit includes timers declared at load, timers created by callbacks
 
 ## Saved values
 
-`omniwm.store` keeps small values through reloads and restarts, such as a list of apps a callback picked. It works in callbacks, not while the file loads.
+`galene.store` keeps small values through reloads and restarts, such as a list of apps a callback picked. It works in callbacks, not while the file loads.
 
-- **Reading:** `omniwm.store.get(key)` returns the value, or `nil`. A table comes back as a new copy, nested tables included, so changing it changes nothing until you `set` it.
-- **Saving:** `omniwm.store.set(key, value)` takes a boolean, a finite number, a string, or a table of these, and tables can hold tables. For example, `{ apps = { "com.apple.Safari" }, options = { enabled = true } }`. `set(key, nil)` removes the key, as `omniwm.store.clear(key)` does, and `omniwm.store.clear()` removes them all.
+- **Reading:** `galene.store.get(key)` returns the value, or `nil`. A table comes back as a new copy, nested tables included, so changing it changes nothing until you `set` it.
+- **Saving:** `galene.store.set(key, value)` takes a boolean, a finite number, a string, or a table of these, and tables can hold tables. For example, `{ apps = { "com.apple.Safari" }, options = { enabled = true } }`. `set(key, nil)` removes the key, as `galene.store.clear(key)` does, and `galene.store.clear()` removes them all.
 - **Lists and tables:** keys 1, 2, 3 and so on make a list, and string keys make a table. `{}` is an empty table. Keys inside a table follow the same rule as store keys. Mixed keys, gaps and a table that contains itself are refused.
 - **When it's saved:** a callback sees its own changes right away. Galene saves them together when the callback succeeds, and a failed callback saves nothing. If the saved file would pass 64 KiB, the save fails and the old file stays. Setting the value a key already has writes nothing.
 - **Keys:** 1 to 64 letters, digits, `.`, `_` and `-`, and case matters. Dotted keys such as `work.apps` keep modules apart.
-- **The file:** `~/.local/state/galene/script-store.json` by default. If its contents aren't valid, `get`, `set` and `clear(key)` report an error and leave it alone, and `omniwm.store.clear()` starts over. If the file can't be read at all, for example because of its permissions, every store call reports that and nothing replaces it. If a save fails, the callback reports an error at its first change and its actions don't run.
+- **The file:** `~/.local/state/galene/script-store.json` by default. If its contents aren't valid, `get`, `set` and `clear(key)` report an error and leave it alone, and `galene.store.clear()` starts over. If the file can't be read at all, for example because of its permissions, every store call reports that and nothing replaces it. If a save fails, the callback reports an error at its first change and its actions don't run.
 
 A window ID lasts only while Galene runs, so save bundle IDs or names instead.
 
@@ -548,14 +548,14 @@ Put these in `init.luau`, and save the file to apply them.
 
 ```lua
 local project = "/Users/me/src/my-project"
-omniwm.command("Show Git Branch", function()
-    omniwm.launch({ "/usr/bin/git", "-C", project, "branch", "--show-current" }, function(result: ConfigLaunchResult)
+galene.command("Show Git Branch", function()
+    galene.launch({ "/usr/bin/git", "-C", project, "branch", "--show-current" }, function(result: ConfigLaunchResult)
         local branch = string.gsub(result.stdout, "%s+$", "")
         if result.status == "exited" and result.code == 0
             and not result.stdoutTruncated and #branch > 0 and #branch <= 512 and utf8.len(branch) then
-            omniwm.notify(branch)
+            galene.notify(branch)
         else
-            omniwm.notify("Couldn't read a Git branch.")
+            galene.notify("Couldn't read a Git branch.")
         end
     end)
 end)
@@ -564,10 +564,10 @@ end)
 **Show where a floating window lands.** Drag a floating window by its title bar and release it to see its final position.
 
 ```lua
-omniwm.on("window.moved", function(e: ConfigWindowGeometry)
+galene.on("window.moved", function(e: ConfigWindowGeometry)
     for _, window in e.windows or {} do
         if window.id == e.id and window.floating then
-            omniwm.notify(string.format("Window moved to (%.0f, %.0f)", e.frame.x, e.frame.y))
+            galene.notify(string.format("Window moved to (%.0f, %.0f)", e.frame.x, e.frame.y))
             return
         end
     end
@@ -577,15 +577,15 @@ end, { reads = { "windows" } })
 **Notify when Safari becomes active.** Switch to Safari to see the notice.
 
 ```lua
-omniwm.on("app.activated", function(e: ConfigAppEvent)
-    omniwm.notify(e.name or "Safari")
+galene.on("app.activated", function(e: ConfigAppEvent)
+    galene.notify(e.name or "Safari")
 end, { filter = { bundleId = "com.apple.Safari" } })
 ```
 
-**Align the focused column.** Press Control + Option + Shift + A to align left or Control + Option + Shift + D to align right and make room for a neighboring column when it fits. Control + Option + Shift + C centers the column. Each shortcut changes the viewport once and leaves **Center Focused Column** unchanged, including when it is set to **Always**. Use `omniwm.cmd.alignColumn("center")` in place of `omniwm.cmd.centerColumn()`. Saved shortcuts with the `centerColumn` id load as `alignColumn.center`.
+**Align the focused column.** Press Control + Option + Shift + A to align left or Control + Option + Shift + D to align right and make room for a neighboring column when it fits. Control + Option + Shift + C centers the column. Each shortcut changes the viewport once and leaves **Center Focused Column** unchanged, including when it is set to **Always**. Use `galene.cmd.alignColumn("center")` in place of `galene.cmd.centerColumn()`. Saved shortcuts with the `centerColumn` id load as `alignColumn.center`.
 
 ```lua
-local wm = omniwm
+local wm = galene
 wm.keymap.set("Control+Option+Shift+A", wm.cmd.alignColumn("left"))
 wm.keymap.set("Control+Option+Shift+D", wm.cmd.alignColumn("right"))
 wm.keymap.set("Control+Option+Shift+C", wm.cmd.alignColumn("center"))
@@ -594,7 +594,7 @@ wm.keymap.set("Control+Option+Shift+C", wm.cmd.alignColumn("center"))
 **Keep two columns side by side.** If you normally use **Always**, use these bindings in place of the ones above. Control + Option + Shift + A switches to **On Overflow** and aligns the focused column left. You can then move focus between it and its right neighbor while both fit, including gaps and edge peeks. Control + Option + Shift + C restores **Always**.
 
 ```lua
-local wm = omniwm
+local wm = galene
 wm.keymap.set("Control+Option+Shift+A", function()
     wm.dispatch(wm.cmd.setCenterFocusedColumn("on-overflow"))
     wm.dispatch(wm.cmd.alignColumn("left"))
@@ -608,13 +608,13 @@ wm.keymap.set("Control+Option+Shift+C", wm.cmd.setCenterFocusedColumn("always"))
 
 ```lua
 local pending: ConfigTimer? = nil
-omniwm.command("Remind me after a pause", function()
+galene.command("Remind me after a pause", function()
     if pending and pending.rearm(2) then
         return
     end
-    pending = omniwm.timer({ afterSeconds = 2 }, function()
+    pending = galene.timer({ afterSeconds = 2 }, function()
         pending = nil
-        omniwm.notify("Ready")
+        galene.notify("Ready")
     end)
 end)
 ```
@@ -622,7 +622,7 @@ end)
 **Mark and summon an editor.** Focus a tiled editor and press Control + Option + Shift + E to mark it. Run **Show Editor Mark** or `galenectl window mark list` to see its workspace. On another workspace, focus a tiled window and press Control + Option + Shift + S to bring the editor beside it. The recipe also works with a mark you set from the CLI.
 
 ```lua
-local wm = omniwm
+local wm = galene
 local name = "editor"
 wm.keymap.set("Control+Option+Shift+E", function()
     wm.dispatch("mark", "set", name)
@@ -648,23 +648,23 @@ end, { reads = { "marks" } })
 **Move Work to the right display.** Run **Move Work Right** to move the workspace named Work to the display on its right, even if Settings assigns it elsewhere, and rename it so status bars show where it went.
 
 ```lua
-omniwm.command("Move Work Right", function(ctx: ConfigContext)
+galene.command("Move Work Right", function(ctx: ConfigContext)
     for _, workspace in ctx.workspaces or {} do
         if workspace.displayName == "Work" then
             local target = { id = workspace.id }
-            omniwm.dispatch("workspace", "move-to-monitor", target, "right", { force = true })
-            omniwm.dispatch("workspace", "rename", target, "Work, moved")
+            galene.dispatch("workspace", "move-to-monitor", target, "right", { force = true })
+            galene.dispatch("workspace", "rename", target, "Work, moved")
             return
         end
     end
-    omniwm.notify("No workspace is named Work.")
+    galene.notify("No workspace is named Work.")
 end, { reads = { "workspaces", "details" } })
 ```
 
 **Count the apps on each workspace.** Run **Show Workspace Apps** to see how many apps each workspace has on the display Galene acts on.
 
 ```lua
-omniwm.command("Show Workspace Apps", function(ctx: ConfigContext)
+galene.command("Show Workspace Apps", function(ctx: ConfigContext)
     local bar = ctx.workspaceBar
     if not bar then
         return
@@ -675,7 +675,7 @@ omniwm.command("Show Workspace Apps", function(ctx: ConfigContext)
             for _, workspace in display.workspaces do
                 table.insert(parts, workspace.displayName .. ": " .. #workspace.windows)
             end
-            omniwm.notify(table.concat(parts, ", "))
+            galene.notify(table.concat(parts, ", "))
             return
         end
     end
@@ -685,22 +685,22 @@ end, { reads = { "workspaceBar" } })
 **Check TextEdit's last known window size.** Run **Show TextEdit Window Size** after opening a TextEdit document. The command uses the cached summary for `com.apple.TextEdit`.
 
 ```lua
-omniwm.command("Show TextEdit Window Size", function(ctx)
+galene.command("Show TextEdit Window Size", function(ctx)
     for _, app in ctx.apps or {} do
         if app.bundleId == "com.apple.TextEdit" then
             local width, height = app.windowWidth, app.windowHeight
             if width and height then
-                omniwm.notify(string.format("TextEdit: %.0f × %.0f points", width, height))
+                galene.notify(string.format("TextEdit: %.0f × %.0f points", width, height))
             else
-                omniwm.notify("TextEdit's window size is unknown.")
+                galene.notify("TextEdit's window size is unknown.")
             end
             return
         end
     end
     if ctx.truncated and ctx.truncated.apps then
-        omniwm.notify("The app list is incomplete.")
+        galene.notify("The app list is incomplete.")
     else
-        omniwm.notify("No managed TextEdit window was found.")
+        galene.notify("No managed TextEdit window was found.")
     end
 end, { reads = { "apps" } })
 ```
@@ -708,19 +708,19 @@ end, { reads = { "apps" } })
 **Find a saved window rule problem.** Run **Check Saved Window Rules**. It reports the first invalid saved rule and its position in Settings, or how many rules it checked.
 
 ```lua
-omniwm.command("Check Saved Window Rules", function(ctx)
+galene.command("Check Saved Window Rules", function(ctx)
     local rules = ctx.rules or {}
     for _, rule in rules do
         if not rule.isValid then
             local problem = rule.validationMessages[1] or "The saved rule is invalid."
-            omniwm.notify(string.format("Window rule %d: %s", rule.position, problem))
+            galene.notify(string.format("Window rule %d: %s", rule.position, problem))
             return
         end
     end
     if ctx.truncated and ctx.truncated.rules then
-        omniwm.notify("The rule list is incomplete.")
+        galene.notify("The rule list is incomplete.")
     else
-        omniwm.notify(string.format("Checked %d saved window rules. No problems found.", #rules))
+        galene.notify(string.format("Checked %d saved window rules. No problems found.", #rules))
     end
 end, { reads = { "rules" } })
 ```
@@ -728,20 +728,20 @@ end, { reads = { "rules" } })
 **Notice a layout change.** Save this in `init.luau`, then move a Niri column to a different position.
 
 ```lua
-omniwm.on("layout.changed", function()
-    omniwm.notify("Layout changed")
+galene.on("layout.changed", function()
+    galene.notify("Layout changed")
 end)
 ```
 
 To inspect the current workspace's columns instead, declare the workspace details and log each column's position, mode and relation to the visible area.
 
 ```lua
-omniwm.on("layout.changed", function(e: ConfigLookups)
+galene.on("layout.changed", function(e: ConfigLookups)
     for _, workspace in e.workspaces or {} do
         local columns = workspace.columns
         if workspace.current and columns then
             for position, column in columns do
-                omniwm.log(position, column.mode, column.viewport)
+                galene.log(position, column.mode, column.viewport)
             end
         end
     end
@@ -751,7 +751,7 @@ end, { reads = { "workspaces", "details" } })
 **Focus the most recently used Safari window.** Run **Focus Recent Safari Window** to focus the Safari window you used most recently, including on another workspace. The command needs a focus record and a complete window list with details.
 
 ```lua
-local wm = omniwm
+local wm = galene
 wm.command("Focus Recent Safari Window", function(ctx: ConfigContext)
     local rows, truncated = ctx.windows, ctx.truncated
     local details = truncated and truncated.details
@@ -775,14 +775,14 @@ end, { reads = { "windows", "details" } })
 **Grow the focused Niri column.** Control + Option + K adds 12 percentage points to the column's share of the available space. Change `+12%` to choose the step for this key. The standard resize shortcuts use **Settings → Layouts → Niri → Resize Increment**.
 
 ```lua
-local wm = omniwm
+local wm = galene
 wm.keymap.set("Control+Option+K", wm.cmd.setContainerPrimarySpan("+12%"))
 ```
 
 **Grow and shrink with the same keys on Niri and Dwindle.** A shortcut in Settings runs one action, but a script can check `ctx.layout`. Option + Equal and Option + Minus grow and shrink the focused Niri column by 5 percentage points, the default Resize Increment, and grow and shrink the focused window on Dwindle. With the default shortcuts, they take over the built-in Niri resize keys while the script is loaded.
 
 ```lua
-local wm = omniwm
+local wm = galene
 local function resize(chord: string, change: string, operation: "grow" | "shrink")
     wm.keymap.set(chord, function(ctx: ConfigContext)
         if ctx.layout == "dwindle" then
@@ -799,13 +799,13 @@ resize("Option+Minus", "-5%", "shrink")
 **Float an app's windows.** This rule floats new TextEdit documents. Substitute another app's bundle ID to float its windows.
 
 ```lua
-omniwm.rule { bundleId = "com.apple.TextEdit", layout = "float" }
+galene.rule { bundleId = "com.apple.TextEdit", layout = "float" }
 ```
 
 **Open TextEdit from a shortcut or a named command.** Build its action once and use it in both places.
 
 ```lua
-local wm = omniwm
+local wm = galene
 local textEdit = wm.act.openApp("com.apple.TextEdit")
 wm.keymap.set("Control+Option+Shift+J", textEdit)
 wm.command("Open TextEdit", function()
@@ -823,7 +823,7 @@ Inside a callback, `wm.openApp`, `wm.launch` and `wm.notify` queue effects. Gale
 Leave **Toggle Workspace Layout** assigned to its default Option + Shift + L and save this recipe. That chord now moves the focused window right. The config notice names the chord, Toggle Workspace Layout and the recipe's file and line. Remove `bind("L", "right")` and save to restore the Toggle Workspace Layout shortcut.
 
 ```lua
-local wm = omniwm
+local wm = galene
 local function bind(letter: string, direction: "left" | "down" | "up" | "right")
     wm.keymap.set("Option+" .. letter, wm.cmd.focus(direction))
     wm.keymap.set("Option+Shift+" .. letter, wm.cmd.move(direction))
@@ -839,7 +839,7 @@ bind("L", "right")
 They don't change the built-in Next/Previous Workspace or `galenectl`.
 
 ```lua
-local wm = omniwm
+local wm = galene
 local function bind(chord: string, step: number)
     wm.keymap.set(chord, function(ctx: ConfigContext)
         local rows = ctx.workspaces
@@ -869,7 +869,7 @@ bind("Control+Option+Shift+Comma", -1)
 **Send a window to the other display.** With two displays side by side, one key moves the focused window to whichever display it isn't on. Three or more displays need a different approach.
 
 ```lua
-local wm = omniwm
+local wm = galene
 local left = wm.cmd.moveToMonitor("left")
 local right = wm.cmd.moveToMonitor("right")
 wm.keymap.set("Control+Option+Shift+M", function(ctx: ConfigContext)
@@ -887,7 +887,7 @@ end, { reads = { "workspaceWindows", "monitors" } })
 **Move a window and follow it, for some keys only.** **Settings → Displays → Behavior → Follow Window to Monitor** does this for every move. Leave that setting off and these keys follow only for themselves, with a brief second focus change. **Cycle the focused window through your displays** below picks the next display instead of a workspace number.
 
 ```lua
-local wm = omniwm
+local wm = galene
 local function moveAndFollow(chord: string, workspace: number)
     wm.keymap.set(chord, function(ctx: ConfigContext)
         local id = ctx.windowId
@@ -903,7 +903,7 @@ moveAndFollow("Control+Option+Shift+2", 2)
 **Return to a floating window after closing a tile.** On Niri workspaces, closing the focused tile returns focus to the floating window you used just before it, if it is still visible on the same workspace. This recipe gives Dwindle workspaces the same behavior by tracking focus changes. Quick focus changes can be merged before the script sees them, and you may see a second focus change.
 
 ```lua
-local wm = omniwm
+local wm = galene
 type Focus = { id: string, floating: boolean }
 local last: { [string]: Focus? } = {}
 local predecessor: { [string]: string? } = {}
@@ -951,7 +951,7 @@ end, { reads = { "windows", "workspaces", "details" } })
 **Cycle the focused window through your displays.** Control + Option + Shift + N moves it to the next display, left to right and then top first, wrapping at the end. Adding P instead of N goes the other way. **Move a window and follow it** above shows how a key can also move focus with the window.
 
 ```lua
-local wm = omniwm
+local wm = galene
 local function cycle(chord: string, step: number)
     wm.keymap.set(chord, function(ctx: ConfigContext)
         local monitors, placement, id = ctx.monitors, ctx.placement, ctx.windowId
@@ -972,7 +972,7 @@ cycle("Control+Option+Shift+P", -1)
 **Send a window to the next display as its own column.** Control + Option + Shift + H and L move the focused window to the display on that side. These bindings give it its own column even when `moveWindowStacksIntoColumn` is enabled.
 
 ```lua
-local wm = omniwm
+local wm = galene
 local function send(chord: string, direction: "left" | "right")
     wm.keymap.set(chord, function(ctx: ConfigContext)
         if ctx.windowId then
@@ -987,7 +987,7 @@ send("Control+Option+Shift+L", "right")
 **Move a window along the strip, out of its group and onto the next display.** Control + Option + Shift + Right Bracket moves the focused window one column forward, and Left Bracket one column back. A window that shares its column with another visible window leaves it first. At the strip's edge the shortcut looks for a display in the strip's direction. If no display is there, a horizontal strip looks down going forward and up going back. A vertical strip looks right going forward and left going back. On a Niri destination workspace, the window becomes the first column going forward and the last going back.
 
 ```lua
-local wm = omniwm
+local wm = galene
 local function alongStrip(forward: boolean): ConfigFunction
     return function(ctx)
         local p, id = ctx.placement, ctx.windowId
@@ -1018,10 +1018,10 @@ wm.keymap.set("Control+Option+Shift+[", alongStrip(false), { reads = { "placemen
 **Land on a native fullscreen window when you switch to its workspace.** Switching to a workspace normally selects a fullscreen window's placeholder. This brings the window forward instead, so macOS shows its fullscreen Space. If you switch away or focus another window before it runs, it does nothing.
 
 ```lua
-omniwm.on("workspace.active", function(e: ConfigWorkspaceEvent)
+galene.on("workspace.active", function(e: ConfigWorkspaceEvent)
     local target = e.focusTarget
     if target and target.nativeFullscreen and e.id then
-        omniwm.dispatch("window", "focus", target.id, { targetOf = e.id, nativeFullscreen = true })
+        galene.dispatch("window", "focus", target.id, { targetOf = e.id, nativeFullscreen = true })
     end
 end, { reads = { "focusTarget" } })
 ```
@@ -1029,7 +1029,7 @@ end, { reads = { "focusTarget" } })
 **Center a floating window.** Control + Option + C centers the focused floating window in its display's tiling area.
 
 ```lua
-local wm = omniwm
+local wm = galene
 wm.keymap.set("Control+Option+C", function(ctx: ConfigContext)
     local windows, monitors = ctx.workspaceWindows, ctx.monitors
     if not windows or not monitors then return end
@@ -1053,7 +1053,7 @@ end, { reads = { "workspaceWindows", "monitors", "frames" } })
 **Snap a floating window to halves and quarters.** Control + Option + Left and Right Arrow fill the left and right half of the display's tiling area. Control + Option + Q, W, A and S fill its quarters: top left, top right, bottom left and bottom right. The fractions measure from the top-left corner, and the recipe turns them into frames. Tiled windows stay where the layout puts them.
 
 ```lua
-local wm = omniwm
+local wm = galene
 local function place(chord: string, left: number, top: number, width: number, height: number)
     wm.keymap.set(chord, function(ctx: ConfigContext)
         local placement, monitors, id = ctx.placement, ctx.monitors, ctx.windowId
@@ -1082,7 +1082,7 @@ place("Control+Option+S", 0.5, 0.5, 0.5, 0.5)
 **Cycle through the floating windows.** Control + Option + G steps through the focused workspace's floating windows, one per press. From the last one it goes back to the tiled window you started from, if that window is still a tiled window on this workspace; otherwise it starts over. It skips minimized windows and does nothing when the window list was cut short.
 
 ```lua
-local wm = omniwm
+local wm = galene
 local returnTile: string? = nil
 wm.keymap.set("Control+Option+G", function(ctx: ConfigContext)
     local windows, current = ctx.workspaceWindows, ctx.windowId
@@ -1116,7 +1116,7 @@ end, { reads = { "workspaceWindows" } })
 **Cycle through every window on the workspace.** Control + Option + J focuses the next window on the focused workspace: its floating windows first, then its tiled ones, then around again. It skips minimized windows and does nothing when the window list was cut short.
 
 ```lua
-local wm = omniwm
+local wm = galene
 wm.keymap.set("Control+Option+J", function(ctx: ConfigContext)
     local windows, current = ctx.workspaceWindows, ctx.windowId
     if not windows or (ctx.truncated and ctx.truncated.workspaceWindows) then return end
@@ -1138,7 +1138,7 @@ end, { reads = { "workspaceWindows" } })
 **Give every Niri column the same width.** Control + Option + Shift + 2 asks for half of the space along the strip for every column on the workspace, and Control + Option + Shift + 3 for a third, without moving focus. In a vertical strip that's the columns' height. It sizes the columns that are there now, including ones scrolled out of view, and leaves your sizing defaults alone. **Balance Sizes** (Option + Shift + B) instead restores every column's default span and resets the sizes within each column. With more than 64 columns the keys only show a notice, because one callback can queue at most 64 actions.
 
 ```lua
-local wm = omniwm
+local wm = galene
 local limit = 64
 local function equalize(chord: string, span: string)
     wm.keymap.set(chord, function(ctx: ConfigContext)
@@ -1169,7 +1169,7 @@ equalize("Control+Option+Shift+3", "33.333%")
 **Summon a group of apps.** These rules put Slack, Discord and Telegram in scratchpad slot 2 as Galene starts managing their windows, and Control + Option + Shift + C shows or hides them together on the workspace you're on. Use the same slot number in both places. The windows float while they're in the slot.
 
 ```lua
-local wm = omniwm
+local wm = galene
 local chat = { "com.tinyspeck.slackmacgap", "com.hnc.Discord", "ru.keepcoder.Telegram" }
 for _, bundleId in chat do
     wm.rule { bundleId = bundleId, scratchpad = 2 }
@@ -1180,7 +1180,7 @@ wm.keymap.set("Control+Option+Shift+C", wm.cmd.scratchpad("toggle", 2))
 **Route windows to different workspaces together.** Control + Option + Shift + B sends eligible Safari windows to workspace 2 and eligible Mail windows to workspace 3. Change the workspace names to two of your Niri workspaces. Press the shortcut while another app has focus.
 
 ```lua
-local wm = omniwm
+local wm = galene
 local destinations: { [string]: string } = {
     ["com.apple.Safari"] = "2",
     ["com.apple.mail"] = "3",
@@ -1220,7 +1220,7 @@ end, { reads = { "windows", "workspaces" } })
 **Gather an app group into one column.** Control + Option + Shift + G collects Safari and Ghostty windows from every workspace into one column on the Niri workspace you're on, in the order the windows list gives them. Floating, minimized and fullscreen windows stay where they are. If a matching window is on a Dwindle workspace, the gather refuses and nothing moves. A truncated windows list does nothing rather than gather part of the group.
 
 ```lua
-local wm = omniwm
+local wm = galene
 local group: { [string]: boolean } = { ["com.apple.Safari"] = true, ["com.mitchellh.ghostty"] = true }
 local limit = 64
 wm.keymap.set("Control+Option+Shift+G", function(ctx: ConfigContext)
@@ -1243,7 +1243,7 @@ end, { reads = { "windows" } })
 **Rotate a Dwindle workspace.** Control + Option + Shift + R turns every split of the Dwindle workspace you're on: side by side becomes stacked and stacked becomes side by side, keeping each split's ratio and every tab. Press it again to turn it back.
 
 ```lua
-local wm = omniwm
+local wm = galene
 wm.keymap.set("Control+Option+Shift+R", function(ctx: ConfigContext)
     local tree = ctx.dwindle
     if not tree then return end
@@ -1265,7 +1265,7 @@ end, { reads = { "dwindle" } })
 **Resize and move with the same keys.** Control + Option + Shift + Y turns on a resize mode where H and L shrink and grow the selected Dwindle window across, and Control + Option + Shift + U a move mode where they move the focused window. Q also leaves the move mode, and Escape leaves either one.
 
 ```lua
-local wm = omniwm
+local wm = galene
 local resize = wm.keymap.mode("resize")
 local move = wm.keymap.mode("move")
 
@@ -1282,7 +1282,7 @@ wm.keymap.set("Q", wm.cmd.exitKeyboardMode(), { mode = "move" })
 **Remember a workspace's apps.** **Remember Work Apps** saves the apps on the workspace you're on. **Open Work Apps** opens them again, after a reload or restart too, and **Forget Work Apps** clears the list.
 
 ```lua
-local wm = omniwm
+local wm = galene
 local key = "work.apps"
 
 wm.command("Remember Work Apps", function(ctx: ConfigContext)

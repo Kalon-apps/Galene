@@ -451,7 +451,7 @@ extension CommandHandler {
             do {
                 try await ProgramProcess.start(argv)
             } catch {
-                Log.config.error("omniwm.run: \(error.localizedDescription)")
+                Log.config.error("galene.run: \(error.localizedDescription)")
             }
         }
     }

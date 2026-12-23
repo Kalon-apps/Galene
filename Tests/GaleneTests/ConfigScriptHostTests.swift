@@ -29,7 +29,7 @@ final class ConfigScriptHostTests: XCTestCase {
         let fine = 4
         let wide = 12
         let source = [
-            "local wm = omniwm",
+            "local wm = galene",
             "local fine = wm.cmd.setContainerPrimarySpan('+\(fine)%')",
             "wm.keymap.set('Control+Option+J', fine)",
             "wm.keymap.set('Control+Option+K', wm.cmd.setContainerPrimarySpan('+\(wide)%'))",
@@ -56,7 +56,7 @@ final class ConfigScriptHostTests: XCTestCase {
     }
 
     func testNativeParserAndBindingValidationReportTheFailingLineEvenWhenCaught() async throws {
-        let prefix = ["local wm = omniwm", "local action = wm.cmd.openSettings()"]
+        let prefix = ["local wm = galene", "local action = wm.cmd.openSettings()"]
         let cases = [
             ("wm.cmd.setContainerPrimarySpam('+4%')", "Unknown command member 'setContainerPrimarySpam'."),
             ("wm.cmd.setContainerPrimarySpan('wide')", "Invalid arguments"),
@@ -88,7 +88,7 @@ final class ConfigScriptHostTests: XCTestCase {
             "wm.act.launch(table.create(\(GALENE_CONFIG_ARGC_LIMIT), 'x'))",
             "wm.act.launch(table.create(\(wordsAtLimit), \(word)))"
         ]
-        _ = try await evaluate((["local wm = omniwm"] + valid).joined(separator: "\n"))
+        _ = try await evaluate((["local wm = galene"] + valid).joined(separator: "\n"))
         let invalid = [
             "wm.act.openApp('')", "wm.act.openApp('Not an app ID')", "wm.act.notify('')",
             "wm.act.openApp(string.rep('a', \(GALENE_CONFIG_BUNDLE_BYTE_LIMIT + 1)))",
@@ -102,7 +102,7 @@ final class ConfigScriptHostTests: XCTestCase {
             "wm.act.launch(table.create(\(wordsAtLimit + 1), \(word)))"
         ]
         for call in invalid {
-            let script = ["local wm = omniwm", call]
+            let script = ["local wm = galene", call]
             let failure = try await rejection(script.joined(separator: "\n"))
             XCTAssertEqual(failure.line, script.count, call)
             XCTAssertFalse(failure.message.isEmpty, call)
@@ -126,7 +126,7 @@ final class ConfigScriptHostTests: XCTestCase {
             let literals = descriptor.commandWords.dropFirst().map(\.debugDescription)
                 + zip(descriptor.arguments, arguments).map { $0.acceptsConfigNumber ? $1 : $1.debugDescription }
             let parameters = literals.joined(separator: ", ")
-            return ("omniwm.keymap.set('\(chord)', omniwm.cmd.\(member)(\(parameters)))", command)
+            return ("galene.keymap.set('\(chord)', galene.cmd.\(member)(\(parameters)))", command)
         }
         let result = try await evaluate(cases.map(\.0).joined(separator: "\n"))
         XCTAssertEqual(result.bindings.map(\.command), cases.map(\.1))
@@ -159,7 +159,7 @@ final class ConfigScriptHostTests: XCTestCase {
                     let chord = chords[chords.index(chords.startIndex, offsetBy: source.count)]
                     source
                         .append(
-                            "omniwm.keymap.set('Option+\(chord)', omniwm.cmd.\(group.member)(\(parameters.joined(separator: ", "))))"
+                            "galene.keymap.set('Option+\(chord)', galene.cmd.\(group.member)(\(parameters.joined(separator: ", "))))"
                         )
                 }
             }
@@ -178,7 +178,7 @@ final class ConfigScriptHostTests: XCTestCase {
             "scratchpad('toggle', \(pastScratchpads))", "switchWorkspace(1, 'slot')",
             "setContainerPrimarySpan(1)", "focus(1)", "setVisibleContainers(1)"
         ].map { ($0, "Invalid arguments") }
-        let prefix = "local cmd = omniwm.cmd"
+        let prefix = "local cmd = galene.cmd"
         for (call, diagnostic) in badSelectors + wrongKinds {
             let source = [prefix, "pcall(function() cmd.\(call) end)"]
             let failure = try await rejection(source.joined(separator: "\n"))
@@ -188,7 +188,7 @@ final class ConfigScriptHostTests: XCTestCase {
     }
 
     func testOverlappingSidedChordReportsTheOriginalDeclaration() async throws {
-        let original = ["local wm = omniwm", "wm.keymap.set('Option+J', wm.cmd.openSettings())"]
+        let original = ["local wm = galene", "wm.keymap.set('Option+J', wm.cmd.openSettings())"]
         let overlapping = "wm.keymap.set('Left Option+J', wm.cmd.focus('previous'))"
         let failure = try await rejection((original + [overlapping]).joined(separator: "\n"))
         XCTAssertEqual(failure.line, original.count + 1)
@@ -198,21 +198,21 @@ final class ConfigScriptHostTests: XCTestCase {
     func testHostExposesOnlyConfigServicesAndFreezesItsTables() async throws {
         let result = try await evaluate("""
         assert(ui == nil and type(require) == "function" and io == nil and package == nil)
-        assert(omniwm.data == nil and type(omniwm.dispatch) == "function" and type(omniwm.log) == "function")
-        assert(type(omniwm.openApp) == "function" and type(omniwm.launch) == "function" and type(omniwm.notify) == "function")
-        assert(wm == nil and table.isfrozen(omniwm.cmd))
-        assert(not pcall(function() omniwm.cmd = nil end))
-        assert(not pcall(function() omniwm.cmd.openSettings = nil end))
-        assert(not pcall(function() omniwm.keymap.set = nil end))
-        assert(table.isfrozen(omniwm.act) and not pcall(function() omniwm.act.notify = nil end))
-        local action = omniwm.cmd.openSettings()
-        omniwm.keymap.set(string.upper("j"), action)
+        assert(galene.data == nil and type(galene.dispatch) == "function" and type(galene.log) == "function")
+        assert(type(galene.openApp) == "function" and type(galene.launch) == "function" and type(galene.notify) == "function")
+        assert(wm == nil and table.isfrozen(galene.cmd))
+        assert(not pcall(function() galene.cmd = nil end))
+        assert(not pcall(function() galene.cmd.openSettings = nil end))
+        assert(not pcall(function() galene.keymap.set = nil end))
+        assert(table.isfrozen(galene.act) and not pcall(function() galene.act.notify = nil end))
+        local action = galene.cmd.openSettings()
+        galene.keymap.set(string.upper("j"), action)
         """)
         XCTAssertEqual(result.bindings.map(\.command), [.openSettings])
     }
 
     func testCompileAndRuntimeDiagnosticsKeepTheSourceLine() async throws {
-        let prefix = ["local wm = omniwm"]
+        let prefix = ["local wm = galene"]
         for invalid in ["local broken = )", "error('runtime failure')"] {
             let failure = try await rejection((prefix + [invalid]).joined(separator: "\n"))
             XCTAssertEqual(failure.line, prefix.count + 1, failure.message)
@@ -225,8 +225,8 @@ final class ConfigScriptHostTests: XCTestCase {
         let heap = try await rejection("return string.rep('a', \(ConfigScriptLoader.heapLimit))")
         XCTAssertTrue(heap.message.localizedCaseInsensitiveContains("memory"), heap.message)
         let bytes = try await rejection("""
-        local action = omniwm.cmd.openSettings()
-        omniwm.keymap.set(string.rep("a", \(ConfigScriptLoader.sourceLimit)), action)
+        local action = galene.cmd.openSettings()
+        galene.keymap.set(string.rep("a", \(ConfigScriptLoader.sourceLimit)), action)
         """)
         XCTAssertTrue(bytes.message.localizedCaseInsensitiveContains("byte limit"), bytes.message)
     }
@@ -239,7 +239,7 @@ final class ConfigScriptHostTests: XCTestCase {
             "layout = 'float'", "assignToWorkspace = '2'", "assignToWorkspaceForAllWindows = true",
             "minWidth = 240", "minHeight = 120", "initialContainerPrimarySpan = 0.5"
         ]
-        let declaration = "omniwm.rule { " + fields.joined(separator: ", ") + " }"
+        let declaration = "galene.rule { " + fields.joined(separator: ", ") + " }"
         let result = try await evaluate(declaration)
         let native = try XCTUnwrap(result.rules.first).rule
         XCTAssertEqual(native, AppRule(
@@ -259,7 +259,7 @@ final class ConfigScriptHostTests: XCTestCase {
             ("bundleID = 'app', layout = 'tile'", "Unknown rule field"),
             ("bundleId = 'app', effect = {}", "strings, numbers or booleans")
         ] {
-            let failure = try await rejection("pcall(function() omniwm.rule { " + fields + " } end)")
+            let failure = try await rejection("pcall(function() galene.rule { " + fields + " } end)")
             XCTAssertEqual(failure.line, 1, fields)
             XCTAssertFalse(failure.message.isEmpty)
             if !reason.isEmpty { XCTAssertTrue(failure.message.contains(reason), failure.message) }
@@ -267,13 +267,13 @@ final class ConfigScriptHostTests: XCTestCase {
     }
 
     func testImplicitRuleIDsAreStableAcrossLineMovesAndDuplicateExplicitIDsFail() async throws {
-        let declaration = "omniwm.rule { bundleId = 'app', layout = 'tile' }"
+        let declaration = "galene.rule { bundleId = 'app', layout = 'tile' }"
         let first = try await evaluate(declaration)
         let moved = try await evaluate("\n" + declaration)
         XCTAssertEqual(first.rules.first?.rule, moved.rules.first?.rule)
         XCTAssertNotEqual(first.rules.first?.line, moved.rules.first?.line)
         let id = UUID().uuidString
-        let explicit = "omniwm.rule{ id='\(id)', bundleId='app', layout='float' }"
+        let explicit = "galene.rule{ id='\(id)', bundleId='app', layout='float' }"
         let duplicate = try await rejection(explicit + "\n" + explicit)
         XCTAssertEqual(duplicate.line, 2)
         XCTAssertTrue(duplicate.message.contains("init.luau:1"), duplicate.message)
@@ -281,7 +281,7 @@ final class ConfigScriptHostTests: XCTestCase {
 
     func testTruncatedMessagesEndOnScalars() async throws {
         let unexpected = String(repeating: "🧪", count: Int(GALENE_CONFIG_ERROR_CAPACITY))
-        for code in ["omniwm.cmd['\(unexpected)']()", "error('\(unexpected)')"] {
+        for code in ["galene.cmd['\(unexpected)']()", "error('\(unexpected)')"] {
             let error = try await rejection(code)
             XCTAssertTrue(error.message.contains("🧪"))
             XCTAssertFalse(error.message.contains("�"))
@@ -291,13 +291,13 @@ final class ConfigScriptHostTests: XCTestCase {
     func testHostCapsBoundActionAndBindingCountsBeforeNativeStaging() {
         let limit = Int(GALENE_CONFIG_DECLARATION_LIMIT)
         let loops = [
-            "omniwm.cmd.openSettings()",
-            "omniwm.keymap.set('Option+J', action)",
-            "omniwm.on('workspace.active', function() end)"
+            "galene.cmd.openSettings()",
+            "galene.keymap.set('Option+J', action)",
+            "galene.on('workspace.active', function() end)"
         ]
         for statement in loops {
             for count in [limit, limit + 1] {
-                let firstAction = statement.contains("keymap") ? "local action = omniwm.cmd.openSettings()" : ""
+                let firstAction = statement.contains("keymap") ? "local action = galene.cmd.openSettings()" : ""
                 let script = "\(firstAction)\nfor i = 1, \(count) do \(statement) end"
                 var callbacks = galene_config_callbacks(
                     resolve: { _, _, _, _, _, actionID, _, _ in

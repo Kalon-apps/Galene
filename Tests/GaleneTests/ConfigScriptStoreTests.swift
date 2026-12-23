@@ -29,7 +29,7 @@ final class ConfigScriptStoreTests: XCTestCase {
     }
 
     private func run(_ lines: [String], store: ConfigScriptStore? = nil) async throws -> [String] {
-        let source = (["omniwm.command('Run', function()"] + lines + ["end)"]).joined(separator: "\n")
+        let source = (["galene.command('Run', function()"] + lines + ["end)"]).joined(separator: "\n")
         let loader = ConfigScriptLoader(store: store ?? ConfigScriptStore(fileURL: fileURL))
         let result = try await loader.evaluate(Data(source.utf8), hyperMask: 0)
         let vm = try XCTUnwrap(result.generation)
@@ -65,13 +65,13 @@ final class ConfigScriptStoreTests: XCTestCase {
 
     func testEveryValueKindSurvivesARestartWithItsType() async throws {
         let writes = [
-            "omniwm.store.set('flag', true)",
-            "omniwm.store.set('off', false)",
-            "omniwm.store.set('one', 1)",
-            "omniwm.store.set('half', 0.5)",
-            "omniwm.store.set('path', 'a/b \"c\"')",
-            "omniwm.store.set('apps', { 'com.apple.Safari', 'org.mozilla.firefox' })",
-            "omniwm.store.set('none', {})"
+            "galene.store.set('flag', true)",
+            "galene.store.set('off', false)",
+            "galene.store.set('one', 1)",
+            "galene.store.set('half', 0.5)",
+            "galene.store.set('path', 'a/b \"c\"')",
+            "galene.store.set('apps', { 'com.apple.Safari', 'org.mozilla.firefox' })",
+            "galene.store.set('none', {})"
         ]
         try await expect(writes, shows: [])
         XCTAssertEqual(
@@ -83,7 +83,7 @@ final class ConfigScriptStoreTests: XCTestCase {
         XCTAssertEqual(attributes[.posixPermissions] as? Int, Int(S_IRUSR | S_IWUSR))
         let keys = ["flag", "off", "one", "half", "path", "apps", "none", "missing"]
         let shown = try await run(
-            [Self.show] + keys.map { "omniwm.notify(show(omniwm.store.get('\($0)')))" },
+            [Self.show] + keys.map { "galene.notify(show(galene.store.get('\($0)')))" },
             store: ConfigScriptStore(fileURL: fileURL)
         )
         XCTAssertEqual(shown, [
@@ -94,26 +94,26 @@ final class ConfigScriptStoreTests: XCTestCase {
 
     func testACallbackReadsItsOwnWritesAndAFailedCallbackSavesNothing() async throws {
         let shown = try await run([
-            "omniwm.store.set('count', 1)",
-            "omniwm.store.set('count', omniwm.store.get('count') + 1)",
-            "omniwm.notify(tostring(omniwm.store.get('count')))"
+            "galene.store.set('count', 1)",
+            "galene.store.set('count', galene.store.get('count') + 1)",
+            "galene.notify(tostring(galene.store.get('count')))"
         ])
         XCTAssertEqual(shown, ["2"])
-        let failing = ["omniwm.store.set('count', 10)", "omniwm.store.clear('count')", "error('stop')"]
+        let failing = ["galene.store.set('count', 10)", "galene.store.clear('count')", "error('stop')"]
         let error = try await refusal(failing)
         XCTAssertEqual(error.line, line(of: failing.count - 1))
-        try await expect(["omniwm.notify(tostring(omniwm.store.get('count')))"], shows: ["2"])
+        try await expect(["galene.notify(tostring(galene.store.get('count')))"], shows: ["2"])
     }
 
     func testTheStoreIsRefusedWhileTheConfigLoads() async throws {
         let loader = ConfigScriptLoader(store: ConfigScriptStore(fileURL: fileURL))
-        for source in ["omniwm.store.get('k')", "omniwm.store.set('k', 1)", "omniwm.store.clear()"] {
+        for source in ["galene.store.get('k')", "galene.store.set('k', 1)", "galene.store.clear()"] {
             do {
                 _ = try await loader.evaluate(Data(source.utf8), hyperMask: 0)
                 XCTFail("Expected \(source) to be refused")
             } catch let error as ConfigScriptError {
                 XCTAssertEqual(error.line, 1)
-                XCTAssertEqual(error.message, "omniwm.store is only available in a callback")
+                XCTAssertEqual(error.message, "galene.store is only available in a callback")
             }
         }
         XCTAssertNil(contents)
@@ -128,43 +128,43 @@ final class ConfigScriptStoreTests: XCTestCase {
         let count = ConfigScriptStore.listLimit + 1
         let countMessage = "store lists and tables hold at most \(ConfigScriptStore.listLimit) entries"
         let cases: [(String, String)] = [
-            ("omniwm.store.set('bad key', 1)", keyMessage),
-            ("omniwm.store.set('', 1)", keyMessage),
-            ("omniwm.store.get('\(longKey)')", keyMessage),
-            ("omniwm.store.set(1, 1)", "store keys must be strings"),
-            ("omniwm.store.clear(nil)", "store keys must be strings"),
-            ("omniwm.store.set('k')", "omniwm.store.set expects a key and a value"),
-            ("omniwm.store.get()", "omniwm.store.get expects a key"),
-            ("omniwm.store.clear('a', 'b')", "omniwm.store.clear expects one key, or nothing to clear every key"),
-            ("omniwm.store.set('k', function() end)", valueMessage),
-            ("omniwm.store.set('k', 0 / 0)", "store numbers must be finite"),
-            ("omniwm.store.set('k', math.huge)", "store numbers must be finite"),
-            ("omniwm.store.set('k', { { 'a', nil, 'c' } })", shapeMessage),
-            ("omniwm.store.set('k', { 'a', key = 'b' })", shapeMessage),
-            ("omniwm.store.set('k', { [0.5] = 'a' })", shapeMessage),
-            ("omniwm.store.set('k', { [true] = 'a' })", shapeMessage),
-            ("omniwm.store.set('k', { nested = { ['bad key'] = 'a' } })", keyMessage),
-            ("omniwm.store.set('k', { nested = math.huge })", "store numbers must be finite"),
-            ("omniwm.store.set('k', { nested = function() end })", valueMessage),
-            ("local v = {} v.next = v omniwm.store.set('k', v)", "store tables must be acyclic"),
+            ("galene.store.set('bad key', 1)", keyMessage),
+            ("galene.store.set('', 1)", keyMessage),
+            ("galene.store.get('\(longKey)')", keyMessage),
+            ("galene.store.set(1, 1)", "store keys must be strings"),
+            ("galene.store.clear(nil)", "store keys must be strings"),
+            ("galene.store.set('k')", "galene.store.set expects a key and a value"),
+            ("galene.store.get()", "galene.store.get expects a key"),
+            ("galene.store.clear('a', 'b')", "galene.store.clear expects one key, or nothing to clear every key"),
+            ("galene.store.set('k', function() end)", valueMessage),
+            ("galene.store.set('k', 0 / 0)", "store numbers must be finite"),
+            ("galene.store.set('k', math.huge)", "store numbers must be finite"),
+            ("galene.store.set('k', { { 'a', nil, 'c' } })", shapeMessage),
+            ("galene.store.set('k', { 'a', key = 'b' })", shapeMessage),
+            ("galene.store.set('k', { [0.5] = 'a' })", shapeMessage),
+            ("galene.store.set('k', { [true] = 'a' })", shapeMessage),
+            ("galene.store.set('k', { nested = { ['bad key'] = 'a' } })", keyMessage),
+            ("galene.store.set('k', { nested = math.huge })", "store numbers must be finite"),
+            ("galene.store.set('k', { nested = function() end })", valueMessage),
+            ("local v = {} v.next = v galene.store.set('k', v)", "store tables must be acyclic"),
             (
-                "local v = {} for i = 1, \(depth) do v = { child = v } end omniwm.store.set('k', v)",
+                "local v = {} for i = 1, \(depth) do v = { child = v } end galene.store.set('k', v)",
                 "store tables are at most \(depth) levels deep"
             ),
             (
-                "omniwm.store.set('k', string.rep('x', \(ConfigScriptStore.stringLimit + 1)))",
+                "galene.store.set('k', string.rep('x', \(ConfigScriptStore.stringLimit + 1)))",
                 "store strings are at most \(ConfigScriptStore.stringLimit) bytes"
             ),
             (
-                "omniwm.store.set('k', table.create(\(count), 'x'))", countMessage
+                "galene.store.set('k', table.create(\(count), 'x'))", countMessage
             ),
-            ("local v = {} for i = 1, \(count) do v['k' .. i] = true end omniwm.store.set('k', v)", countMessage),
+            ("local v = {} for i = 1, \(count) do v['k' .. i] = true end galene.store.set('k', v)", countMessage),
             (
                 "local v = table.create(\(count - 1), string.rep('x', \(ConfigScriptStore.stringLimit))) "
-                    + "omniwm.store.set('k', { v, v })",
+                    + "galene.store.set('k', { v, v })",
                 "store value exceeds the \(ConfigScriptStore.wireLimit)-byte wire limit"
             ),
-            ("omniwm.store.set('k', { '\\255' })", "Store text must be valid UTF-8.")
+            ("galene.store.set('k', { '\\255' })", "Store text must be valid UTF-8.")
         ]
         for (statement, message) in cases {
             let lines = ["local before = 1", statement]
@@ -177,7 +177,7 @@ final class ConfigScriptStoreTests: XCTestCase {
 
     func testWriteKeyAndTextLimitsRefuseTheCallThatCrossesThem() async throws {
         let writes = Int(GALENE_CONFIG_STORE_WRITE_LIMIT)
-        let overWrites = ["local before = 1", "for i = 1, \(writes + 1) do omniwm.store.set('k', i) end"]
+        let overWrites = ["local before = 1", "for i = 1, \(writes + 1) do galene.store.set('k', i) end"]
         let writeError = try await refusal(overWrites)
         XCTAssertEqual(writeError.line, line(of: overWrites.count - 1))
         XCTAssertEqual(writeError.message, "a callback changes the store at most \(writes) times")
@@ -187,14 +187,14 @@ final class ConfigScriptStoreTests: XCTestCase {
         for first in stride(from: 1, through: ConfigScriptStore.keyLimit, by: writes) {
             let last = min(first + writes - 1, ConfigScriptStore.keyLimit)
             try await expect(
-                ["for i = \(first), \(last) do omniwm.store.set('k' .. i, true) end"],
+                ["for i = \(first), \(last) do galene.store.set('k' .. i, true) end"],
                 store: store,
                 shows: []
             )
         }
-        let keyError = try await refusal(["omniwm.store.set('extra', true)"], store: store)
+        let keyError = try await refusal(["galene.store.set('extra', true)"], store: store)
         XCTAssertEqual(keyError.message, "The store holds at most \(ConfigScriptStore.keyLimit) keys.")
-        try await expect(["omniwm.store.set('k1', false)", "omniwm.store.clear()"], store: store, shows: [])
+        try await expect(["galene.store.set('k1', false)", "galene.store.clear()"], store: store, shows: [])
         XCTAssertEqual(contents, "{}")
 
         let key = String(format: "k%02d", 0)
@@ -202,8 +202,8 @@ final class ConfigScriptStoreTests: XCTestCase {
         let fit = ConfigScriptStore.byteLimit / entry
         let text = "string.rep('x', \(ConfigScriptStore.stringLimit))"
         let fill = [
-            "for i = 1, \(fit) do omniwm.store.set(string.format('k%02d', i), \(text)) end",
-            "omniwm.store.set(string.format('k%02d', \(fit + 1)), \(text))"
+            "for i = 1, \(fit) do galene.store.set(string.format('k%02d', i), \(text)) end",
+            "galene.store.set(string.format('k%02d', \(fit + 1)), \(text))"
         ]
         let textError = try await refusal(fill, store: store)
         XCTAssertEqual(textError.line, line(of: fill.count - 1))
@@ -216,10 +216,10 @@ final class ConfigScriptStoreTests: XCTestCase {
     func testSettingNilRemovesOnlyThatKey() async throws {
         let store = ConfigScriptStore(fileURL: fileURL)
         let kept = 2
-        let read = "omniwm.notify(tostring(omniwm.store.get('a')) .. ',' .. tostring(omniwm.store.get('b')))"
-        try await expect(["omniwm.store.set('a', 1)", "omniwm.store.set('b', \(kept))"], store: store, shows: [])
+        let read = "galene.notify(tostring(galene.store.get('a')) .. ',' .. tostring(galene.store.get('b')))"
+        try await expect(["galene.store.set('a', 1)", "galene.store.set('b', \(kept))"], store: store, shows: [])
         try await expect(
-            ["omniwm.store.set('a', nil)", "omniwm.store.set('missing', nil)", read],
+            ["galene.store.set('a', nil)", "galene.store.set('missing', nil)", read],
             store: store,
             shows: ["nil,\(kept)"]
         )
@@ -228,15 +228,15 @@ final class ConfigScriptStoreTests: XCTestCase {
 
     func testClearRemovesOneKeyOrEverything() async throws {
         let store = ConfigScriptStore(fileURL: fileURL)
-        let read = "omniwm.notify(tostring(omniwm.store.get('a')) .. ',' .. tostring(omniwm.store.get('b')))"
-        try await expect(["omniwm.store.set('a', 1)", "omniwm.store.set('b', 2)"], store: store, shows: [])
+        let read = "galene.notify(tostring(galene.store.get('a')) .. ',' .. tostring(galene.store.get('b')))"
+        try await expect(["galene.store.set('a', 1)", "galene.store.set('b', 2)"], store: store, shows: [])
         try await expect(
-            ["omniwm.store.clear('a')", "omniwm.store.clear('missing')", read],
+            ["galene.store.clear('a')", "galene.store.clear('missing')", read],
             store: store,
             shows: ["nil,2"]
         )
         try await expect([read], store: ConfigScriptStore(fileURL: fileURL), shows: ["nil,2"])
-        try await expect(["omniwm.store.clear()", read], store: store, shows: ["nil,nil"])
+        try await expect(["galene.store.clear()", read], store: store, shows: ["nil,nil"])
         XCTAssertEqual(contents, "{}")
     }
 
@@ -244,13 +244,13 @@ final class ConfigScriptStoreTests: XCTestCase {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         for corrupt in ["not json", #"{"bad key":1}"#, #"{"k":[null]}"#, #"{"k":{"invalid key":1}}"#] {
             try Data(corrupt.utf8).write(to: fileURL)
-            for statement in ["omniwm.store.get('k')", "omniwm.store.set('k', 1)", "omniwm.store.clear('k')"] {
+            for statement in ["galene.store.get('k')", "galene.store.set('k', 1)", "galene.store.clear('k')"] {
                 let error = try await refusal([statement])
                 XCTAssertEqual(error.line, line(of: 0), statement)
                 XCTAssertEqual(error.message, ConfigScriptStoreError.corrupt.message, statement)
             }
             let shown = try await run([
-                "omniwm.store.clear()", "omniwm.notify(tostring(omniwm.store.get('k')))", "omniwm.store.set('k', 1)"
+                "galene.store.clear()", "galene.notify(tostring(galene.store.get('k')))", "galene.store.set('k', 1)"
             ])
             XCTAssertEqual(shown, ["nil"])
             XCTAssertEqual(contents, #"{"k":1}"#)
@@ -260,15 +260,15 @@ final class ConfigScriptStoreTests: XCTestCase {
     func testAFailedSaveRefusesTheCallbackAtItsFirstChangeAndKeepsTheSavedFile() async throws {
         let locked = directory.appendingPathComponent("locked", isDirectory: true)
         let store = ConfigScriptStore(fileURL: locked.appendingPathComponent("script-store.json"))
-        try await expect(["omniwm.store.set('same', 0)"], store: store, shows: [])
+        try await expect(["galene.store.set('same', 0)"], store: store, shows: [])
         let saved = try Data(contentsOf: store.fileURL)
         try FileManager.default.setAttributes([.posixPermissions: Int(S_IRUSR | S_IXUSR)], ofItemAtPath: locked.path)
         defer { try? FileManager.default.setAttributes([.posixPermissions: Int(S_IRWXU)], ofItemAtPath: locked.path) }
-        let lines = ["omniwm.notify('kept')", "omniwm.store.set('same', 1)", "omniwm.store.set('next', 2)"]
+        let lines = ["galene.notify('kept')", "galene.store.set('same', 1)", "galene.store.set('next', 2)"]
         let error = try await refusal(lines, store: store)
         XCTAssertEqual(error.line, line(of: 1))
         XCTAssertTrue(error.message.hasPrefix(ConfigScriptStoreError.unwritable("").message), error.message)
-        let read = ["omniwm.notify(tostring(omniwm.store.get('same')) .. ',' .. tostring(omniwm.store.get('next')))"]
+        let read = ["galene.notify(tostring(galene.store.get('same')) .. ',' .. tostring(galene.store.get('next')))"]
         try await expect(read, store: store, shows: ["0,nil"])
         try await expect(read, store: ConfigScriptStore(fileURL: store.fileURL), shows: ["0,nil"])
         XCTAssertEqual(try Data(contentsOf: store.fileURL), saved)
@@ -289,10 +289,10 @@ final class ConfigScriptStoreTests: XCTestCase {
         let owner = [FileAttributeKey.posixPermissions: Int(S_IRUSR | S_IWUSR)]
         defer { try? FileManager.default.setAttributes(owner, ofItemAtPath: fileURL.path) }
         let statements = [
-            "omniwm.store.get('k')",
-            "omniwm.store.set('k', 2)",
-            "omniwm.store.clear('k')",
-            "omniwm.store.clear()"
+            "galene.store.get('k')",
+            "galene.store.set('k', 2)",
+            "galene.store.clear('k')",
+            "galene.store.clear()"
         ]
         for statement in statements {
             let error = try await refusal([statement])
@@ -309,8 +309,8 @@ final class ConfigScriptStoreTests: XCTestCase {
         try FileManager.default.setAttributes([.posixPermissions: Int(S_IRUSR | S_IXUSR)], ofItemAtPath: locked.path)
         defer { try? FileManager.default.setAttributes([.posixPermissions: Int(S_IRWXU)], ofItemAtPath: locked.path) }
         let store = ConfigScriptStore(fileURL: locked.appendingPathComponent("script-store.json"))
-        try await expect(["omniwm.store.clear()"], store: store, shows: [])
-        let lines = ["omniwm.store.clear()", "omniwm.store.set('k', 1)"]
+        try await expect(["galene.store.clear()"], store: store, shows: [])
+        let lines = ["galene.store.clear()", "galene.store.set('k', 1)"]
         let error = try await refusal(lines, store: store)
         XCTAssertEqual(error.line, line(of: 1))
         XCTAssertTrue(error.message.hasPrefix(ConfigScriptStoreError.unwritable("").message), error.message)
@@ -322,19 +322,19 @@ final class ConfigScriptStoreTests: XCTestCase {
         let decomposedBytes = "e\u{301}".utf8.count
         let store = ConfigScriptStore(fileURL: fileURL)
         let first = [
-            "omniwm.store.set('s', \(composed))",
-            "omniwm.store.set('l', { \(composed) })",
-            "omniwm.store.set('n', 0)",
-            "omniwm.store.set('t', { nested = { string = \(composed) } })"
+            "galene.store.set('s', \(composed))",
+            "galene.store.set('l', { \(composed) })",
+            "galene.store.set('n', 0)",
+            "galene.store.set('t', { nested = { string = \(composed) } })"
         ]
         try await expect(first, store: store, shows: [])
-        let read = "omniwm.notify(#omniwm.store.get('s') .. ',' .. #omniwm.store.get('l')[1] .. ',' "
-            + ".. tostring(1 / omniwm.store.get('n')) .. ',' .. #omniwm.store.get('t').nested.string)"
+        let read = "galene.notify(#galene.store.get('s') .. ',' .. #galene.store.get('l')[1] .. ',' "
+            + ".. tostring(1 / galene.store.get('n')) .. ',' .. #galene.store.get('t').nested.string)"
         let expected = "\(decomposedBytes),\(decomposedBytes),-inf,\(decomposedBytes)"
         let second = [
-            "omniwm.store.set('s', \(decomposed))", "omniwm.store.set('l', { \(decomposed) })",
-            "omniwm.store.set('n', -0)",
-            "omniwm.store.set('t', { nested = { string = \(decomposed) } })", read
+            "galene.store.set('s', \(decomposed))", "galene.store.set('l', { \(decomposed) })",
+            "galene.store.set('n', -0)",
+            "galene.store.set('t', { nested = { string = \(decomposed) } })", read
         ]
         try await expect(second, store: store, shows: [expected])
         try await expect([read], store: ConfigScriptStore(fileURL: fileURL), shows: [expected])
@@ -344,16 +344,16 @@ final class ConfigScriptStoreTests: XCTestCase {
         let shared = Int(S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try FileManager.default.setAttributes([.posixPermissions: shared], ofItemAtPath: directory.path)
-        try await expect(["omniwm.store.set('k', 1)"], shows: [])
+        try await expect(["galene.store.set('k', 1)"], shows: [])
         let attributes = try FileManager.default.attributesOfItem(atPath: directory.path)
         XCTAssertEqual(attributes[.posixPermissions] as? Int, Int(S_IRWXU))
     }
 
     func testADirectoryInPlaceOfTheFileIsReportedAndLeftAlone() async throws {
         try FileManager.default.createDirectory(at: fileURL, withIntermediateDirectories: true)
-        let read = try await refusal(["omniwm.store.get('k')"])
+        let read = try await refusal(["galene.store.get('k')"])
         XCTAssertTrue(read.message.hasPrefix(ConfigScriptStoreError.unreadable("").message), read.message)
-        let reset = try await refusal(["omniwm.store.clear()"])
+        let reset = try await refusal(["galene.store.clear()"])
         XCTAssertEqual(reset.line, line(of: 0))
         XCTAssertTrue(reset.message.hasPrefix(ConfigScriptStoreError.unreadable("").message), reset.message)
         var isDirectory: ObjCBool = false
@@ -382,8 +382,8 @@ final class ConfigScriptStoreTests: XCTestCase {
         func statement(extra: Int) -> String {
             "local list = table.create(\(count), string.rep('\"', \(ConfigScriptStore.stringLimit))) "
                 + "table.insert(list, string.rep('\"', \(room / 2)) .. string.rep('a', \(room % 2 + extra))) "
-                + "omniwm.store.set('k', { nested = list }) "
-                + "assert(omniwm.store.get('k').nested[#list] == list[#list])"
+                + "galene.store.set('k', { nested = list }) "
+                + "assert(galene.store.get('k').nested[#list] == list[#list])"
         }
         let store = ConfigScriptStore(fileURL: fileURL)
         try await expect([statement(extra: 0)], store: store, shows: [])
@@ -394,7 +394,7 @@ final class ConfigScriptStoreTests: XCTestCase {
         XCTAssertEqual(over.message, ConfigScriptStoreError.tooLarge.message)
         XCTAssertEqual(try Data(contentsOf: fileURL), saved)
         let read = [
-            "local values = omniwm.store.get('k').nested",
+            "local values = galene.store.get('k').nested",
             "assert(#values == \(count + 1) and #values[#values] == \(last.utf8.count))"
         ]
         try await expect(read, store: store, shows: [])
@@ -404,14 +404,14 @@ final class ConfigScriptStoreTests: XCTestCase {
     func testNestedTablesAreCopiedFromTheirInputAndAgainOnEveryRead() async throws {
         let lines = [
             "local nested = { first = { 'a' } }",
-            "omniwm.store.set('tree', { nested, nested })",
+            "galene.store.set('tree', { nested, nested })",
             "nested.first[1] = 'changed-input'"
         ]
         let read = [
-            "local copy = omniwm.store.get('tree')",
+            "local copy = galene.store.get('tree')",
             "assert(copy[1].first[1] == 'a' and copy[2].first[1] == 'a')",
             "copy[1].first[1] = 'changed-copy'",
-            "assert(copy[2].first[1] == 'a' and omniwm.store.get('tree')[1].first[1] == 'a')"
+            "assert(copy[2].first[1] == 'a' and galene.store.get('tree')[1].first[1] == 'a')"
         ]
         try await expect(lines + read, shows: [])
         try await expect(read, shows: [])
@@ -420,9 +420,9 @@ final class ConfigScriptStoreTests: XCTestCase {
 
     func testEventTimerAndShortcutCallbacksShareTheStore() async throws {
         let source = """
-        omniwm.on('config.reloaded', function() omniwm.store.set('event', true) end)
-        omniwm.timer({ afterSeconds = \(GALENE_CONFIG_TIMER_MINIMUM_SECONDS) }, function() omniwm.store.set('timer', omniwm.store.get('event') == true) end)
-        omniwm.keymap.set('Control+Option+K', function() omniwm.notify(tostring(omniwm.store.get('timer'))) end)
+        galene.on('config.reloaded', function() galene.store.set('event', true) end)
+        galene.timer({ afterSeconds = \(GALENE_CONFIG_TIMER_MINIMUM_SECONDS) }, function() galene.store.set('timer', galene.store.get('event') == true) end)
+        galene.keymap.set('Control+Option+K', function() galene.notify(tostring(galene.store.get('timer'))) end)
         """
         let result = try await ConfigScriptLoader(store: ConfigScriptStore(fileURL: fileURL))
             .evaluate(Data(source.utf8), hyperMask: 0)
@@ -440,7 +440,7 @@ final class ConfigScriptStoreTests: XCTestCase {
     }
 
     func testACancelledCallbackSavesNothing() async throws {
-        let source = "omniwm.command('Run', function() omniwm.store.set('k', 1) end)"
+        let source = "galene.command('Run', function() galene.store.set('k', 1) end)"
         let result = try await ConfigScriptLoader(store: ConfigScriptStore(fileURL: fileURL))
             .evaluate(Data(source.utf8), hyperMask: 0)
         let vm = try XCTUnwrap(result.generation)
@@ -498,9 +498,9 @@ final class ConfigScriptStoreTests: XCTestCase {
         let session = base.controller.scriptSession.identity
         let stale = ConfigScriptWindowID.string(base.token(1), session: ConfigScriptSession(id: session.id &+ 1))
         try await fixture.load("""
-        omniwm.command('Run', function()
-            omniwm.store.set('k', 1)
-            omniwm.dispatch('window', 'focus', '\(stale)')
+        galene.command('Run', function()
+            galene.store.set('k', 1)
+            galene.dispatch('window', 'focus', '\(stale)')
         end)
         """)
         let function = try XCTUnwrap(fixture.script.acceptedCommands.first?.function)
@@ -535,25 +535,25 @@ final class ConfigScriptStoreTests: XCTestCase {
     func testAnUnchangedStoreIsNotRewritten() async throws {
         let store = ConfigScriptStore(fileURL: fileURL)
         try await expect(
-            ["omniwm.store.set('k', { first = { 'a', false }, second = { value = -0 } })"],
+            ["galene.store.set('k', { first = { 'a', false }, second = { value = -0 } })"],
             store: store,
             shows: []
         )
         let written = try XCTUnwrap(SettingsFileAccess.currentFingerprint(at: fileURL))
         let unchanged = [
-            "omniwm.store.set('k', { second = { value = -0 }, first = { 'a', false } })",
-            "omniwm.store.set('j', 2)", "omniwm.store.clear('j')",
-            "omniwm.store.clear('missing')"
+            "galene.store.set('k', { second = { value = -0 }, first = { 'a', false } })",
+            "galene.store.set('j', 2)", "galene.store.clear('j')",
+            "galene.store.clear('missing')"
         ]
         try await expect(unchanged, store: store, shows: [])
         try await expect(unchanged, store: ConfigScriptStore(fileURL: fileURL), shows: [])
         XCTAssertEqual(SettingsFileAccess.currentFingerprint(at: fileURL), written)
         try await expect([
-            "omniwm.store.set('k', { second = { value = 0 }, first = { 'a', false } })",
-            "assert(1 / omniwm.store.get('k').second.value == math.huge)"
+            "galene.store.set('k', { second = { value = 0 }, first = { 'a', false } })",
+            "assert(1 / galene.store.get('k').second.value == math.huge)"
         ], store: store, shows: [])
         XCTAssertNotEqual(SettingsFileAccess.currentFingerprint(at: fileURL), written)
-        try await expect(["assert(1 / omniwm.store.get('k').second.value == math.huge)"], shows: [])
+        try await expect(["assert(1 / galene.store.get('k').second.value == math.huge)"], shows: [])
     }
 
     func testNestedStoreRoundTripsEveryStructuralLimit() async throws {
@@ -568,10 +568,10 @@ final class ConfigScriptStoreTests: XCTestCase {
             "local result = table.create(\(entries), false)",
             "result[\(entries)] = map",
             "for _ = 1, \(depth - 2) do result = { child = result } end",
-            "omniwm.store.set('max', result)"
+            "galene.store.set('max', result)"
         ]
         let read = [
-            "local value = omniwm.store.get('max')",
+            "local value = galene.store.get('max')",
             "for _ = 1, \(depth - 2) do value = value.child end",
             "assert(#value == \(entries) and value[1] == false)",
             "local map = value[\(entries)]",
@@ -614,10 +614,10 @@ final class ConfigScriptStoreTests: XCTestCase {
             "local full = string.rep('x', \(ConfigScriptStore.stringLimit))",
             "for _ = 1, \(fullStrings) do table.insert(list, full) end",
             "table.insert(list, string.rep('y', \(tailLength)))",
-            "omniwm.store.set('\(key)', list)"
+            "galene.store.set('\(key)', list)"
         ]
         let read = [
-            "local value = omniwm.store.get('\(key)')",
+            "local value = galene.store.get('\(key)')",
             "assert(#value == \(elements) and value[\(numberCount)] == \(number))",
             "assert(value[\(numberCount + 1)] == string.rep('x', \(ConfigScriptStore.stringLimit)))",
             "assert(value[\(elements)] == string.rep('y', \(tailLength)))"
@@ -633,10 +633,10 @@ final class ConfigScriptStoreTests: XCTestCase {
         try Data(legacy.utf8).write(to: fileURL)
         let fingerprint = try XCTUnwrap(SettingsFileAccess.currentFingerprint(at: fileURL))
         let read = [
-            "local get = omniwm.store.get",
+            "local get = galene.store.get",
             "assert(get('flag') == true and 1 / get('number') == -math.huge and get('text') == 'saved')",
             "assert(table.concat(get('list'), ',') == 'one,two' and next(get('empty')) == nil)",
-            "omniwm.store.set('empty', {})"
+            "galene.store.set('empty', {})"
         ]
         try await expect(read, shows: [])
         XCTAssertEqual(SettingsFileAccess.currentFingerprint(at: fileURL), fingerprint)

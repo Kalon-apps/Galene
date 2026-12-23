@@ -333,8 +333,8 @@ final class ConfigScriptSnapshotWireTests: XCTestCase {
                 assert(#e.windows == \(rows.count) and e.truncated.windows == \(truncated))
                 for _, w in e.windows do assert((w.frame ~= nil) == framed) end
             end
-            omniwm.on('workspace.active', function(e) check(e, true) end, { reads = { 'windows', 'frames' } })
-            omniwm.on('workspace.active', function(e) check(e, false) end, { reads = { 'windows' } })
+            galene.on('workspace.active', function(e) check(e, true) end, { reads = { 'windows', 'frames' } })
+            galene.on('workspace.active', function(e) check(e, false) end, { reads = { 'windows' } })
             """
             let result = try await ConfigScriptLoader().evaluate(Data(source.utf8), hyperMask: 0)
             let generation = try XCTUnwrap(result.generation)

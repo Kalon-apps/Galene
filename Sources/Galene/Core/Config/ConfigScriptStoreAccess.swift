@@ -84,7 +84,7 @@ extension ConfigScriptStage {
         let stage = context.assumingMemoryBound(to: ConfigScriptStage.self)
         do throws(ConfigScriptError) {
             guard stage.pointee.store != nil else {
-                throw ConfigScriptError(line: nil, message: "omniwm.store is only available in a callback.")
+                throw ConfigScriptError(line: nil, message: "galene.store is only available in a callback.")
             }
             try body(&stage.pointee.store!)
             return true

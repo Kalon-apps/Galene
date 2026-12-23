@@ -13,7 +13,7 @@ enum ConfigScriptStoreError: Error, Equatable {
 
     var message: String {
         switch self {
-        case .corrupt: "The saved store isn't valid; omniwm.store.clear() starts it over."
+        case .corrupt: "The saved store isn't valid; galene.store.clear() starts it over."
         case .tooLarge: "The store would exceed \(ConfigScriptStore.byteLimit / 1024) KiB once saved."
         case let .unreadable(reason): "The saved store can't be read: \(reason)"
         case let .unwritable(reason): "The store can't be saved: \(reason)"

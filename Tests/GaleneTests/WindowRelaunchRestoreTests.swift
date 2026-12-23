@@ -375,7 +375,7 @@ final class WindowRelaunchRestoreTests: XCTestCase {
         _ = try fixture.plan()
         fixture.handler.handleAppTerminated(pid: old.token.pid)
         try await fixture.script.load("""
-        omniwm.placement({niri = {otherwise = {kind = "own-column", tabbed = true}}})
+        galene.placement({niri = {otherwise = {kind = "own-column", tabbed = true}}})
         """)
 
         let relaunched = fixture.window(bundleId: bundleId)

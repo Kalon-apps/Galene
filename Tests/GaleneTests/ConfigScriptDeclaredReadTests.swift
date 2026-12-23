@@ -11,7 +11,7 @@ final class ConfigScriptDeclaredReadTests: XCTestCase {
     func testAllCallbackKindsRecordTheirDeclaredReads() async throws {
         let fixture = try ConfigScriptCallbackQueueTests.Fixture(test: self)
         let statements = [
-            "local wm = omniwm",
+            "local wm = galene",
             "local function fn() end",
             "wm.keymap.set('Control+Option+F', fn, { reads = { 'workspaceWindows', 'windows', 'details' } })",
             "wm.command('Workspace list', fn, { reads = { 'workspaces', 'windows', 'details' } })",
@@ -69,7 +69,7 @@ final class ConfigScriptDeclaredReadTests: XCTestCase {
             "wm.command('Dwindle twice', fn, { reads = { 'dwindle', 'dwindle' } })"
         ]
         for statement in statements {
-            let lines = ["local wm = omniwm", "local function fn() end", statement]
+            let lines = ["local wm = galene", "local function fn() end", statement]
             do {
                 _ = try await fixture.load(lines)
                 XCTFail(statement)
@@ -90,9 +90,9 @@ final class ConfigScriptDeclaredReadTests: XCTestCase {
             "    assert(e[mine][1].id and e[mine][1].name)",
             "    assert(table.isfrozen(e.truncated) and e.truncated[mine] == false and e.truncated[other] == nil)",
             "end",
-            "omniwm.on('workspace.active', function(e) check(e, 'workspaces', 'monitors') end, { reads = { 'workspaces' } })",
-            "omniwm.on('workspace.active', function(e) check(e, 'monitors', 'workspaces') end, { reads = { 'monitors' } })",
-            "omniwm.on('workspace.active', function(e) assert(e.truncated == nil and e.workspaces == nil and e.monitors == nil) end)"
+            "galene.on('workspace.active', function(e) check(e, 'workspaces', 'monitors') end, { reads = { 'workspaces' } })",
+            "galene.on('workspace.active', function(e) check(e, 'monitors', 'workspaces') end, { reads = { 'monitors' } })",
+            "galene.on('workspace.active', function(e) assert(e.truncated == nil and e.workspaces == nil and e.monitors == nil) end)"
         ]
         let load = try await fixture.load(statements)
         let result = try XCTUnwrap(load.result.get())

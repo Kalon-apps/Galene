@@ -93,7 +93,7 @@ struct ConfigScriptWindowFixture {
 
     func inspect(_ body: [String], reads: [String] = ["placement"]) async throws {
         let list = reads.map { "'\($0)'" }.joined(separator: ", ")
-        let source = ["omniwm.command('Inspect', function(ctx)"] + body + ["end, { reads = { \(list) } })"]
+        let source = ["galene.command('Inspect', function(ctx)"] + body + ["end, { reads = { \(list) } })"]
         try await load(source.joined(separator: "\n"))
         try await run(named: "Inspect")
     }

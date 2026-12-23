@@ -3,7 +3,7 @@
 
 return {
     theme = "nocturne",
-    leading = { "apple-menu", "app-menu", "omniwm", "workspaces", "scratchpads", "active-window" },
+    leading = { "apple-menu", "app-menu", "galene", "workspaces", "scratchpads", "active-window" },
     center = {},
     trailing = {
         "media",

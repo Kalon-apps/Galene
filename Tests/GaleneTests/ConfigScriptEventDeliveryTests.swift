@@ -35,7 +35,7 @@ final class ConfigScriptEventDeliveryTests: XCTestCase {
         let finalID = try XCTUnwrap(manager.workspaceId(named: fixture.destination))
         let targets = [fixture.destination, fixture.origin, fixture.destination]
         let body = [
-            "local wm = omniwm",
+            "local wm = galene",
             "local count = 0",
             "wm.on('workspace.active', function(e)",
             "    assert(e.name == '\(fixture.destination)' and e.id == '\(finalID.uuidString)')",
@@ -59,7 +59,7 @@ final class ConfigScriptEventDeliveryTests: XCTestCase {
         defer { fixture.controller.stopConfigScript() }
         let check = "Check listeners"
         let body = [
-            "local wm = omniwm",
+            "local wm = galene",
             "local count = 0",
             "local visited = {}",
             "wm.on('workspace.active', function(e)",
@@ -97,7 +97,7 @@ final class ConfigScriptEventDeliveryTests: XCTestCase {
         let first = "first workspace delivery"
         fixture.apply(try await fixture.load([
             "local calls = 0",
-            "omniwm.on('workspace.active', function(e)",
+            "galene.on('workspace.active', function(e)",
             "    calls += 1",
             "    if calls == 1 then error('\(first)') end",
             "    assert(calls == 2 and e.name == '\(fixture.origin)', 'wrong follow-up')",
@@ -128,10 +128,10 @@ final class ConfigScriptEventDeliveryTests: XCTestCase {
         let fixture = try Fixture(test: self)
         defer { fixture.controller.stopConfigScript() }
         let first = try await fixture.load([
-            "omniwm.on('config.reloaded', function(e) assert(next(e) == nil) end)",
-            "omniwm.on('workspace.active', function(e) error('old ' .. e.name) end)"
+            "galene.on('config.reloaded', function(e) assert(next(e) == nil) end)",
+            "galene.on('workspace.active', function(e) error('old ' .. e.name) end)"
         ])
-        let next = try await fixture.load(["omniwm.on('config.reloaded', function() end)"])
+        let next = try await fixture.load(["galene.on('config.reloaded', function() end)"])
         let before = galene_config_vm_entry_count()
         fixture.apply(first)
         let initial = try XCTUnwrap(fixture.script.callbackQueue)
@@ -170,7 +170,7 @@ final class ConfigScriptEventDeliveryTests: XCTestCase {
         let fixture = try Fixture(test: self)
         defer { fixture.controller.stopConfigScript() }
         let body = [
-            "local wm = omniwm",
+            "local wm = galene",
             "wm.on('keybinds.submap', function()",
             "    wm.dispatch(wm.cmd.switchWorkspace('\(fixture.destination)'))",
             "end)",

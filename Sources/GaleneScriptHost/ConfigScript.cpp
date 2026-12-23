@@ -630,7 +630,7 @@ int addTimer(lua_State *L) {
     auto &vm = declarations(L);
     auto site = declarationSite(L, vm);
     if (lua_gettop(L) < 2 || lua_gettop(L) > 3 || !lua_istable(L, 1) || !lua_isfunction(L, 2)) {
-        reject(L, vm, site, "omniwm.timer expects an interval table and a function");
+        reject(L, vm, site, "galene.timer expects an interval table and a function");
     }
     if (vm.invoking && vm.commands == GALENE_CONFIG_COMMAND_LIMIT) {
         reject(L, vm, site, "callback command limit exceeded");
@@ -687,12 +687,12 @@ int namedFunction(lua_State *L) {
     ConfigVM &vm = declarations(L);
     auto site = declarationSite(L, vm);
     if (vm.invoking) {
-        reject(L, vm, site, event ? "omniwm.on is only available while loading the config" :
-            "omniwm.command is only available while loading the config");
+        reject(L, vm, site, event ? "galene.on is only available while loading the config" :
+            "galene.command is only available while loading the config");
     }
     if (!vm.callbacks.named_function || lua_gettop(L) < 2 || lua_gettop(L) > 3 || !lua_isfunction(L, 2)) {
-        reject(L, vm, site, event ? "omniwm.on expects an event name and a function" :
-            "omniwm.command expects a name and a function");
+        reject(L, vm, site, event ? "galene.on expects an event name and a function" :
+            "galene.command expects a name and a function");
     }
     auto name = token(L, vm, 1, site);
     EventFilterStorage filter;
@@ -727,7 +727,7 @@ int bindKey(lua_State *L) {
     const auto *action = static_cast<const uint32_t *>(lua_touserdatatagged(L, 2, actionTag));
     const bool function = lua_isfunction(L, 2) && vm.callbacks.bind_function;
     if (action == nullptr && !function) {
-        reject(L, vm, site, "expected a function or an action from omniwm.cmd or omniwm.act");
+        reject(L, vm, site, "expected a function or an action from galene.cmd or galene.act");
     }
     const auto options = callbackOptions(L, vm, site, true, function);
     bool bound = function
@@ -870,10 +870,10 @@ int addRule(lua_State *L) {
     ConfigVM &vm = declarations(L);
     auto site = declarationSite(L, vm);
     if (vm.invoking) {
-        reject(L, vm, site, "omniwm.rule is only available while loading the config");
+        reject(L, vm, site, "galene.rule is only available while loading the config");
     }
     if (!vm.callbacks.rule || lua_gettop(L) != 1 || !lua_istable(L, 1)) {
-        reject(L, vm, site, "omniwm.rule expects one table of rule fields");
+        reject(L, vm, site, "galene.rule expects one table of rule fields");
     }
     if (vm.rules == GALENE_CONFIG_DECLARATION_LIMIT) {
         reject(L, vm, site, "config rule limit exceeded");
@@ -1030,7 +1030,7 @@ struct PlacementParser {
 
     galene_config_placement_policy read() {
         galene_config_placement_policy policy{};
-        fields(1, "omniwm.placement expects one policy table", [&](std::string_view key) {
+        fields(1, "galene.placement expects one policy table", [&](std::string_view key) {
             if (key == "match") {
                 readMatch(policy);
             } else if (key == "workspace") {
@@ -1052,10 +1052,10 @@ int addPlacement(lua_State *L) {
     ConfigVM &vm = declarations(L);
     const auto site = declarationSite(L, vm);
     if (vm.invoking) {
-        reject(L, vm, site, "omniwm.placement is only available while loading the config");
+        reject(L, vm, site, "galene.placement is only available while loading the config");
     }
     if (!vm.callbacks.placement || lua_gettop(L) != 1) {
-        reject(L, vm, site, "omniwm.placement expects one policy table");
+        reject(L, vm, site, "galene.placement expects one policy table");
     }
     if (vm.placements == GALENE_CONFIG_PLACEMENT_LIMIT) {
         reject(L, vm, site, "config placement limit exceeded");
@@ -1209,11 +1209,11 @@ void readDwindleNode(lua_State *L, ConfigVM &vm, galene_config_location site, ga
 bool stageDwindleReplace(lua_State *L, ConfigVM &vm, galene_config_location site, int top) {
     static_assert(GALENE_CONFIG_DWINDLE_MEMBER_LIMIT == 256, "the dwindle messages name the limit");
     if (!vm.callbacks.dwindle || top != 3 || lua_type(L, 2) != LUA_TSTRING || !lua_istable(L, 3)) {
-        reject(L, vm, site, "omniwm.dispatch expects 'dwindle', 'replace' and one tree");
+        reject(L, vm, site, "galene.dispatch expects 'dwindle', 'replace' and one tree");
     }
     const auto action = token(L, vm, 2, site);
     if (std::string_view(action.data, action.length) != "replace") {
-        reject(L, vm, site, "omniwm.dispatch expects 'dwindle', 'replace' and one tree");
+        reject(L, vm, site, "galene.dispatch expects 'dwindle', 'replace' and one tree");
     }
     if (vm.dwindleStaged) {
         reject(L, vm, site, "a callback replaces at most one dwindle tree");
@@ -1289,7 +1289,7 @@ galene_config_field workspaceTarget(lua_State *L, ConfigVM &vm, galene_config_lo
 
 bool stageWorkspace(lua_State *L, ConfigVM &vm, galene_config_location site, int top) {
     if (!vm.callbacks.workspace || top < 3 || top > 5) {
-        reject(L, vm, site, "omniwm.dispatch expects 'workspace', an action, a workspace and any action arguments");
+        reject(L, vm, site, "galene.dispatch expects 'workspace', an action, a workspace and any action arguments");
     }
     galene_config_workspace_request request{};
     request.action = token(L, vm, 2, site);
@@ -1324,7 +1324,7 @@ bool stageWorkspace(lua_State *L, ConfigVM &vm, galene_config_location site, int
 
 bool stageRuleApply(lua_State *L, ConfigVM &vm, galene_config_location site, int top) {
     if (!vm.callbacks.rule_apply || top < 2 || top > 3) {
-        reject(L, vm, site, "omniwm.dispatch expects 'rule', 'apply' and an optional target");
+        reject(L, vm, site, "galene.dispatch expects 'rule', 'apply' and an optional target");
     }
     const auto action = token(L, vm, 2, site);
     if (std::string_view(action.data, action.length) != "apply") {
@@ -1421,7 +1421,7 @@ galene_config_batch_row readBatchRow(lua_State *L, ConfigVM &vm, galene_config_l
 [[clang::noinline]] int dispatchBatch(lua_State *L, ConfigVM &vm, galene_config_location site, int top) {
     static_assert(GALENE_CONFIG_COMMAND_LIMIT == 64, "the batch message names the limit");
     if (!vm.callbacks.batch || top != 2 || !lua_istable(L, 2)) {
-        reject(L, vm, site, "omniwm.dispatch expects 'batch' and a dense list of rows");
+        reject(L, vm, site, "galene.dispatch expects 'batch' and a dense list of rows");
     }
     const int length = lua_objlen(L, 2);
     if (static_cast<size_t>(length) > GALENE_CONFIG_COMMAND_LIMIT) {
@@ -1461,7 +1461,7 @@ int dispatchAction(lua_State *L) {
     ConfigVM &vm = declarations(L);
     auto site = declarationSite(L, vm);
     if (!vm.invoking || !vm.callbacks.dispatch) {
-        reject(L, vm, site, "omniwm.dispatch is only available in a callback");
+        reject(L, vm, site, "galene.dispatch is only available in a callback");
     }
     const int top = lua_gettop(L);
     const bool named = lua_type(L, 1) == LUA_TSTRING;
@@ -1480,7 +1480,7 @@ int dispatchAction(lua_State *L) {
     bool staged = false;
     if (named && kind == "mark") {
         if (!vm.callbacks.mark || top != 3) {
-            reject(L, vm, site, "omniwm.dispatch expects 'mark', an action and a mark name");
+            reject(L, vm, site, "galene.dispatch expects 'mark', an action and a mark name");
         }
         const auto action = token(L, vm, 2, site);
         const auto name = token(L, vm, 3, site);
@@ -1494,7 +1494,7 @@ int dispatchAction(lua_State *L) {
     } else if (named && top >= 3 && lua_istable(L, 3) && lua_type(L, 2) == LUA_TSTRING) {
         const auto action = token(L, vm, 2, site);
         if (!vm.callbacks.window || kind != "window" || std::string_view(action.data, action.length) != gatherAction) {
-            reject(L, vm, site, "omniwm.dispatch takes a list of window IDs only for 'window', 'gather'");
+            reject(L, vm, site, "galene.dispatch takes a list of window IDs only for 'window', 'gather'");
         }
         staged = stageGather(L, vm, site, top);
     } else if (named) {
@@ -1502,7 +1502,7 @@ int dispatchAction(lua_State *L) {
         const int count = top - 1 - (tableDestination ? 1 : 0);
         std::array<galene_config_span, LUA_MINSTACK> words;
         if (!vm.callbacks.window || kind != "window" || count < 2 || static_cast<size_t>(count) > words.size()) {
-            reject(L, vm, site, "omniwm.dispatch expects 'window', an action, a window ID and any action arguments");
+            reject(L, vm, site, "galene.dispatch expects 'window', an action, a window ID and any action arguments");
         }
         const bool indexed = count == 3 && lua_type(L, 4) == LUA_TNUMBER;
         const int textCount = count - indexed;
@@ -1524,7 +1524,7 @@ int dispatchAction(lua_State *L) {
     } else {
         const auto *action = static_cast<const uint32_t *>(lua_touserdatatagged(L, 1, actionTag));
         if (lua_gettop(L) != 1 || !action) {
-            reject(L, vm, site, "omniwm.dispatch expects one native action");
+            reject(L, vm, site, "galene.dispatch expects one native action");
         }
         staged = vm.callbacks.dispatch(vm.context, *action, site, vm.failure, sizeof vm.failure);
     }
@@ -1573,7 +1573,7 @@ size_t readArguments(lua_State *L, ConfigVM &vm, galene_config_location site, ga
 
 int stageLaunchCapture(lua_State *L, ConfigVM &vm, galene_config_location site) {
     if (!vm.callbacks.launch_capture || lua_gettop(L) > 3 || !lua_isfunction(L, 2)) {
-        reject(L, vm, site, "omniwm.launch expects argv, a result callback, and optional reads");
+        reject(L, vm, site, "galene.launch expects argv, a result callback, and optional reads");
     }
     if (vm.commands == GALENE_CONFIG_COMMAND_LIMIT) {
         reject(L, vm, site, "callback command limit exceeded");
@@ -1599,9 +1599,9 @@ int nativeEffect(lua_State *L) {
     auto site = declarationSite(L, vm);
     if constexpr (!build) {
         if (!vm.invoking) {
-            constexpr const char *guide = kind == GALENE_CONFIG_OPEN_APP ? "during config load, use omniwm.act.openApp to build an action" :
-                kind == GALENE_CONFIG_RUN_PROGRAM ? "during config load, use omniwm.act.launch to build an action" :
-                "during config load, use omniwm.act.notify to build an action";
+            constexpr const char *guide = kind == GALENE_CONFIG_OPEN_APP ? "during config load, use galene.act.openApp to build an action" :
+                kind == GALENE_CONFIG_RUN_PROGRAM ? "during config load, use galene.act.launch to build an action" :
+                "during config load, use galene.act.notify to build an action";
             reject(L, vm, site, guide);
         }
         if constexpr (kind == GALENE_CONFIG_RUN_PROGRAM) {
@@ -1673,7 +1673,7 @@ int writeConfigLog(lua_State *L) {
 
 void requireStore(lua_State *L, ConfigVM &vm, galene_config_location site) {
     if (!vm.invoking || !vm.callbacks.store.get || !vm.callbacks.store.set || !vm.callbacks.store.clear) {
-        reject(L, vm, site, "omniwm.store is only available in a callback");
+        reject(L, vm, site, "galene.store is only available in a callback");
     }
     vm.storeUsed = true;
 }
@@ -1955,7 +1955,7 @@ int storeGet(lua_State *L) {
     const auto site = declarationSite(L, vm);
     requireStore(L, vm, site);
     if (lua_gettop(L) != 1) {
-        reject(L, vm, site, "omniwm.store.get expects a key");
+        reject(L, vm, site, "galene.store.get expects a key");
     }
     const auto key = storeKey(L, vm, site);
     prepareStoreWire(L, vm, site);
@@ -1976,7 +1976,7 @@ int storeSet(lua_State *L) {
     const auto site = declarationSite(L, vm);
     requireStore(L, vm, site);
     if (lua_gettop(L) != 2) {
-        reject(L, vm, site, "omniwm.store.set expects a key and a value");
+        reject(L, vm, site, "galene.store.set expects a key and a value");
     }
     const auto key = storeKey(L, vm, site);
     if (lua_isnil(L, 2)) {
@@ -2001,7 +2001,7 @@ int storeClear(lua_State *L) {
     requireStore(L, vm, site);
     const int count = lua_gettop(L);
     if (count > 1) {
-        reject(L, vm, site, "omniwm.store.clear expects one key, or nothing to clear every key");
+        reject(L, vm, site, "galene.store.clear expects one key, or nothing to clear every key");
     }
     const auto key = count == 1 ? storeKey(L, vm, site) : galene_config_span{};
     countStoreWrite(L, vm, site);
@@ -2070,7 +2070,7 @@ void installConfig(lua_State *L) {
     lua_setreadonly(L, -1, true);
     lua_setfield(L, -2, "store");
     lua_setreadonly(L, -1, true);
-    lua_setglobal(L, "omniwm");
+    lua_setglobal(L, "galene");
 }
 
 galene_status resumeConfig(ConfigVM &vm, int arguments, uint64_t budget, char *error, size_t capacity) {
@@ -2372,7 +2372,7 @@ void pushLookupRow(lua_State *L, std::string_view &rows, uint8_t kind, RowLayout
         lua_pushboolean(L, flags & GALENE_CONFIG_WINDOW_FLOATING);
         lua_rawsetfield(L, -2, "floating");
         if (flags & GALENE_CONFIG_WINDOW_FULLSCREEN) {
-            lua_pushstring(L, flags & GALENE_CONFIG_WINDOW_NATIVE_FULLSCREEN ? "native" : "omniwm");
+            lua_pushstring(L, flags & GALENE_CONFIG_WINDOW_NATIVE_FULLSCREEN ? "native" : "galene");
             lua_rawsetfield(L, -2, "fullscreen");
         }
         lua_pushboolean(L, flags & GALENE_CONFIG_WINDOW_MINIMIZED);

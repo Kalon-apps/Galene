@@ -26,9 +26,9 @@ final class ConfigScriptModeChordTests: XCTestCase {
         }
         let bindings = combinations.map { (chord: ($0.names + ["H"]).joined(separator: "+"), flags: $0.flags) }
         let declarations = bindings.map { binding in
-            "omniwm.keymap.set('\(binding.chord)', omniwm.act.notify('\(binding.chord)'), { mode = 'pan' })"
+            "galene.keymap.set('\(binding.chord)', galene.act.notify('\(binding.chord)'), { mode = 'pan' })"
         }
-        try await fixture.publish((["omniwm.keymap.mode('pan')"] + declarations).joined(separator: "\n"))
+        try await fixture.publish((["galene.keymap.mode('pan')"] + declarations).joined(separator: "\n"))
         try fixture.selectMode("pan")
         for binding in bindings {
             let flags = binding.flags.union(.maskAlphaShift).rawValue
@@ -43,9 +43,9 @@ final class ConfigScriptModeChordTests: XCTestCase {
     func testUnboundChordsPassThroughAndUnrelatedSidedShortcutStillFires() async throws {
         let fixture = Fixture(for: self)
         try await fixture.publish("""
-        omniwm.keymap.mode("pan")
-        omniwm.keymap.set("Control+H", omniwm.cmd.focus("left"), { mode = "pan" })
-        omniwm.keymap.set("LeftOption+J", omniwm.cmd.focus("right"))
+        galene.keymap.mode("pan")
+        galene.keymap.set("Control+H", galene.cmd.focus("left"), { mode = "pan" })
+        galene.keymap.set("LeftOption+J", galene.cmd.focus("right"))
         """)
         let shortcut = try fixture.installSidedRegistration()
         let option = try XCTUnwrap(ModifierFlagMask.all.first { $0.carbon == UInt32(optionKey) })
@@ -72,8 +72,8 @@ final class ConfigScriptModeChordTests: XCTestCase {
     func testOneShotChordKeepsRepeatingAfterItsModifiersAreLifted() async throws {
         let fixture = Fixture(for: self)
         try await fixture.publish("""
-        omniwm.keymap.mode("pan", { oneShot = true })
-        omniwm.keymap.set("Command+Control+H", omniwm.cmd.focus("left"), { mode = "pan", repeatWhileHeld = true })
+        galene.keymap.mode("pan", { oneShot = true })
+        galene.keymap.set("Command+Control+H", galene.cmd.focus("left"), { mode = "pan", repeatWhileHeld = true })
         """)
         try fixture.selectMode("pan")
         let modifiers: CGEventFlags = [.maskCommand, .maskControl]
@@ -96,8 +96,8 @@ final class ConfigScriptModeChordTests: XCTestCase {
     func testOneShotChordKeepsItsModifiersUntilTheReleaseAction() async throws {
         let fixture = Fixture(for: self)
         try await fixture.publish("""
-        omniwm.keymap.mode("pan", { oneShot = true })
-        omniwm.keymap.set("Option+Control+H", omniwm.cmd.focus("left"), { mode = "pan", onRelease = true })
+        galene.keymap.mode("pan", { oneShot = true })
+        galene.keymap.set("Option+Control+H", galene.cmd.focus("left"), { mode = "pan", onRelease = true })
         """)
         try fixture.selectMode("pan")
         let modifiers: CGEventFlags = [.maskAlternate, .maskControl]

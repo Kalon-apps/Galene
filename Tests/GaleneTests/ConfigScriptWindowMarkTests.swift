@@ -219,7 +219,7 @@ final class ConfigScriptWindowMarkTests: XCTestCase {
             "'mark', 'set', string.char(\(UInt8.max))"
         ]
         for arguments in calls {
-            let malformed = "pcall(function() omniwm.dispatch(\(arguments)) end)"
+            let malformed = "pcall(function() galene.dispatch(\(arguments)) end)"
             let source = try await invoke([dispatch("set", markName), malformed], in: fixture)
             let line = try XCTUnwrap(source.firstIndex { $0.contains(malformed) }) + 1
             let diagnostic = try XCTUnwrap(fixture.script.diagnostic, arguments)
@@ -267,11 +267,11 @@ final class ConfigScriptWindowMarkTests: XCTestCase {
     }
 
     private func dispatch(_ action: String, _ name: String) -> String {
-        "omniwm.dispatch('mark', '\(action)', '\(name)')"
+        "galene.dispatch('mark', '\(action)', '\(name)')"
     }
 
     private func load(_ statements: [String], in fixture: ConfigScriptWindowFixture) async throws -> [String] {
-        let lines = ["omniwm.command('\(callbackName)', function()"] + statements.map { "    \($0)" } + ["end)"]
+        let lines = ["galene.command('\(callbackName)', function()"] + statements.map { "    \($0)" } + ["end)"]
         try await fixture.load(lines.joined(separator: "\n"))
         return lines
     }

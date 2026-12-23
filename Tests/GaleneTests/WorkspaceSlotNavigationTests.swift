@@ -216,7 +216,7 @@ final class WorkspaceSlotNavigationTests: XCTestCase {
         defer { fixture.controller.layoutRefreshController.resetState() }
         let workspaceNumber = try XCTUnwrap(fixture.manager.descriptor(for: fixture.workspace2)?.name)
         let source = """
-        local wm = omniwm
+        local wm = galene
         wm.keymap.set("Control+Option+S", wm.cmd.switchWorkspace("slot", "\(workspaceNumber)"))
         wm.keymap.set("Control+Option+W", wm.cmd.switchWorkspace("\(workspaceNumber)"))
         """

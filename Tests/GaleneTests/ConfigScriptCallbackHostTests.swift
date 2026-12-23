@@ -18,7 +18,7 @@ final class ConfigScriptCallbackHostTests: XCTestCase {
 
     func testEventListenersShareTheGenerationAndReceiveImmutableEventFields() async throws {
         let script = [
-            "local wm = omniwm",
+            "local wm = galene",
             "local describeWorkspace = function(e)",
             "    assert(table.isfrozen(e) and not pcall(function() e.name = 'other' end))",
             "    assert(e.workspace == nil and e.windowId == nil and e.layout == nil and e.bundleId == nil)",
@@ -53,7 +53,7 @@ final class ConfigScriptCallbackHostTests: XCTestCase {
     func testUnknownEventsRejectTheConfigAtTheirSourceLineEvenInsidePcall() async throws {
         let kind = "workspace.notAnEvent"
         let source = [
-            "local wm = omniwm",
+            "local wm = galene",
             "wm.on('config.reloaded', function() end)",
             "pcall(function() wm.on('\(kind)', function() end) end)"
         ]
@@ -75,7 +75,7 @@ final class ConfigScriptCallbackHostTests: XCTestCase {
         let effects = ["openApp('\(bundle)')", "launch({\(arguments)})", "notify('\(message)')"]
         let chords = ["Control+Option+O", "Control+Option+R", "Control+Option+N"]
         let bindings = zip(chords, effects).map { "wm.keymap.set('\($0)', wm.act.\($1))" }
-        let prefix = ["local wm = omniwm"]
+        let prefix = ["local wm = galene"]
         let loaded = try await load(prefix + bindings)
         let expected: [HotkeyCommand] = [.openApp(bundle), .runProgram(argv), .showNotice(message)]
         XCTAssertNil(loaded.generation)
@@ -84,7 +84,7 @@ final class ConfigScriptCallbackHostTests: XCTestCase {
         let run = try XCTUnwrap(loaded.bindings.first { $0.command == .runProgram(argv) })
         XCTAssertEqual(run.commandText, "launch [\(arguments)]")
 
-        let function = ["local wm = omniwm", "wm.command('Apply', function(ctx)"]
+        let function = ["local wm = galene", "wm.command('Apply', function(ctx)"]
         let callback = function + effects.map { "assert(wm.\($0) == nil)" } + ["end)"]
         let active = try await load(callback)
         let generation = try XCTUnwrap(active.generation)
@@ -96,7 +96,7 @@ final class ConfigScriptCallbackHostTests: XCTestCase {
 
     func testCallbackExtrasShareTheDispatchLimitAndDiscardOnFailure() async throws {
         let source = [
-            "local wm = omniwm",
+            "local wm = galene",
             "local saved = wm.act.openApp('com.apple.TextEdit')",
             "wm.command('Bounded', function(ctx)",
             "    if ctx.workspace then",
@@ -123,7 +123,7 @@ final class ConfigScriptCallbackHostTests: XCTestCase {
         let name = "Resize TextEdit"
         let amount = 12
         let source = [
-            "local wm = omniwm",
+            "local wm = galene",
             "wm.command('\(name)', function(ctx)",
             "    assert(ctx.bundleId == 'com.apple.TextEdit')",
             "    wm.dispatch(wm.cmd.setContainerPrimarySpan('+\(amount)%'))",
@@ -146,11 +146,11 @@ final class ConfigScriptCallbackHostTests: XCTestCase {
     }
 
     func testDuplicateAndInvalidPaletteCommandNamesRejectTheWholeLoad() async throws {
-        let first = "omniwm.command('My command', function() end)"
+        let first = "galene.command('My command', function() end)"
         for (second, reason) in [
             (first, "init.luau:1"),
-            ("omniwm.command(' ', function() end)", "name"),
-            ("omniwm.command('Another', false)", "function")
+            ("galene.command(' ', function() end)", "name"),
+            ("galene.command('Another', false)", "function")
         ] {
             let source = [first, second]
             do {
@@ -165,7 +165,7 @@ final class ConfigScriptCallbackHostTests: XCTestCase {
 
     func testContextCommandsAndGenerationIdentity() async throws {
         let source = [
-            "local wm = omniwm",
+            "local wm = galene",
             "local grow = wm.cmd.setContainerPrimarySpan('+12%')",
             "local saved = nil",
             "wm.keymap.set('Control+Option+I', function(ctx)",
@@ -210,14 +210,14 @@ final class ConfigScriptCallbackHostTests: XCTestCase {
             XCTAssertTrue(error.message.contains("retired"))
         }
         XCTAssertEqual(galene_config_vm_entry_count(), beforeStale)
-        let plain = try await load(["omniwm.keymap.set('Control+Option+I', omniwm.cmd.focus('previous'))"])
+        let plain = try await load(["galene.keymap.set('Control+Option+I', galene.cmd.focus('previous'))"])
         XCTAssertNil(plain.generation)
     }
 
     func testErrorTimeoutAndCommandOverflowDiscardOnlyTheirCall() async throws {
         let overflowing = Int(GALENE_CONFIG_COMMAND_LIMIT) + 1
         let base = [
-            "local wm = omniwm",
+            "local wm = galene",
             "local act = wm.cmd.focus('previous')",
             "wm.keymap.set('I', function(ctx)",
             "    wm.dispatch(act)",
@@ -248,7 +248,7 @@ final class ConfigScriptCallbackHostTests: XCTestCase {
     }
 
     func testAlreadyCancelledInvocationNeverEntersLua() async throws {
-        let result = try await load(["omniwm.keymap.set('I', function() error('called after cancellation') end)"])
+        let result = try await load(["galene.keymap.set('I', function() error('called after cancellation') end)"])
         let generation = try XCTUnwrap(result.generation)
         let id = try function(XCTUnwrap(result.bindings.first))
         let before = galene_config_vm_entry_count()
@@ -273,7 +273,7 @@ final class ConfigScriptCallbackHostTests: XCTestCase {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         let file = folder.appendingPathComponent("init.luau")
-        try Data("omniwm.keymap.set('I', require('./handler'))".utf8).write(to: file)
+        try Data("galene.keymap.set('I', require('./handler'))".utf8).write(to: file)
         let body = ["return function(ctx)", "    error('module failure')", "end"]
         let module = folder.appendingPathComponent("handler.luau")
         try Data(body.joined(separator: "\n").utf8).write(to: module)

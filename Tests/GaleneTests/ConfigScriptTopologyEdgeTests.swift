@@ -141,12 +141,12 @@ final class ConfigScriptTopologyEdgeTests: XCTestCase {
         fixture.apply(try await fixture.load([
             "local expected = {\(expected)}",
             "local received = 0",
-            "omniwm.on('workspace.removed', function(e)",
+            "galene.on('workspace.removed', function(e)",
             "    received += 1",
             "    assert(e.id == expected[received], 'unexpected removed workspace')",
             "    assert(e.missed == (if received == #expected then \(overflow) else 0))",
             "end)",
-            "omniwm.command('Check removals', function() assert(received == #expected) end)"
+            "galene.command('Check removals', function() assert(received == #expected) end)"
         ]))
         manager.removeWorkspaces(ids + ids + [UUID()])
         let check = try XCTUnwrap(fixture.script.acceptedCommands.first)

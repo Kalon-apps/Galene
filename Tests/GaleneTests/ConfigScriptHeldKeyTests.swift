@@ -12,13 +12,13 @@ final class ConfigScriptHeldKeyTests: XCTestCase {
     static let key = UInt32(kVK_ANSI_H)
     static let escape = UInt32(kVK_Escape)
     private static let namedSource = """
-    omniwm.keymap.mode("pan")
-    omniwm.keymap.set("Shift+H", omniwm.cmd.focus("left"), { mode = "pan", repeatWhileHeld = true })
-    omniwm.keymap.mode("other")
-    omniwm.keymap.set("H", omniwm.cmd.focus("right"), { mode = "other", repeatWhileHeld = true })
+    galene.keymap.mode("pan")
+    galene.keymap.set("Shift+H", galene.cmd.focus("left"), { mode = "pan", repeatWhileHeld = true })
+    galene.keymap.mode("other")
+    galene.keymap.set("H", galene.cmd.focus("right"), { mode = "other", repeatWhileHeld = true })
     """
     private static let sidedSource = """
-    omniwm.keymap.set("LeftShift+H", omniwm.cmd.focus("left"), { repeatWhileHeld = true })
+    galene.keymap.set("LeftShift+H", galene.cmd.focus("left"), { repeatWhileHeld = true })
     """
 
     func testNamedModeRepeatFollowsThePressThroughModeExitAndAnotherMode() async throws {
@@ -45,11 +45,11 @@ final class ConfigScriptHeldKeyTests: XCTestCase {
         let firings: [Input] = [.press(Self.key), .repeatPress(Self.key), .repeatPress(Self.key)]
         try await fixture.publish("""
         local count = 0
-        omniwm.keymap.mode("pan")
-        omniwm.keymap.set("H", function()
+        galene.keymap.mode("pan")
+        galene.keymap.set("H", function()
             count += 1
         end, { mode = "pan", repeatWhileHeld = true })
-        omniwm.command("Check", function() assert(count == \(firings.count)) end)
+        galene.command("Check", function() assert(count == \(firings.count)) end)
         """)
         let check = try XCTUnwrap(fixture.script.acceptedCommands.first { $0.name == "Check" })
         let queue = try XCTUnwrap(fixture.script.callbackQueue)
@@ -70,8 +70,8 @@ final class ConfigScriptHeldKeyTests: XCTestCase {
         let fixture = Fixture(for: self)
         let bundleID = "test.galene.held-key.lifetime"
         try await fixture.publish("""
-        omniwm.keymap.mode("pan")
-        omniwm.keymap.set("H", omniwm.act.openApp("\(bundleID)"), { mode = "pan", repeatWhileHeld = true })
+        galene.keymap.mode("pan")
+        galene.keymap.set("H", galene.act.openApp("\(bundleID)"), { mode = "pan", repeatWhileHeld = true })
         """)
         try fixture.selectMode("pan")
         var invocations: [Invocation] = []
@@ -92,16 +92,16 @@ final class ConfigScriptHeldKeyTests: XCTestCase {
         let controller = fixture.controller
         let firings: [Input] = [.press(Self.key), .repeatPress(Self.key)]
         try await fixture.publish("""
-        omniwm.keymap.mode("pan")
-        omniwm.keymap.set("H", function() end, { mode = "pan", repeatWhileHeld = true })
+        galene.keymap.mode("pan")
+        galene.keymap.set("H", function() end, { mode = "pan", repeatWhileHeld = true })
         """)
         let previous = try XCTUnwrap(fixture.script.acceptedBindings.first?.command)
         let mask = controller.settings.hyperKeyModifiers.carbonMask
         let replacement = try await fixture.script.loader.evaluate(Data("""
         local count = 0
-        omniwm.keymap.mode("pan")
-        omniwm.keymap.set("H", function() count += 1 end, { mode = "pan", repeatWhileHeld = true })
-        omniwm.command("Check", function() assert(count == \(firings.count)) end)
+        galene.keymap.mode("pan")
+        galene.keymap.set("H", function() count += 1 end, { mode = "pan", repeatWhileHeld = true })
+        galene.command("Check", function() assert(count == \(firings.count)) end)
         """.utf8), hyperMask: mask)
         XCTAssertNotEqual(previous, replacement.bindings.first?.command)
 
@@ -131,8 +131,8 @@ final class ConfigScriptHeldKeyTests: XCTestCase {
     func testUnflaggedNamedBindingConsumesRepeatsWithoutInvoking() async throws {
         let fixture = Fixture(for: self)
         try await fixture.publish("""
-        omniwm.keymap.mode("pan")
-        omniwm.keymap.set("H", omniwm.cmd.focus("left"), { mode = "pan" })
+        galene.keymap.mode("pan")
+        galene.keymap.set("H", galene.cmd.focus("left"), { mode = "pan" })
         """)
         try fixture.selectMode("pan")
         fixture.play([.press(Self.key), .repeatPress(Self.key), .release(Self.key)])

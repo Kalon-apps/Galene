@@ -19,7 +19,7 @@ final class ConfigScriptPlacementDeclarationTests: XCTestCase {
         let threshold = 2
         let evaluation = try await load([
             """
-            omniwm.placement {
+            galene.placement {
                 match = { bundleId = '\(bundle)', workspace = '\(source)', display = '\(display)' },
                 workspace = '\(writing)',
                 niri = {
@@ -28,8 +28,8 @@ final class ConfigScriptPlacementDeclarationTests: XCTestCase {
                 },
             }
             """,
-            "omniwm.placement { niri = { otherwise = { kind = 'default' } } }",
-            "omniwm.placement { workspace = 'Later' }"
+            "galene.placement { niri = { otherwise = { kind = 'default' } } }",
+            "galene.placement { workspace = 'Later' }"
         ])
         XCTAssertNil(evaluation.generation)
         let policies = ConfigPlacementPolicies(evaluation.placements)
@@ -81,7 +81,7 @@ final class ConfigScriptPlacementDeclarationTests: XCTestCase {
             + String(repeating: "Z", count: nameLimit % scalar.utf8.count)
         XCTAssertEqual(name.utf8.count, nameLimit)
         let source = """
-        omniwm.placement {
+        galene.placement {
             workspace = '\(name)',
             niri = {
                 otherwise = { kind = 'own-column' },
@@ -94,12 +94,12 @@ final class ConfigScriptPlacementDeclarationTests: XCTestCase {
         XCTAssertEqual(policy.workspace, name)
         XCTAssertEqual(policy.niri?.action(columnCount: countLimit - 1), .ownColumn(tabbed: false))
         XCTAssertEqual(policy.niri?.action(columnCount: countLimit), .focusedTab)
-        try await assertRejected("omniwm.placement { workspace = '\(name)Z' }", reason: "1 to \(nameLimit) UTF-8 bytes")
+        try await assertRejected("galene.placement { workspace = '\(name)Z' }", reason: "1 to \(nameLimit) UTF-8 bytes")
     }
 
     func testPlacementCountCapAndCallerLine() async throws {
         let limit = Int(GALENE_CONFIG_PLACEMENT_LIMIT)
-        let declaration = "omniwm.placement { workspace = 'Writing' }"
+        let declaration = "galene.placement { workspace = 'Writing' }"
         let lines = ["for index = 1, \(limit) do", "    \(declaration)", "end"]
         let evaluated = try await load(lines)
         XCTAssertEqual(evaluated.placements.count, limit)
@@ -131,7 +131,7 @@ final class ConfigScriptPlacementDeclarationTests: XCTestCase {
             ("{ niri = { otherwise = { kind = 'own-column', tabbed = 1 } } }", "tabbed expects a boolean")
         ]
         for (policy, reason) in cases {
-            try await assertRejected("omniwm.placement(\(policy))", reason: reason)
+            try await assertRejected("galene.placement(\(policy))", reason: reason)
         }
     }
 
@@ -156,8 +156,8 @@ final class ConfigScriptPlacementDeclarationTests: XCTestCase {
     }
 
     func testPlacementIsLoadOnly() async throws {
-        let binding = "omniwm.command('Place', function()"
-        let declaration = "    omniwm.placement { workspace = 'Writing' }"
+        let binding = "galene.command('Place', function()"
+        let declaration = "    galene.placement { workspace = 'Writing' }"
         let evaluation = try await load([binding, declaration, "end)"])
         XCTAssertTrue(evaluation.placements.isEmpty)
         let generation = try XCTUnwrap(evaluation.generation)
@@ -172,7 +172,7 @@ final class ConfigScriptPlacementDeclarationTests: XCTestCase {
     }
 
     private func thresholdDeclaration(_ fields: String) -> String {
-        "omniwm.placement { niri = { otherwise = { kind = 'default' }, atColumnCount = \(fields) } }"
+        "galene.placement { niri = { otherwise = { kind = 'default' }, atColumnCount = \(fields) } }"
     }
 
     private func assertRejected(_ declaration: String, after lines: [String] = ["local prefix = true"], reason: String)

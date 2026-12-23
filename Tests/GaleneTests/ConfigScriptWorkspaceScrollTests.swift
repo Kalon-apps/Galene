@@ -113,14 +113,14 @@ final class ConfigScriptWorkspaceScrollTests: XCTestCase {
 
     private func scrollCall(target: String, arguments: [String]) -> String {
         let inputs = ["'workspace'", "'scroll'", target] + arguments
-        return "omniwm.dispatch(\(inputs.joined(separator: ", ")))"
+        return "galene.dispatch(\(inputs.joined(separator: ", ")))"
     }
 
     private func load(
         _ call: String, script: ConfigScriptController, in fixture: NiriWorkspaceScrollFixture
     ) async throws -> String {
         let source = """
-        omniwm.command('\(callbackName)', function()
+        galene.command('\(callbackName)', function()
             \(call)
         end)
         """

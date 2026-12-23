@@ -8,7 +8,7 @@ import GaleneIPC
 import XCTest
 
 final class ConfigScriptDefinitionsTests: XCTestCase {
-    private let resourceName = "omniwm-config.d.luau"
+    private let resourceName = "galene-config.d.luau"
     private let regenerationCommand =
         "GALENE_REGENERATE_CONFIG_DEFS=1 ~/.swiftly/bin/swift test --build-system swiftbuild --arch arm64 " +
         "--filter ConfigScriptDefinitionsTests/testGeneratedDefinitions"
@@ -172,7 +172,7 @@ final class ConfigScriptDefinitionsTests: XCTestCase {
         read set: (key: string, value: ConfigStoreValue?) -> (),
     } & { read clear: (key: string) -> () } & { read clear: () -> () }
 
-    declare omniwm: ConfigDispatch & ConfigEvents & ConfigTimers & {
+    declare galene: ConfigDispatch & ConfigEvents & ConfigTimers & {
         read cmd: ConfigCommands,
         read command: (name: string, callback: ConfigFunction, options: ConfigCommandOptions?) -> (),
         read act: ConfigActionBuilders,
@@ -379,7 +379,7 @@ final class ConfigScriptDefinitionsTests: XCTestCase {
     func testOnlyActionBuildersReturnDispatchableValues() throws {
         let definitions = try renderedDefinitions()
         let start = try XCTUnwrap(definitions.range(of: "export type ConfigActionBuilders = {"))
-        let host = try XCTUnwrap(definitions.range(of: "declare omniwm:"))
+        let host = try XCTUnwrap(definitions.range(of: "declare galene:"))
         let builders = definitions[start.upperBound ..< host.lowerBound]
         let effects = definitions[host.upperBound...]
         XCTAssertTrue(effects.contains("read act: ConfigActionBuilders"))
@@ -445,7 +445,7 @@ export type ConfigCommandOptions = { read reads: { read [number]: ConfigRead }? 
 export type ConfigRect = { read x: number, read y: number, read width: number, read height: number }
 export type ConfigWindowRow = {
     read id: string, read bundleId: string?, read title: string?, read workspace: string,
-    read monitor: string?, read floating: boolean, read fullscreen: ("native" | "omniwm")?, read minimized: boolean,
+    read monitor: string?, read floating: boolean, read fullscreen: ("native" | "galene")?, read minimized: boolean,
     read frame: ConfigRect?, read column: number?,
     read pid: number?, read windowNumber: number?, read app: string?, read mode: ("tiling" | "floating")?,
     read layoutReason: ("standard" | "native-fullscreen")?, read manualOverride: ("force-tile" | "force-float")?,

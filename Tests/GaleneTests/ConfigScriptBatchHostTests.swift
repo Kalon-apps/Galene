@@ -17,12 +17,12 @@ final class ConfigScriptBatchHostTests: XCTestCase {
         let preview = WindowToken(pid: 700, windowId: 2)
         let slot = Int(GALENE_CONFIG_MAX_SAFE_INTEGER)
         let statement = """
-        omniwm.dispatch('batch', {
+        galene.dispatch('batch', {
             \(move(editor, from: source)),
             \(place(preview, slot: String(slot)))
         })
         """
-        let lines = ["omniwm.command('Batch', function()", statement, "end)"]
+        let lines = ["galene.command('Batch', function()", statement, "end)"]
         let loaded = try await load(lines)
         let staged = try await invoke("Batch", in: loaded)
         XCTAssertEqual(staged.commands.count, 1)
@@ -42,7 +42,7 @@ final class ConfigScriptBatchHostTests: XCTestCase {
         let cases = invalidRows(editor: editor, preview: preview, valid: valid)
         for (row, reason) in cases {
             let rows = [valid, row]
-            let statement = "omniwm.dispatch('batch', { \(rows.joined(separator: ", ")) })"
+            let statement = "galene.dispatch('batch', { \(rows.joined(separator: ", ")) })"
             try await assertRejected(statement, message: "batch row \(rows.count): \(reason)")
         }
     }
@@ -52,10 +52,10 @@ final class ConfigScriptBatchHostTests: XCTestCase {
         let preview = WindowToken(pid: 700, windowId: 2)
         let first = move(editor, from: source)
         let second = move(preview, from: source)
-        try await assertRejected("omniwm.dispatch('batch', { other = \(first) })", message: "consecutive indices")
-        try await assertRejected("omniwm.dispatch('batch', { \(first), [3] = \(second) })", message: "batch row")
-        try await assertRejected("omniwm.dispatch('batch', { \(first) }, nil)", message: "dense list of rows")
-        try await assertRejected("omniwm.dispatch('batch', true)", message: "dense list of rows")
+        try await assertRejected("galene.dispatch('batch', { other = \(first) })", message: "consecutive indices")
+        try await assertRejected("galene.dispatch('batch', { \(first), [3] = \(second) })", message: "batch row")
+        try await assertRejected("galene.dispatch('batch', { \(first) }, nil)", message: "dense list of rows")
+        try await assertRejected("galene.dispatch('batch', true)", message: "dense list of rows")
     }
 
     func testBatchRowsShareTheCallbackBudget() async throws {
@@ -66,24 +66,24 @@ final class ConfigScriptBatchHostTests: XCTestCase {
         for i = 1, \(limit) do
             rows[i] = { action = 'place-in-own-column', id = '\(prefix)' .. tostring(i), slot = i }
         end
-        omniwm.command('Over cap', function()
-            omniwm.dispatch('batch', rows)
-            omniwm.notify('extra')
+        galene.command('Over cap', function()
+            galene.dispatch('batch', rows)
+            galene.notify('extra')
         end)
-        omniwm.command('Remaining', function()
-            omniwm.notify('first')
-            omniwm.dispatch('batch', rows)
+        galene.command('Remaining', function()
+            galene.notify('first')
+            galene.dispatch('batch', rows)
         end)
-        omniwm.command('Oversized', function()
+        galene.command('Oversized', function()
             local oversized = table.clone(rows)
             oversized[#oversized + 1] = {}
-            omniwm.dispatch('batch', oversized)
+            galene.dispatch('batch', oversized)
         end)
-        omniwm.command('At cap', function()
-            omniwm.dispatch('batch', rows)
-            omniwm.dispatch('batch', {})
+        galene.command('At cap', function()
+            galene.dispatch('batch', rows)
+            galene.dispatch('batch', {})
         end)
-        omniwm.command('Empty', function() omniwm.dispatch('batch', {}) end)
+        galene.command('Empty', function() galene.dispatch('batch', {}) end)
         """
         let loaded = try await load([source])
         try await assertRejected("Over cap", in: loaded, message: "callback command limit")
@@ -143,7 +143,7 @@ final class ConfigScriptBatchHostTests: XCTestCase {
     }
 
     private func assertRejected(_ statement: String, message: String) async throws {
-        let lines = ["omniwm.command('Batch', function()", statement, "end)"]
+        let lines = ["galene.command('Batch', function()", statement, "end)"]
         let loaded = try await load(lines)
         let expectedLine = try XCTUnwrap(lines.firstIndex(of: statement)) + 1
         try await assertRejected("Batch", in: loaded, message: message, line: expectedLine)

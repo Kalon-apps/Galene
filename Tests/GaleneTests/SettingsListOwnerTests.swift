@@ -91,8 +91,8 @@ final class SettingsListOwnerTests: XCTestCase {
         }
         let scriptBundle = "example.script"
         let source = """
-        omniwm.keymap.set('Control+Option+J', omniwm.cmd.openSettings())
-        omniwm.rule { bundleId = '\(scriptBundle)', layout = 'float' }
+        galene.keymap.set('Control+Option+J', galene.cmd.openSettings())
+        galene.rule { bundleId = '\(scriptBundle)', layout = 'float' }
         """
         let mask = settings.hyperKeyModifiers.carbonMask
         let evaluation = try await ConfigScriptLoader().evaluate(Data(source.utf8), hyperMask: mask)

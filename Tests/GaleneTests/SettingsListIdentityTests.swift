@@ -22,7 +22,7 @@ final class SettingsListIdentityTests: XCTestCase {
         XCTAssertEqual(ids.last, explicit)
         XCTAssertEqual(try load(rows), ids)
         XCTAssertEqual(try load([other, named, first, first]), [ids[2], explicit, ids[0], ids[1]])
-        let script = rows.map { "omniwm.rule " + $0 }.joined(separator: "\n")
+        let script = rows.map { "galene.rule " + $0 }.joined(separator: "\n")
         let generation = try await ConfigScriptLoader().evaluate(Data(script.utf8), hyperMask: 0)
         let scriptIDs = Set(generation.rules.map(\.rule.id))
         XCTAssertEqual(Set(ids).intersection(scriptIDs), [explicit])

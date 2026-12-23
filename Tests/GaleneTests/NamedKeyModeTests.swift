@@ -14,8 +14,8 @@ final class NamedKeyModeTests: XCTestCase {
     private let keyX = UInt32(kVK_ANSI_X)
     private let keyEscape = UInt32(kVK_Escape)
     private let shift = CGEventFlags.maskShift.rawValue
-    private let resizeKeys = "local resize = omniwm.keymap.mode('resize')\n"
-        + "omniwm.keymap.set('H', omniwm.cmd.focus('left'), { mode = 'resize' })\n"
+    private let resizeKeys = "local resize = galene.keymap.mode('resize')\n"
+        + "galene.keymap.set('H', galene.cmd.focus('left'), { mode = 'resize' })\n"
 
     private func key(_ code: UInt32, modifiers: Int = 0) -> KeyBinding {
         KeyBinding(keyCode: code, modifiers: UInt32(modifiers))
@@ -189,10 +189,10 @@ final class NamedKeyModeTests: XCTestCase {
 
     func testTheScriptDeclaresModesAndTheirKeys() async throws {
         let evaluation = try await evaluate(resizeKeys + """
-        local move = omniwm.keymap.mode('move')
-        omniwm.keymap.set('Control+Option+Shift+Y', resize)
-        omniwm.keymap.set('H', omniwm.cmd.move('left'), { mode = 'move' })
-        omniwm.keymap.set('Shift+L', function() end, { mode = 'move', reads = { 'windows' } })
+        local move = galene.keymap.mode('move')
+        galene.keymap.set('Control+Option+Shift+Y', resize)
+        galene.keymap.set('H', galene.cmd.move('left'), { mode = 'move' })
+        galene.keymap.set('Shift+L', function() end, { mode = 'move', reads = { 'windows' } })
         """)
         XCTAssertEqual(evaluation.namedModes.map(\.name), ["resize", "move"])
         let ids = evaluation.namedModes.map(\.id)
@@ -207,13 +207,13 @@ final class NamedKeyModeTests: XCTestCase {
 
     func testALabelNamesAShortcutInSettingsAndTheModeGuide() async throws {
         let evaluation = try await evaluate("""
-        local leader = omniwm.keymap.mode('leader')
-        omniwm.keymap.set('Control+Option+Shift+Y', leader)
-        omniwm.keymap.set('C', function() end, { mode = 'leader', label = 'Workspace 2' })
-        omniwm.keymap.set('B', function() end, { mode = 'leader' })
-        omniwm.keymap.set('H', omniwm.cmd.focus('left'), { mode = 'leader', label = 'Look Left' })
-        omniwm.keymap.set('L', omniwm.cmd.focus('left'), { mode = 'leader', label = 'Peek Left' })
-        omniwm.keymap.set('K', omniwm.cmd.focus('left'), { mode = 'leader' })
+        local leader = galene.keymap.mode('leader')
+        galene.keymap.set('Control+Option+Shift+Y', leader)
+        galene.keymap.set('C', function() end, { mode = 'leader', label = 'Workspace 2' })
+        galene.keymap.set('B', function() end, { mode = 'leader' })
+        galene.keymap.set('H', galene.cmd.focus('left'), { mode = 'leader', label = 'Look Left' })
+        galene.keymap.set('L', galene.cmd.focus('left'), { mode = 'leader', label = 'Peek Left' })
+        galene.keymap.set('K', galene.cmd.focus('left'), { mode = 'leader' })
         """)
         func row(_ code: Int) throws -> ConfigScriptBinding {
             try XCTUnwrap(evaluation.bindings.first { $0.chord == key(UInt32(code)) })
@@ -242,23 +242,23 @@ final class NamedKeyModeTests: XCTestCase {
 
     func testDeclarationErrorsNameTheProblem() async {
         let cases: [(String, String)] = [
-            ("omniwm.keymap.set('H', omniwm.cmd.focus('left'), { mode = 'resize' })", "isn't declared"),
-            ("omniwm.keymap.mode('Resize')", "lowercase"),
-            ("omniwm.keymap.mode('window')", "can't be normal, paused, prefix or window"),
-            ("omniwm.keymap.mode('resize') omniwm.keymap.mode('resize')", "already declared"),
-            (resizeKeys + "omniwm.keymap.set('H', omniwm.cmd.focus('right'), { mode = 'resize' })", "already bound"),
-            (resizeKeys + "omniwm.keymap.set('Escape', omniwm.cmd.focus('right'), { mode = 'resize' })", "one key"),
+            ("galene.keymap.set('H', galene.cmd.focus('left'), { mode = 'resize' })", "isn't declared"),
+            ("galene.keymap.mode('Resize')", "lowercase"),
+            ("galene.keymap.mode('window')", "can't be normal, paused, prefix or window"),
+            ("galene.keymap.mode('resize') galene.keymap.mode('resize')", "already declared"),
+            (resizeKeys + "galene.keymap.set('H', galene.cmd.focus('right'), { mode = 'resize' })", "already bound"),
+            (resizeKeys + "galene.keymap.set('Escape', galene.cmd.focus('right'), { mode = 'resize' })", "one key"),
             (
-                resizeKeys + "omniwm.keymap.set('LeftControl+L', omniwm.cmd.focus('right'), { mode = 'resize' })",
+                resizeKeys + "galene.keymap.set('LeftControl+L', galene.cmd.focus('right'), { mode = 'resize' })",
                 "'LeftControl+L' in mode resize must be one key other than Escape with optional unsided"
             ),
             (
-                resizeKeys + "omniwm.keymap.set('L', omniwm.cmd.focus('right'), { mode = 'resize', modeKey = 'J' })",
+                resizeKeys + "galene.keymap.set('L', galene.cmd.focus('right'), { mode = 'resize', modeKey = 'J' })",
                 "modeKey or mode, not both"
             ),
-            ("omniwm.keymap.mode('idle')", "has no keys"),
+            ("galene.keymap.mode('idle')", "has no keys"),
             (
-                resizeKeys + "omniwm.keymap.set('LeftShift', omniwm.cmd.focus('right'), { mode = 'resize' })",
+                resizeKeys + "galene.keymap.set('LeftShift', galene.cmd.focus('right'), { mode = 'resize' })",
                 "one key"
             )
         ]
@@ -270,7 +270,7 @@ final class NamedKeyModeTests: XCTestCase {
 
     func testModeAndKeyLimitsComeFromTheTable() async {
         let modes = (0 ... NamedKeyModes.modeLimit).map { index in
-            "omniwm.keymap.mode('m\(index)') omniwm.keymap.set('H', omniwm.cmd.focus('left'), { mode = 'm\(index)' })"
+            "galene.keymap.mode('m\(index)') galene.keymap.set('H', galene.cmd.focus('left'), { mode = 'm\(index)' })"
         }
         let tooMany = await refusal(modes.joined(separator: "\n"))
         XCTAssertTrue(tooMany?.contains("at most \(NamedKeyModes.modeLimit) modes") == true, tooMany ?? "accepted")
@@ -278,9 +278,9 @@ final class NamedKeyModeTests: XCTestCase {
         let names = plain + plain.map { "Shift+" + $0 }
         XCTAssertGreaterThan(names.count, NamedKeyModes.keyLimit)
         let keys = names.prefix(NamedKeyModes.keyLimit + 1).map {
-            "omniwm.keymap.set('\($0)', omniwm.cmd.focus('left'), { mode = 'many' })"
+            "galene.keymap.set('\($0)', galene.cmd.focus('left'), { mode = 'many' })"
         }
-        let full = await refusal("omniwm.keymap.mode('many')\n" + keys.joined(separator: "\n"))
+        let full = await refusal("galene.keymap.mode('many')\n" + keys.joined(separator: "\n"))
         XCTAssertTrue(full?.contains("at most \(NamedKeyModes.keyLimit) keys") == true, full ?? "accepted")
     }
 
@@ -325,8 +325,8 @@ final class NamedKeyModeTests: XCTestCase {
         }
         for (chord, savedChord) in cases {
             let lines = [
-                "omniwm.keymap.mode('\(name)')",
-                "omniwm.keymap.set('\(chord)', omniwm.cmd.focus('left'), { mode = '\(name)' })"
+                "galene.keymap.mode('\(name)')",
+                "galene.keymap.set('\(chord)', galene.cmd.focus('left'), { mode = '\(name)' })"
             ]
             let key = try XCTUnwrap(KeySymbolMapper.fromHumanReadable(chord))
             let winner = KeyboardModeTable.Entry(binding: key, command: .focus(.left))
@@ -354,9 +354,9 @@ final class NamedKeyModeTests: XCTestCase {
         let script = script(for: controller)
         try await publish(
             resizeKeys
-                + "omniwm.keymap.set('L', omniwm.cmd.focus('right'), { mode = 'resize' })\n"
-                + "local move = omniwm.keymap.mode('move')\n"
-                + "omniwm.keymap.set('H', omniwm.cmd.move('left'), { mode = 'move' })",
+                + "galene.keymap.set('L', galene.cmd.focus('right'), { mode = 'resize' })\n"
+                + "local move = galene.keymap.mode('move')\n"
+                + "galene.keymap.set('H', galene.cmd.move('left'), { mode = 'move' })",
             into: script
         )
         let modes = controller.hotkeys.namedKeyModes
@@ -393,9 +393,9 @@ final class NamedKeyModeTests: XCTestCase {
         XCTAssertTrue(base.manager.setActiveWorkspace(base.workspace("1"), on: display.id))
         let lines = resizeKeys.split(separator: "\n").count
         try await fixture.load(resizeKeys + """
-        omniwm.command('Enter', function()
-            omniwm.dispatch(resize)
-            omniwm.dispatch(omniwm.cmd.switchWorkspace('2'))
+        galene.command('Enter', function()
+            galene.dispatch(resize)
+            galene.dispatch(galene.cmd.switchWorkspace('2'))
         end)
         """)
         XCTAssertFalse(base.controller.hotkeys.namedKeyModes.isEmpty)
@@ -420,13 +420,13 @@ final class NamedKeyModeTests: XCTestCase {
         let script = script(for: controller)
         for chord in ["H", "Control+Option+Command+H"] {
             let namedKeys = [
-                "omniwm.keymap.mode('resize')",
-                "omniwm.keymap.set('\(chord)', omniwm.cmd.focus('left'), { mode = 'resize' })"
+                "galene.keymap.mode('resize')",
+                "galene.keymap.set('\(chord)', galene.cmd.focus('left'), { mode = 'resize' })"
             ]
             try await publish(namedKeys.joined(separator: "\n"), into: script)
             XCTAssertNil(controller.settings.configScriptLoadError)
             let originalModes = controller.hotkeys.namedKeyModes
-            let global = "omniwm.keymap.set('\(chord)', omniwm.cmd.focus('right'))"
+            let global = "galene.keymap.set('\(chord)', galene.cmd.focus('right'))"
             try await publish((namedKeys + [global]).joined(separator: "\n"), into: script)
             XCTAssertTrue(
                 controller.settings.configScriptLoadError?.contains("'\(chord)' in a mode conflicts with") == true
@@ -440,10 +440,10 @@ final class NamedKeyModeTests: XCTestCase {
     func testDistinctModesCanDeclareTheSameModifiedChord() async throws {
         let chord = "Shift+Control+Option+Command+H"
         let lines = [
-            "omniwm.keymap.mode('resize')",
-            "omniwm.keymap.mode('move')",
-            "omniwm.keymap.set('\(chord)', omniwm.cmd.focus('left'), { mode = 'resize' })",
-            "omniwm.keymap.set('\(chord)', omniwm.cmd.move('left'), { mode = 'move' })"
+            "galene.keymap.mode('resize')",
+            "galene.keymap.mode('move')",
+            "galene.keymap.set('\(chord)', galene.cmd.focus('left'), { mode = 'resize' })",
+            "galene.keymap.set('\(chord)', galene.cmd.move('left'), { mode = 'move' })"
         ]
         let controller = InputControllerTestSupport.controller(for: self)
         controller.settings.hotkeyBindings = []

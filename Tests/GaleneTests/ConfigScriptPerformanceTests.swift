@@ -108,7 +108,7 @@ import XCTest
                 let percent = index == 0 ? firstAmount : 4
                 return #"wm.keymap.set("\#(chord)", wm.cmd.setContainerPrimarySpan("+\#(percent)%"))"#
             }
-            return Data((["local wm = omniwm"] + bindings).joined(separator: "\n").utf8)
+            return Data((["local wm = galene"] + bindings).joined(separator: "\n").utf8)
         }
 
         private func distribution(_ values: [UInt64]) -> String {
@@ -204,7 +204,7 @@ import XCTest
 
         private func writeGeneration(at url: URL, change: Change, count: Int, modular: Bool) throws {
             let bindings = source(count: count, firstAmount: change.amount)
-            let rule = "omniwm.rule{bundleId='bench.window',minWidth=\(change.width)}"
+            let rule = "galene.rule{bundleId='bench.window',minWidth=\(change.width)}"
             if modular {
                 let parent = url.deletingLastPathComponent()
                 try (bindings + Data("\nreturn true".utf8)).write(
@@ -267,7 +267,7 @@ import XCTest
             let sampleCount = 20
             for index in 1 ... sampleCount {
                 let edited = expectation(description: "Publish module save \(index)")
-                let data = Data("omniwm.rule{bundleId='bench.window',minWidth=\(index)}\nreturn true".utf8)
+                let data = Data("galene.rule{bundleId='bench.window',minWidth=\(index)}\nreturn true".utf8)
                 let start = clock_gettime_nsec_np(CLOCK_UPTIME_RAW)
                 controller.onReloadProcessed = {
                     samples.append(clock_gettime_nsec_np(CLOCK_UPTIME_RAW) - start)

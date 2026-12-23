@@ -26,7 +26,7 @@ final class OpenSettingsCommandTests: XCTestCase {
         let savedBindings = try HotkeyBindingRegistry.resolve([.init(id: spec.id, binding: hyperComma)])
         XCTAssertEqual(savedBindings.first { $0.id == spec.id }?.binding, .chord(hyperComma))
         let evaluation = try await ConfigScriptLoader().evaluate(
-            Data("omniwm.keymap.set('Hyper+Comma', omniwm.cmd.openSettings())".utf8),
+            Data("galene.keymap.set('Hyper+Comma', galene.cmd.openSettings())".utf8),
             hyperMask: HyperKeyModifiers.default.carbonMask
         )
         XCTAssertEqual(evaluation.bindings.map(\.command), [.openSettings])

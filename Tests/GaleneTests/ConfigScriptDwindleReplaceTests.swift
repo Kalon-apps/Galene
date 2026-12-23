@@ -131,7 +131,7 @@ final class ConfigScriptDwindleReplaceTests: XCTestCase {
     }
 
     private func invoke(_ body: String) async throws -> [ConfigScriptDispatch] {
-        let source = "omniwm.command('Stage', function() \(body) end)"
+        let source = "galene.command('Stage', function() \(body) end)"
         let result = try await ConfigScriptLoader().evaluate(Data(source.utf8), hyperMask: 0)
         let vm = try XCTUnwrap(result.generation)
         let stage = try XCTUnwrap(result.namedCommands.first)
@@ -139,7 +139,7 @@ final class ConfigScriptDwindleReplaceTests: XCTestCase {
     }
 
     private func staged(_ tree: String) async throws -> ConfigScriptDwindleReplace {
-        let commands = try await invoke("omniwm.dispatch('dwindle', 'replace', \(tree))")
+        let commands = try await invoke("galene.dispatch('dwindle', 'replace', \(tree))")
         guard case let .dwindleReplace(replace)? = commands.first?.operation else { throw Unavailable() }
         return replace
     }
@@ -189,8 +189,8 @@ final class ConfigScriptDwindleReplaceTests: XCTestCase {
         let history = engine.layoutHistoryCounts(in: workspace)
         let before = try revision(fixture)
         try await fixture.load("""
-        omniwm.command('Replace', function()
-            omniwm.dispatch('dwindle', 'replace', \(literal(fixture, rows: wanted, revision: before)))
+        galene.command('Replace', function()
+            galene.dispatch('dwindle', 'replace', \(literal(fixture, rows: wanted, revision: before)))
         end)
         """)
         let refresh = base.controller.layoutRefreshController
@@ -224,7 +224,7 @@ final class ConfigScriptDwindleReplaceTests: XCTestCase {
         let engine = try XCTUnwrap(base.controller.dwindleEngine)
         let history = engine.layoutHistoryCounts(in: workspace)
         try await fixture.load("""
-        omniwm.command('Echo', function(ctx) omniwm.dispatch('dwindle', 'replace', assert(ctx.dwindle)) end,
+        galene.command('Echo', function(ctx) galene.dispatch('dwindle', 'replace', assert(ctx.dwindle)) end,
             { reads = { 'dwindle' } })
         """)
         let refresh = base.controller.layoutRefreshController
@@ -445,11 +445,11 @@ final class ConfigScriptDwindleReplaceTests: XCTestCase {
         let fixture = try await scene()
         let tree = literal(fixture, rows: try rows(fixture), revision: try revision(fixture))
         let id = fixture.id(1)
-        let head = "omniwm.dispatch('dwindle', 'replace', { workspaceId = 'x', revision = '0', nodes = "
+        let head = "galene.dispatch('dwindle', 'replace', { workspaceId = 'x', revision = '0', nodes = "
         let bodies = [
-            "omniwm.dispatch('dwindle', 'replace', \(tree)) omniwm.dispatch('dwindle', 'replace', \(tree))",
-            "omniwm.dispatch('dwindle', 'swap', \(tree))",
-            "omniwm.dispatch('dwindle', 'replace')",
+            "galene.dispatch('dwindle', 'replace', \(tree)) galene.dispatch('dwindle', 'replace', \(tree))",
+            "galene.dispatch('dwindle', 'swap', \(tree))",
+            "galene.dispatch('dwindle', 'replace')",
             head + "{}, extra = 1 })",
             head + "{ [2] = {} } })",
             head + "{ { kind = 'leaf', members = { '\(id)' }, active = 2 } } })",
@@ -457,8 +457,8 @@ final class ConfigScriptDwindleReplaceTests: XCTestCase {
             head + "{ { kind = 'split', orientation = 'diagonal', ratio = 1 } } })",
             head + "{ { kind = 'split', orientation = 'vertical', ratio = '1' } } })",
             head + "{ { kind = 'leaf', members = { '\(id)' }, active = 1, ratio = 1 } } })",
-            "omniwm.dispatch('dwindle', 'replace', \(tree.replacingOccurrences(of: "revision = '", with: "revision = 'Z")))",
-            "omniwm.dispatch('dwindle', 'replace', \(tree.replacingOccurrences(of: "workspaceId = '", with: "workspaceId = 'x")))"
+            "galene.dispatch('dwindle', 'replace', \(tree.replacingOccurrences(of: "revision = '", with: "revision = 'Z")))",
+            "galene.dispatch('dwindle', 'replace', \(tree.replacingOccurrences(of: "workspaceId = '", with: "workspaceId = 'x")))"
         ]
         for body in bodies {
             do {

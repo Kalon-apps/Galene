@@ -19,12 +19,12 @@ final class ConfigScriptNativeExtrasTests: XCTestCase {
         let program = "/usr/bin/true"
         let message = "Native notice"
         let declarations: [(String, HotkeyCommand)] = [
-            ("omniwm.act.openApp('\(bundle)')", .openApp(bundle)),
-            ("omniwm.act.launch({'\(program)'})", .runProgram([program])),
-            ("omniwm.act.notify('\(message)')", .showNotice(message))
+            ("galene.act.openApp('\(bundle)')", .openApp(bundle)),
+            ("galene.act.launch({'\(program)'})", .runProgram([program])),
+            ("galene.act.notify('\(message)')", .showNotice(message))
         ]
         let source = zip(["O", "R", "N"], declarations).map { key, declaration in
-            "omniwm.keymap.set('Left Option+\(key)', \(declaration.0))"
+            "galene.keymap.set('Left Option+\(key)', \(declaration.0))"
         }.joined(separator: "\n")
         let result = try await ConfigScriptLoader().evaluate(Data(source.utf8), hyperMask: 0)
         XCTAssertNil(result.generation)

@@ -199,7 +199,7 @@ final class IPCNoChangeRoutingTests: XCTestCase {
         let manager = controller.workspaceManager
         let target = try XCTUnwrap(manager.descriptor(for: fixture.workspace2)?.name)
         let source = """
-        local wm = omniwm
+        local wm = galene
         wm.keymap.set("Control+Option+W", wm.cmd.switchWorkspace("\(target)"))
         wm.keymap.set("Control+Option+N", wm.cmd.switchWorkspace("anywhere", "\(target)"))
         """

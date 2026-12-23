@@ -127,7 +127,7 @@ final class ConfigScriptWindowDetailsTests: XCTestCase {
         )
         let expected = projected.enumerated().map { "'\(fixture.id($0.element))'" }.joined(separator: ", ")
         let source = """
-        omniwm.on('workspace.active', function(ctx)
+        galene.on('workspace.active', function(ctx)
             local rows = {}
             for _, row in ctx.windows do rows[row.id] = row end
             local excluded = rows['\(fixture.id(excluded))']
@@ -220,15 +220,15 @@ final class ConfigScriptWindowDetailsTests: XCTestCase {
             end
             check(e.windows, #expected - (if \(baseCut) then 1 else 0), details, frames, columns, \(detailCut))
         end
-        omniwm.on('workspace.active', function(e) checkWindows(e, false, false, false) end,
+        galene.on('workspace.active', function(e) checkWindows(e, false, false, false) end,
             { reads = { 'windows' } })
-        omniwm.on('workspace.active', function(e) checkWindows(e, true, false, false) end,
+        galene.on('workspace.active', function(e) checkWindows(e, true, false, false) end,
             { reads = { 'windows', 'details' } })
-        omniwm.on('workspace.active', function(e) checkWindows(e, false, true, false) end,
+        galene.on('workspace.active', function(e) checkWindows(e, false, true, false) end,
             { reads = { 'windows', 'frames' } })
-        omniwm.on('workspace.active', function(e) checkWindows(e, false, false, true) end,
+        galene.on('workspace.active', function(e) checkWindows(e, false, false, true) end,
             { reads = { 'windows', 'columns' } })
-        omniwm.on('workspace.active', function(e)
+        galene.on('workspace.active', function(e)
             assert(e.truncated.workspaceWindows == false and e.truncated.details.workspaceWindows == false)
             assert(e.truncated.windows == \(baseCut) and e.truncated.details.windows == \(detailCut))
             check(e.workspaceWindows, 1, true, true, true, false)
@@ -283,7 +283,7 @@ final class ConfigScriptWindowDetailsTests: XCTestCase {
         XCTAssertFalse(controller.appInfoCache.hasCachedInfo(for: base.token(older).pid))
         let rank = tiled.reversed().enumerated().map { "\($0.offset)" }
         let source = [
-            "omniwm.on('workspace.active', function(ctx)",
+            "galene.on('workspace.active', function(ctx)",
             "local rows = {}",
             "for _, row in ctx.windows do rows[row.id] = row end",
             "local recent, older = rows['\(fixture.id(mru))'], rows['\(fixture.id(older))']",

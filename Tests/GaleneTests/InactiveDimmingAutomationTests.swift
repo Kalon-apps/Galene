@@ -99,7 +99,7 @@ final class InactiveDimmingAutomationTests: XCTestCase {
         let range = IPCInactiveDimmingStrength.range
         let strengths = [range.lowerBound, InactiveWindowDimming.default.strength, range.upperBound]
         let source = strengths.enumerated().map { index, strength in
-            "omniwm.keymap.set('Hyper+\(index + 1)', omniwm.cmd.setInactiveDimming('strength', \(strength)))"
+            "galene.keymap.set('Hyper+\(index + 1)', galene.cmd.setInactiveDimming('strength', \(strength)))"
         }.joined(separator: "\n")
         let evaluation = try await ConfigScriptLoader().evaluate(
             Data(source.utf8), hyperMask: HyperKeyModifiers.default.carbonMask
@@ -111,7 +111,7 @@ final class InactiveDimmingAutomationTests: XCTestCase {
             ("\(range.upperBound.nextUp)", "Invalid arguments for 'set-inactive-dimming'."),
             ("0 / 0", "expected a finite number")
         ] {
-            let source = "omniwm.cmd.setInactiveDimming('strength', \(argument))"
+            let source = "galene.cmd.setInactiveDimming('strength', \(argument))"
             do {
                 _ = try await ConfigScriptLoader().evaluate(
                     Data(source.utf8), hyperMask: HyperKeyModifiers.default.carbonMask
@@ -182,7 +182,7 @@ final class InactiveDimmingAutomationTests: XCTestCase {
             reads: .inactiveDimming, target: controller.configScriptTarget(), pool: &pool
         )
         let result = try await ConfigScriptLoader().evaluate(Data("""
-        omniwm.on('workspace.active', function(ctx)
+        galene.on('workspace.active', function(ctx)
             local read = assert(ctx.inactiveDimming)
             assert(table.isfrozen(read) and ctx.truncated.inactiveDimming == false)
             assert(read.enabled == \(dimming.enabled) and read.direction == '\(dimming.direction.rawValue)')

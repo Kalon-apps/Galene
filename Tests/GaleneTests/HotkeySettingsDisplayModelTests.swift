@@ -139,7 +139,7 @@ final class HotkeySettingsDisplayModelTests: XCTestCase {
 
     func testScriptSearchFindsTheDeclaredChordArgumentsAndCurrentLine() async throws {
         let loader = ConfigScriptLoader()
-        let prefix = ["local wm = omniwm"]
+        let prefix = ["local wm = galene"]
         let increase = "+12%"
         let decrease = "-12%"
         let grow = "Control+Option+J"

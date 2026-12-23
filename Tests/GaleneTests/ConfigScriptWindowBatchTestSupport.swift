@@ -116,12 +116,12 @@ struct ConfigScriptWindowBatchFixture {
     }
 
     func batch(_ rows: [String]) -> String {
-        "omniwm.dispatch('batch', {\n" + rows.joined(separator: ",\n") + "\n})"
+        "galene.dispatch('batch', {\n" + rows.joined(separator: ",\n") + "\n})"
     }
 
     func loadKey(_ body: String, options: String = "") async throws {
         try await scriptFixture.load("""
-        omniwm.keymap.set('\(Self.chord)', function(ctx)
+        galene.keymap.set('\(Self.chord)', function(ctx)
         \(body)
         end\(options))
         """)
@@ -130,7 +130,7 @@ struct ConfigScriptWindowBatchFixture {
     func stage(_ rows: [String], after: String = "") async throws -> [ConfigScriptDispatch] {
         let name = "Stage checked batch"
         try await scriptFixture.load("""
-        omniwm.command('\(name)', function()
+        galene.command('\(name)', function()
         \(batch(rows))
         \(after)
         end)

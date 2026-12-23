@@ -10,8 +10,8 @@ extension ConfigScriptHeldKeyTests {
     func testOneShotMissKeepsTheModeAndEscapeOrHitExits() async throws {
         let fixture = Fixture(for: self)
         try await fixture.publish("""
-        omniwm.keymap.mode("pan", { oneShot = true })
-        omniwm.keymap.set("H", omniwm.cmd.focus("left"), { mode = "pan" })
+        galene.keymap.mode("pan", { oneShot = true })
+        galene.keymap.set("H", galene.cmd.focus("left"), { mode = "pan" })
         """)
         try fixture.selectMode("pan")
         let unboundKey = UInt32(kVK_ANSI_J)
@@ -32,8 +32,8 @@ extension ConfigScriptHeldKeyTests {
     func testOneShotRepeatsThePressedBindingUntilKeyUp() async throws {
         let fixture = Fixture(for: self)
         try await fixture.publish("""
-        omniwm.keymap.mode("pan", { oneShot = true })
-        omniwm.keymap.set("Shift+H", omniwm.cmd.focus("left"), { mode = "pan", repeatWhileHeld = true })
+        galene.keymap.mode("pan", { oneShot = true })
+        galene.keymap.set("Shift+H", galene.cmd.focus("left"), { mode = "pan", repeatWhileHeld = true })
         """)
         try fixture.selectMode("pan")
         let press = Input.press(Self.key, flags: CGEventFlags.maskShift.rawValue)
@@ -52,8 +52,8 @@ extension ConfigScriptHeldKeyTests {
     func testOneShotReleaseExitsBeforeItsActionFires() async throws {
         let fixture = Fixture(for: self)
         try await fixture.publish("""
-        omniwm.keymap.mode("pan", { oneShot = true })
-        omniwm.keymap.set("Shift+H", omniwm.cmd.focus("left"), { mode = "pan", onRelease = true })
+        galene.keymap.mode("pan", { oneShot = true })
+        galene.keymap.set("Shift+H", galene.cmd.focus("left"), { mode = "pan", onRelease = true })
         """)
         try fixture.selectMode("pan")
         fixture.play([.press(Self.key, flags: CGEventFlags.maskShift.rawValue), .repeatPress(Self.key)])
@@ -71,10 +71,10 @@ extension ConfigScriptHeldKeyTests {
     func testOneShotReleaseKeepsAnotherOneShotModeActive() async throws {
         let fixture = Fixture(for: self)
         try await fixture.publish("""
-        omniwm.keymap.mode("pan", { oneShot = true })
-        omniwm.keymap.set("H", omniwm.cmd.focus("left"), { mode = "pan", onRelease = true })
-        omniwm.keymap.mode("other", { oneShot = true })
-        omniwm.keymap.set("H", omniwm.cmd.focus("right"), { mode = "other" })
+        galene.keymap.mode("pan", { oneShot = true })
+        galene.keymap.set("H", galene.cmd.focus("left"), { mode = "pan", onRelease = true })
+        galene.keymap.mode("other", { oneShot = true })
+        galene.keymap.set("H", galene.cmd.focus("right"), { mode = "other" })
         """)
         try fixture.selectMode("pan")
         fixture.play([.press(Self.key)])
@@ -97,7 +97,7 @@ extension ConfigScriptHeldKeyTests {
         let action = "action"
         let expectedOrder = [normal, action].joined(separator: ",")
         try await fixture.publish("""
-        local wm = omniwm
+        local wm = galene
         local events = {}
         wm.keymap.mode("pan", { oneShot = true })
         wm.on('\(eventName)', function(event) table.insert(events, event.name) end)

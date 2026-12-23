@@ -15,7 +15,7 @@ final class ConfigScriptWindowBatchInterleavingTests: XCTestCase {
         let fixture = try await Fixture.make()
         defer { fixture.stop() }
         let windows = fixture.windows
-        let earlier = "omniwm.dispatch('window', 'move-column-to-first', '\(fixture.id(windows.focused))')"
+        let earlier = "galene.dispatch('window', 'move-column-to-first', '\(fixture.id(windows.focused))')"
         let rows = [
             fixture.move(windows.editor, to: fixture.writing),
             fixture.move(windows.editor, to: fixture.inbox)
@@ -195,10 +195,10 @@ final class ConfigScriptWindowBatchInterleavingTests: XCTestCase {
         let valid = fixture.extract(mail, to: slot)
         let refusedRows = [valid, fixture.move(editor, to: UUID())]
         try await fixture.scriptFixture.load("""
-        omniwm.command('Accept batch', function()
+        galene.command('Accept batch', function()
         \(fixture.batch([valid]))
         end)
-        omniwm.command('Refuse batch', function()
+        galene.command('Refuse batch', function()
         \(fixture.batch(refusedRows))
         end)
         """)

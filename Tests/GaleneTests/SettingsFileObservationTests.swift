@@ -13,13 +13,13 @@ final class SettingsFileObservationTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: root) }
         let first = try makeDirectory("first", in: root)
         let second = try makeDirectory("second", in: root)
-        let firstConfig = try makeDirectory("omniwm", in: first)
-        let secondConfig = try makeDirectory("omniwm", in: second)
+        let firstConfig = try makeDirectory("galene", in: first)
+        let secondConfig = try makeDirectory("galene", in: second)
         try writeSettings(17, in: firstConfig)
         try writeSettings(23, in: secondConfig)
         let base = root.appendingPathComponent("config-home", isDirectory: true)
         try FileManager.default.createSymbolicLink(atPath: base.path, withDestinationPath: "first")
-        let persistence = SettingsFilePersistence(directory: base.appendingPathComponent("omniwm"), deferSaves: false)
+        let persistence = SettingsFilePersistence(directory: base.appendingPathComponent("galene"), deferSaves: false)
         XCTAssertEqual(persistence.load().gaps.size, 17)
 
         await expectReload(23, from: persistence) { try replaceLink(base, destination: "second") }

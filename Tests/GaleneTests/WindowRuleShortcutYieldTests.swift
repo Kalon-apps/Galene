@@ -68,7 +68,7 @@ final class WindowRuleShortcutYieldTests: XCTestCase {
             ("Option+NotAKey", Set([secondCommand, unaffectedCommand]), false),
             (secondText, Set([firstCommand, unaffectedCommand]), true)
         ] {
-            let source = "omniwm.rule { bundleId = '\(bundle)', passThrough = { '\(chord)' } }"
+            let source = "galene.rule { bundleId = '\(bundle)', passThrough = { '\(chord)' } }"
             try Data(source.utf8).write(to: file)
             let mask = controller.settings.hyperKeyModifiers.carbonMask
             let load = await loader.load(fileURL: file, hyperMask: mask)

@@ -53,12 +53,12 @@ final class ConfigScriptAppRuleReadTests: XCTestCase {
         try await invoke("""
         \(Self.compareRows)
         local expected = { \(rows) }
-        omniwm.on('workspace.active', function(ctx)
+        galene.on('workspace.active', function(ctx)
             same(ctx.apps, expected, 'apps')
             assert(ctx.truncated.apps == false)
             assert(ctx.workspaces == nil and ctx.truncated.workspaces == nil)
         end, { reads = { 'apps' } })
-        omniwm.on('workspace.active', function(ctx)
+        galene.on('workspace.active', function(ctx)
             assert(ctx.workspaces ~= nil and ctx.truncated.workspaces == false)
             assert(ctx.apps == nil and ctx.truncated.apps == nil)
         end, { reads = { 'workspaces' } })
@@ -116,7 +116,7 @@ final class ConfigScriptAppRuleReadTests: XCTestCase {
 
         let scriptBundle = "fixture.script-only"
         let script = try await ConfigScriptLoader().evaluate(Data(
-            "omniwm.rule { bundleId = '\(scriptBundle)', layout = 'float' }".utf8
+            "galene.rule { bundleId = '\(scriptBundle)', layout = 'float' }".utf8
         ), hyperMask: 0)
         let scriptRule = try XCTUnwrap(script.rules.first?.rule)
         XCTAssertTrue(settings.setScriptAppRules([scriptRule]))
@@ -154,7 +154,7 @@ final class ConfigScriptAppRuleReadTests: XCTestCase {
             let ruleIDs = (truncated ? keptRules.map { lua($0.id.uuidString) } : []).joined(separator: ",")
             try await invoke("""
             local expectedRules = { \(ruleIDs) }
-            omniwm.on('workspace.active', function(ctx)
+            galene.on('workspace.active', function(ctx)
                 assert(table.isfrozen(ctx.truncated) and table.isfrozen(ctx.apps) and table.isfrozen(ctx.rules))
                 assert(ctx.truncated.apps == \(truncated) and ctx.truncated.rules == \(truncated))
                 assert(ctx.truncated.workspaces == nil and ctx.workspaces == nil)
@@ -170,7 +170,7 @@ final class ConfigScriptAppRuleReadTests: XCTestCase {
                     assert(rule.id == expectedRules[index] and rule.position == index)
                 end
             end, { reads = { 'apps', 'rules' } })
-            omniwm.on('workspace.active', function(ctx)
+            galene.on('workspace.active', function(ctx)
                 assert(ctx.truncated.workspaces == false and #ctx.workspaces > 0)
                 assert(ctx.truncated.apps == nil and ctx.apps == nil)
                 assert(ctx.truncated.rules == nil and ctx.rules == nil)
@@ -212,7 +212,7 @@ final class ConfigScriptAppRuleReadTests: XCTestCase {
         try await invoke("""
         \(Self.compareRows)
         local expected = { \(rows) }
-        omniwm.on('workspace.active', function(ctx)
+        galene.on('workspace.active', function(ctx)
             same(ctx.rules, expected, 'rules')
             assert(ctx.truncated.rules == false)
         end, { reads = { 'rules' } })

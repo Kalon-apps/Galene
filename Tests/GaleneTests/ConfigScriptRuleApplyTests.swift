@@ -31,7 +31,7 @@ final class ConfigScriptRuleApplyTests: XCTestCase {
             scene.install([scene.rule(layout: .tile, workspace: destinationName)])
             let saved = scene.savedRules
 
-            let later = "omniwm.dispatch(omniwm.cmd.switchWorkspace('\(laterWorkspace)'))"
+            let later = "galene.dispatch(galene.cmd.switchWorkspace('\(laterWorkspace)'))"
             try await invoke([apply(defaultArgument), later], in: scene)
             XCTAssertNil(scene.fixture.script.diagnostic)
             XCTAssertEqual(scene.evidence.evaluated, [focused])
@@ -178,8 +178,8 @@ final class ConfigScriptRuleApplyTests: XCTestCase {
         let slot = try XCTUnwrap(ScratchpadIndex(ScratchpadIndex.range.lowerBound))
         let saved = scene.savedRules
         try await scene.fixture.load("""
-        omniwm.rule { bundleId = '\(scene.evidence.bundle)', scratchpad = \(slot.rawValue) }
-        omniwm.command('\(callbackName)', function() \(call) end)
+        galene.rule { bundleId = '\(scene.evidence.bundle)', scratchpad = \(slot.rawValue) }
+        galene.command('\(callbackName)', function() \(call) end)
         """)
         scene.controller.windowRuleEngine.rebuild(rules: scene.controller.settings.effectiveAppRules)
         let queue = try enqueue(in: scene)
@@ -198,7 +198,7 @@ final class ConfigScriptRuleApplyTests: XCTestCase {
         scene.evidence.windows = [focused, other]
         scene.install([scene.rule(layout: .tile, workspace: destinationName)])
         try await scene.fixture.focus(focusedWindow, on: originName)
-        let later = "omniwm.dispatch(omniwm.cmd.switchWorkspace('\(laterWorkspace)'))"
+        let later = "galene.dispatch(galene.cmd.switchWorkspace('\(laterWorkspace)'))"
         let missing = WindowToken(pid: .max, windowId: other.windowId + 1)
         func refused(
             _ call: String,
@@ -259,14 +259,14 @@ final class ConfigScriptRuleApplyTests: XCTestCase {
             _ = await gate.wait()
             return [:]
         }
-        let later = "omniwm.dispatch(omniwm.cmd.switchWorkspace('\(laterWorkspace)'))"
+        let later = "galene.dispatch(galene.cmd.switchWorkspace('\(laterWorkspace)'))"
         _ = try await load([apply(windowArgument(token, in: scene)), later], in: scene)
         let queue = try enqueue(in: scene)
         let worker = try XCTUnwrap(queue.worker)
         await fulfillment(of: [started], timeout: failureBound)
 
         if retire {
-            try await scene.fixture.load("omniwm.command('After reload', function() end)")
+            try await scene.fixture.load("galene.command('After reload', function() end)")
             gate.resume()
             await worker.value
             XCTAssertNil(scene.fixture.script.diagnostic)
@@ -301,7 +301,7 @@ extension ConfigScriptRuleApplyTests {
         let oversized = WindowToken(pid: window.pid, windowId: Int(UInt32.max) + 1)
         let id = scene.fixture.id(focusedWindow)
         let malformed: [(String, String)] = [
-            ("omniwm.dispatch('rule', 'remove')", "the only rule action is 'apply'"),
+            ("galene.dispatch('rule', 'remove')", "the only rule action is 'apply'"),
             (apply("{ pid = \(window.pid), windowId = '\(id)' }"), "exactly one field"),
             (apply("{ pid = \(window.pid).5 }"), "Expected a positive integer PID."),
             (apply("{ pid = \(Int(pid_t.max) + 1) }"), "Expected a positive integer PID."),
@@ -373,7 +373,7 @@ extension ConfigScriptRuleApplyTests {
     private func invalidate(_ invalidation: RetryInvalidation, in scene: Scene, nextFocus: WindowToken) async throws {
         switch invalidation {
         case .none: break
-        case .reload: try await scene.fixture.load("omniwm.command('After reload', function() end)")
+        case .reload: try await scene.fixture.load("galene.command('After reload', function() end)")
         case .stop: scene.controller.stopConfigScript()
         case .focus:
             let manager = scene.controller.workspaceManager
@@ -435,7 +435,7 @@ extension ConfigScriptRuleApplyTests {
 
     private func apply(_ target: String? = nil) -> String {
         let argument = target.map { ", \($0)" } ?? ""
-        return "omniwm.dispatch('rule', 'apply'\(argument))"
+        return "galene.dispatch('rule', 'apply'\(argument))"
     }
 
     private func windowArgument(_ token: WindowToken, in scene: Scene) -> String {
@@ -444,7 +444,7 @@ extension ConfigScriptRuleApplyTests {
     }
 
     private func load(_ statements: [String], in scene: Scene) async throws -> [String] {
-        let lines = ["omniwm.command('\(callbackName)', function()"] + statements.map { "    \($0)" } + ["end)"]
+        let lines = ["galene.command('\(callbackName)', function()"] + statements.map { "    \($0)" } + ["end)"]
         try await scene.fixture.load(lines.joined(separator: "\n"))
         return lines
     }

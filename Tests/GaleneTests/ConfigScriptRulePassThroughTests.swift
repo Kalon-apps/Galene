@@ -27,7 +27,7 @@ final class ConfigScriptRulePassThroughTests: XCTestCase {
         let source = ruleSource(list(keys), id: id)
         let configured = try SettingsLuauDocument(Data("return { appRules = { \(source) } }".utf8))
         let accepted = try await ConfigScriptLoader().evaluate(
-            Data("omniwm.rule \(source)".utf8), hyperMask: HyperKeyModifiers.default.carbonMask
+            Data("galene.rule \(source)".utf8), hyperMask: HyperKeyModifiers.default.carbonMask
         )
         let rule = try XCTUnwrap(accepted.rules.first?.rule)
         XCTAssertEqual(configured.export.appRules, [rule])
@@ -75,7 +75,7 @@ final class ConfigScriptRulePassThroughTests: XCTestCase {
         let loader = ConfigScriptLoader()
         for (chords, diagnostic) in cases {
             let source = ruleSource(chords)
-            let declaration = "omniwm.rule \(source)"
+            let declaration = "galene.rule \(source)"
             do {
                 _ = try await loader.evaluate(
                     Data(declaration.utf8), hyperMask: HyperKeyModifiers.default.carbonMask
@@ -95,7 +95,7 @@ final class ConfigScriptRulePassThroughTests: XCTestCase {
         let chords = Array(repeating: chord, count: AppRuleShortcutPassThrough.maximumCount)
         let source = ruleSource(list(chords))
         let accepted = try await ConfigScriptLoader().evaluate(
-            Data("omniwm.rule \(source)".utf8), hyperMask: HyperKeyModifiers.default.carbonMask
+            Data("galene.rule \(source)".utf8), hyperMask: HyperKeyModifiers.default.carbonMask
         )
         XCTAssertEqual(accepted.rules.first?.rule.passThrough.chords, chords)
         let configured = try SettingsLuauDocument(Data("return { appRules = { \(source) } }".utf8))
@@ -106,7 +106,7 @@ final class ConfigScriptRulePassThroughTests: XCTestCase {
         let fields = "bundleId = '\(bundle)', layout = 'float'"
         let rules = "{ \(fields), passThrough = {} }, { \(fields) }"
         let configured = try SettingsLuauDocument(Data("return { appRules = { \(rules) } }".utf8))
-        let source = "omniwm.rule { \(fields), passThrough = {} }\nomniwm.rule { \(fields) }"
+        let source = "galene.rule { \(fields), passThrough = {} }\ngalene.rule { \(fields) }"
         let script = try await ConfigScriptLoader().evaluate(
             Data(source.utf8), hyperMask: HyperKeyModifiers.default.carbonMask
         )

@@ -10,7 +10,7 @@ import XCTest
 
 @MainActor
 final class ConfigScriptLayoutChangedTests: XCTestCase {
-    private static let noReads = "omniwm.on('layout.changed', function(event) assert(next(event) == nil) end)"
+    private static let noReads = "galene.on('layout.changed', function(event) assert(next(event) == nil) end)"
 
     func testRenumberingPublishesWithoutAReadAndKeepsTheCLIClassification() async throws {
         let fixture = try Fixture(test: self)
@@ -66,7 +66,7 @@ final class ConfigScriptLayoutChangedTests: XCTestCase {
         let fixture = try Fixture(test: self)
         let body = """
         local calls = 0
-        omniwm.on('layout.changed', function(event)
+        galene.on('layout.changed', function(event)
             calls += 1
             local columns
             for _, row in assert(event.workspaces) do
@@ -107,7 +107,7 @@ final class ConfigScriptLayoutChangedTests: XCTestCase {
         try fixture.reverseFirstTwoColumns()
         try await fixture.publish(expecting: 1)
 
-        let withoutListener = try await fixture.load("omniwm.command('No listener', function() end)")
+        let withoutListener = try await fixture.load("galene.command('No listener', function() end)")
         try await fixture.applySilently(withoutListener)
         XCTAssertNil(fixture.controller.scriptLayoutObserver)
         XCTAssertTrue(fixture.scene.niriColumns.isEmpty)
@@ -136,7 +136,7 @@ final class ConfigScriptLayoutChangedTests: XCTestCase {
         let delivery = "First layout delivery"
         let body = """
         local calls = 0
-        omniwm.on('layout.changed', function(event)
+        galene.on('layout.changed', function(event)
             calls += 1
             if calls == 1 then error('\(delivery)') end
             assert(calls == 2)
@@ -184,7 +184,7 @@ final class ConfigScriptLayoutChangedTests: XCTestCase {
         let fixture = try Fixture(test: self, windowCount: 0)
         let body = """
         local seen = {}
-        omniwm.on('layout.changed', function(event)
+        galene.on('layout.changed', function(event)
             for _, row in assert(event.workspaces) do
                 if row.id == '\(fixture.workspace.uuidString)' then
                     table.insert(seen, assert(row.layout))
@@ -193,7 +193,7 @@ final class ConfigScriptLayoutChangedTests: XCTestCase {
             end
             error('Workspace missing from the layout change')
         end, { reads = { 'workspaces', 'details' } })
-        omniwm.command('Check changes', function()
+        galene.command('Check changes', function()
             assert(table.concat(seen, ',') == 'dwindle,niri')
         end)
         """

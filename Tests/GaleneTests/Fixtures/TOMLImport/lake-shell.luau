@@ -1,5 +1,5 @@
 return {
-    leading = { "apple-menu", "app-menu", "omniwm", "workspaces", "scratchpads" },
+    leading = { "apple-menu", "app-menu", "galene", "workspaces", "scratchpads" },
     center = { "active-window" },
     trailing = {
         "media",

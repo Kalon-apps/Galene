@@ -29,7 +29,7 @@ final class ConfigScriptEventFilterDeliveryTests: XCTestCase {
         let controllerBundle = "test.filter.controller"
         let managerBundle = "test.filter.manager"
         fixture.apply(try await fixture.load([
-            "local wm = omniwm",
+            "local wm = galene",
             "wm.on('window.move_to_workspace', function(e)",
             "    assert(e.bundleId == '\(controllerBundle)' and e.windows == nil)",
             "end, { filter = { bundleId = '\(controllerBundle)', workspace = {'\(fixture.origin)', '\(fixture.destination)'} } })",
@@ -72,7 +72,7 @@ final class ConfigScriptEventFilterDeliveryTests: XCTestCase {
         let destination = try XCTUnwrap(manager.workspaceId(named: fixture.destination))
         let visits = [fixture.destination, fixture.origin]
         fixture.apply(try await fixture.load([
-            "local wm, visited = omniwm, {}",
+            "local wm, visited = galene, {}",
             "wm.on('workspace.active', function(e)",
             "    table.insert(visited, e.name)",
             "    assert(#visited == 1 and e.name == '\(fixture.destination)')",
@@ -102,7 +102,7 @@ final class ConfigScriptEventFilterDeliveryTests: XCTestCase {
         let initialTitle = "retained title"
         let batches = [["title:" + initialTitle], ["minimized:" + next]]
         fixture.apply(try await fixture.load([
-            "local wm, values = omniwm, {}",
+            "local wm, values = galene, {}",
             "wm.on('window.title', function(e) table.insert(values, 'title:' .. e.title) end, { filter = { bundleId = '\(first)' } })",
             "wm.on('window.minimize', function(e) error('superseded minimize') end, { filter = { bundleId = '\(first)' } })",
             "wm.on('window.minimize', function(e)",
@@ -166,7 +166,7 @@ final class ConfigScriptEventFilterDeliveryTests: XCTestCase {
         let declaration = kinds.map { kind in
             "wm.on('\(kind.rawValue)', function(e) table.insert(received, '\(kind.rawValue):' .. e.name .. ':' .. e.missed) end, { filter = { bundleId = '\(accepted)' } })"
         }
-        fixture.apply(try await fixture.load(["local wm, received = omniwm, {}"] + declaration + [
+        fixture.apply(try await fixture.load(["local wm, received = galene, {}"] + declaration + [
             "wm.command('Verify replacements', function() assert(table.concat(received, '|') == '\(expected.joined(separator: "|"))') end)"
         ]))
         let observer = try XCTUnwrap(fixture.script.eventObservers)

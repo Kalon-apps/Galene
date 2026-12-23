@@ -35,7 +35,7 @@ final class ConfigScriptRuleTests: XCTestCase {
             assignToWorkspace: workspace, assignToWorkspaceForAllWindows: true
         )
         let declarations = """
-        local wm = omniwm
+        local wm = galene
         wm.rule { id = '\(tie.id)', bundleId = '\(bundle)', layout = 'float', minWidth = \(width) }
         wm.rule {
             id = '\(specific.id)', bundleId = '\(bundle)', titleRegex = '\(titlePattern)', layout = 'float',
@@ -91,14 +91,14 @@ final class ConfigScriptRuleTests: XCTestCase {
 
     func testScriptRulesCarryBorderPlacement() async throws {
         let loaded = try await ConfigScriptLoader().evaluate(
-            Data("omniwm.rule { bundleId = '\(bundle)', borderPlacement = 'below' }".utf8), hyperMask: 0
+            Data("galene.rule { bundleId = '\(bundle)', borderPlacement = 'below' }".utf8), hyperMask: 0
         )
         XCTAssertEqual(loaded.rules.map(\.rule.borderPlacement), [.below])
     }
 
     func testScriptRulesCarryTheDimmingExemption() async throws {
         let loaded = try await ConfigScriptLoader().evaluate(
-            Data("omniwm.rule { bundleId = '\(bundle)', exemptFromInactiveDimming = true }".utf8), hyperMask: 0
+            Data("galene.rule { bundleId = '\(bundle)', exemptFromInactiveDimming = true }".utf8), hyperMask: 0
         )
         XCTAssertEqual(loaded.rules.map(\.rule.exemptFromInactiveDimming), [true])
     }
@@ -176,7 +176,7 @@ final class ConfigScriptRuleTests: XCTestCase {
 
         let id = UUID()
         func declaration(_ layout: String) -> String {
-            "omniwm.rule { id = '\(id)', bundleId = '\(bundle)', layout = '\(layout)' }"
+            "galene.rule { id = '\(id)', bundleId = '\(bundle)', layout = '\(layout)' }"
         }
         func write(_ content: String) throws {
             try Data(content.utf8).write(to: file, options: .atomic)

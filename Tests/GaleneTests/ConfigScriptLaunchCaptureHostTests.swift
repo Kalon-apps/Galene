@@ -10,14 +10,14 @@ import XCTest
 final class ConfigScriptLaunchCaptureHostTests: XCTestCase {
     func testMalformedCaptureArgumentsReportTheirSourceLine() async throws {
         let invalid = [
-            "omniwm.launch({}, function() end)",
-            "omniwm.launch({ '/usr/bin/true' }, false)",
-            "omniwm.launch({ '/usr/bin/true', 'nul\\0byte' }, function() end)",
-            "omniwm.launch({ '/usr/bin/true' }, function() end, { reads = { 'unknownRead' } })"
+            "galene.launch({}, function() end)",
+            "galene.launch({ '/usr/bin/true' }, false)",
+            "galene.launch({ '/usr/bin/true', 'nul\\0byte' }, function() end)",
+            "galene.launch({ '/usr/bin/true' }, function() end, { reads = { 'unknownRead' } })"
         ]
         let loader = ConfigScriptLoader()
         for statement in invalid {
-            let lines = ["omniwm.command('Bad capture', function()", statement, "end)"]
+            let lines = ["galene.command('Bad capture', function()", statement, "end)"]
             let loaded = try await loader.evaluate(Data(lines.joined(separator: "\n").utf8), hyperMask: 0)
             let generation = try XCTUnwrap(loaded.generation)
             let function = try XCTUnwrap(loaded.namedCommands.first?.function)
@@ -36,15 +36,15 @@ final class ConfigScriptLaunchCaptureHostTests: XCTestCase {
         let source = """
         local function stage(count)
             for i = 1, count do
-                omniwm.launch({ '/usr/bin/true', tostring(i) }, function() end)
+                galene.launch({ '/usr/bin/true', tostring(i) }, function() end)
             end
         end
-        omniwm.command('Lua failure', function()
+        galene.command('Lua failure', function()
             stage(\(capacity))
             error('the invocation failed')
         end)
-        omniwm.command('Effect limit', function() stage(\(capacity + 1)) end)
-        omniwm.command('Capacity', function() stage(\(capacity)) end)
+        galene.command('Effect limit', function() stage(\(capacity + 1)) end)
+        galene.command('Capacity', function() stage(\(capacity)) end)
         """
         let loaded = try await ConfigScriptLoader().evaluate(Data(source.utf8), hyperMask: 0)
         let generation = try XCTUnwrap(loaded.generation)

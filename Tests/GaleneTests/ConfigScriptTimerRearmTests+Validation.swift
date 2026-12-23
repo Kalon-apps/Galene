@@ -9,7 +9,7 @@ import XCTest
 extension ConfigScriptTimerRearmTests {
     func testRearmStrictlyValidatesArityAndIntervalAtTheCallLine() async throws {
         let loader = ConfigScriptLoader()
-        let declaration = "local handle = omniwm.timer({ afterSeconds = \(minimum) }, function() end)"
+        let declaration = "local handle = galene.timer({ afterSeconds = \(minimum) }, function() end)"
         let nanosecondsPerSecond = Int64((Duration.seconds(1) / .nanoseconds(1)).rounded())
         let longest = Int64.max / nanosecondsPerSecond
         let calls = [
@@ -55,8 +55,8 @@ extension ConfigScriptTimerRearmTests {
         let message = "New timer fired"
         let command = "Create and rearm"
         let run = try await load("""
-        omniwm.command("\(command)", function()
-            local handle = omniwm.timer({ afterSeconds = \(minimum) }, function() omniwm.notify('\(message)') end)
+        galene.command("\(command)", function()
+            local handle = galene.timer({ afterSeconds = \(minimum) }, function() galene.notify('\(message)') end)
             assert(handle.rearm(\(superseded)))
             assert(handle.rearm(\(replacement)))
         end)
@@ -79,14 +79,14 @@ extension ConfigScriptTimerRearmTests {
         let cancelAgain = "Cancel is terminal"
         let failure = "Cancelled before failing"
         let run = try await load("""
-        local handle = omniwm.timer({ afterSeconds = \(minimum) }, function() error('cancelled timer fired') end)
-        omniwm.command("\(command)", function()
+        local handle = galene.timer({ afterSeconds = \(minimum) }, function() error('cancelled timer fired') end)
+        galene.command("\(command)", function()
             assert(handle.rearm(\(replacement)))
             handle.cancel()
             assert(not handle.rearm(\(replacement)))
             error("\(failure)")
         end)
-        omniwm.command("\(cancelAgain)", function() assert(not handle.rearm(\(replacement))) end)
+        galene.command("\(cancelAgain)", function() assert(not handle.rearm(\(replacement))) end)
         """)
         defer { run.close() }
         await run.start()
@@ -120,7 +120,7 @@ extension ConfigScriptTimerRearmTests {
         }
         let attempts = [
             (statement: "error('failed rearm')", message: "failed rearm"),
-            (statement: "omniwm.store.set('ready', true)", message: ConfigScriptStoreError.unwritable("").message)
+            (statement: "galene.store.set('ready', true)", message: ConfigScriptStoreError.unwritable("").message)
         ]
         for attempt in attempts {
             try await assertRejectedRearm(
@@ -136,8 +136,8 @@ extension ConfigScriptTimerRearmTests {
         let original = "Original timer fired"
         let rejected = "    \(failure)"
         let lines = [
-            "local handle = omniwm.timer({ afterSeconds = \(minimum) }, function() omniwm.notify('\(original)') end)",
-            "omniwm.command('\(command)', function()",
+            "local handle = galene.timer({ afterSeconds = \(minimum) }, function() galene.notify('\(original)') end)",
+            "galene.command('\(command)', function()",
             "    assert(handle.rearm(\(replacement)))",
             rejected, "end)"
         ]
@@ -167,8 +167,8 @@ extension ConfigScriptTimerRearmTests {
         let replacement = minimum * 2
         let command = "Reset timer"
         let run = try await load("""
-        local handle = omniwm.timer({ afterSeconds = \(minimum) }, function() error("retired timer fired") end)
-        omniwm.command("\(command)", function() assert(handle.rearm(\(replacement))) end)
+        local handle = galene.timer({ afterSeconds = \(minimum) }, function() error("retired timer fired") end)
+        galene.command("\(command)", function() assert(handle.rearm(\(replacement))) end)
         """, ignoresCancellation: true)
         defer { run.close() }
         await run.start()
@@ -192,9 +192,9 @@ extension ConfigScriptTimerRearmTests {
         let original = "Original timer fired"
         let refused = "    handle.rearm(\(minimum * 2))"
         let lines = [
-            "local handle = omniwm.timer({ afterSeconds = \(minimum) }, function() omniwm.notify('\(original)') end)",
-            "omniwm.command('\(command)', function()",
-            "    for i = 1, \(limit) do omniwm.notify('discarded effect') end",
+            "local handle = galene.timer({ afterSeconds = \(minimum) }, function() galene.notify('\(original)') end)",
+            "galene.command('\(command)', function()",
+            "    for i = 1, \(limit) do galene.notify('discarded effect') end",
             refused, "end)"
         ]
         let run = try await load(lines.joined(separator: "\n"))

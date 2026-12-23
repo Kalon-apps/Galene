@@ -4,16 +4,16 @@
 import Foundation
 
 enum ConfigAuthoringFiles {
-    static let definitionsFileName = "omniwm-config.d.luau"
+    static let definitionsFileName = "galene-config.d.luau"
 
     static var definitionsURL: URL? {
-        Bundle.module.url(forResource: "omniwm-config.d", withExtension: "luau")
+        Bundle.module.url(forResource: "galene-config.d", withExtension: "luau")
     }
 
     static func install(in directory: URL) {
         let destination = directory.appendingPathComponent(definitionsFileName)
         guard let source = definitionsURL else {
-            Log.config.error("The bundled omniwm-config.d.luau type definitions are missing")
+            Log.config.error("The bundled galene-config.d.luau type definitions are missing")
             return
         }
         do {

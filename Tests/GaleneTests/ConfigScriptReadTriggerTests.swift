@@ -17,7 +17,7 @@ final class ConfigScriptReadTriggerTests: XCTestCase {
             defer { fixture.controller.stopConfigScript() }
             let kinds: [ConfigScriptEventKind] = [.workspaceActive, .windowTitle]
             fixture.apply(try await fixture.load(kinds.map {
-                "omniwm.on('\($0.rawValue)', function(e) assert(e.monitors) end, { reads = {'monitors'} })"
+                "galene.on('\($0.rawValue)', function(e) assert(e.monitors) end, { reads = {'monitors'} })"
             }))
             let observer = try XCTUnwrap(fixture.script.eventObservers)
             for kind in kinds {
@@ -58,14 +58,14 @@ final class ConfigScriptReadTriggerTests: XCTestCase {
         let expectedWorkspaces = manager.workspaces.count
         let load = try await fixture.load([
             "local held",
-            "omniwm.keymap.set('Control+Option+I', function(ctx)",
+            "galene.keymap.set('Control+Option+I', function(ctx)",
             "    held = ctx.workspaceWindows",
             "    assert(table.isfrozen(held) and table.isfrozen(held[1]))",
             "    assert(#held == 1 and held[1].id == '\(opaque)' and not held[1].floating)",
             "    assert(ctx.workspace == '\(fixture.origin)' and ctx.truncated.workspaceWindows == false)",
             "    assert(ctx.windows == nil and ctx.workspaces == nil and ctx.monitors == nil)",
             "end, {reads = {'workspaceWindows'}})",
-            "omniwm.command('Inspect', function(ctx)",
+            "galene.command('Inspect', function(ctx)",
             "    assert(#held == 1 and not held[1].floating)",
             "    assert(#ctx.windows == 1 and ctx.windows[1].id == '\(opaque)' and ctx.windows[1].floating)",
             "    assert(#ctx.monitors == \(expectedMonitors) and #ctx.workspaces == \(expectedWorkspaces))",
@@ -92,17 +92,17 @@ final class ConfigScriptReadTriggerTests: XCTestCase {
         _ = WindowAdmissionTestSupport.track(token, in: workspace.id, controller: fixture.controller)
         let load = try await fixture.load([
             "local order = 0",
-            "omniwm.on('config.reloaded', function(e)",
+            "galene.on('config.reloaded', function(e)",
             "    assert(e.workspaces and not e.workspaceWindows and not e.truncated.workspaceWindows)",
-            "    omniwm.dispatch(omniwm.cmd.switchWorkspace('\(fixture.destination)'))",
+            "    galene.dispatch(galene.cmd.switchWorkspace('\(fixture.destination)'))",
             "    order += 1",
             "end, {reads = {'workspaces'}})",
-            "omniwm.on('config.reloaded', function(e)",
+            "galene.on('config.reloaded', function(e)",
             "    assert(order == 1 and #e.workspaceWindows == 1)",
             "    assert(e.workspaceWindows[1].workspace == '\(fixture.origin)' and e.workspaces == nil)",
             "    order += 1",
             "end, {reads = {'workspaceWindows'}})",
-            "omniwm.on('config.reloaded', function(e)",
+            "galene.on('config.reloaded', function(e)",
             "    assert(order == 2 and not e.truncated and not e.workspaceWindows and not e.workspaces)",
             "end)"
         ])
@@ -126,11 +126,11 @@ final class ConfigScriptReadTriggerTests: XCTestCase {
         wm.configScript = script
         defer { wm.stopConfigScript() }
         let load = try await fixture.load([
-            "omniwm.timer({afterSeconds = \(GALENE_CONFIG_TIMER_MINIMUM_SECONDS)}, function(ctx)",
+            "galene.timer({afterSeconds = \(GALENE_CONFIG_TIMER_MINIMUM_SECONDS)}, function(ctx)",
             "    assert(ctx.workspace == '\(fixture.destination)' and ctx.layout == 'niri')",
             "    assert(#ctx.workspaceWindows == 1 and ctx.workspaceWindows[1].workspace == ctx.workspace)",
             "    assert(ctx.truncated.workspaceWindows == false and not ctx.windows and not ctx.monitors)",
-            "    omniwm.dispatch(omniwm.cmd.switchWorkspace('\(fixture.origin)'))",
+            "    galene.dispatch(galene.cmd.switchWorkspace('\(fixture.origin)'))",
             "end, {reads = {'workspaceWindows'}})"
         ])
         XCTAssertTrue(script.apply(load, hyperMask: wm.settings.hyperKeyModifiers.carbonMask))

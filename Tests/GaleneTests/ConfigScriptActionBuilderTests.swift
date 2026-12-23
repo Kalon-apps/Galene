@@ -13,10 +13,10 @@ final class ConfigScriptActionBuilderTests: XCTestCase {
     func testLoadTimeEffectsPointToTheirBuilders() async throws {
         for (name, argument) in [("notify", "'ready'"), ("openApp", "'com.apple.TextEdit'"), ("launch", "{'echo'}")] {
             do {
-                _ = try await load("omniwm.\(name)(\(argument))")
+                _ = try await load("galene.\(name)(\(argument))")
                 XCTFail("A direct effect needs a callback")
             } catch let error as ConfigScriptError {
-                XCTAssertTrue(error.message.contains("omniwm.act.\(name)"), error.message)
+                XCTAssertTrue(error.message.contains("galene.act.\(name)"), error.message)
                 XCTAssertEqual(error.source, "init.luau")
             }
         }
@@ -26,9 +26,9 @@ final class ConfigScriptActionBuilderTests: XCTestCase {
         let message = "Saved notice"
         let evaluation = try await load("""
         local saved
-        omniwm.command("Store", function(ctx) saved = omniwm.act.notify(ctx.workspace) end)
-        omniwm.command("Send", function() omniwm.dispatch(saved) end)
-        omniwm.command("Now", function(ctx) omniwm.dispatch(omniwm.act.notify(ctx.workspace)) end)
+        galene.command("Store", function(ctx) saved = galene.act.notify(ctx.workspace) end)
+        galene.command("Send", function() galene.dispatch(saved) end)
+        galene.command("Now", function(ctx) galene.dispatch(galene.act.notify(ctx.workspace)) end)
         """)
         let generation = try XCTUnwrap(evaluation.generation)
         let named = Dictionary(uniqueKeysWithValues: evaluation.namedCommands.map { ($0.name, $0.function) })
@@ -45,7 +45,7 @@ final class ConfigScriptActionBuilderTests: XCTestCase {
         let command = "set-container-primary-span"
         let bindings = [("J", "+4%"), ("K", "+4.0%")]
         let script = bindings.map { chord, step in
-            "omniwm.keymap.set('\(chord)', omniwm.cmd.setContainerPrimarySpan('\(step)'))"
+            "galene.keymap.set('\(chord)', galene.cmd.setContainerPrimarySpan('\(step)'))"
         }.joined(separator: "\n")
         let evaluation = try await load(script)
         XCTAssertEqual(evaluation.bindings.map(\.commandText), bindings.map { "\(command) \($0.1)" })
@@ -54,7 +54,7 @@ final class ConfigScriptActionBuilderTests: XCTestCase {
     func testRunActionsPreserveDistinctArgumentBytes() async throws {
         let spellings = ["caf\u{E9}", "cafe\u{301}"]
         let evaluation = try await load("""
-        local wm = omniwm
+        local wm = galene
         local first = wm.act.launch({"echo", "\(spellings[0])"})
         wm.command("Send", function(ctx)
             wm.dispatch(first)
@@ -77,19 +77,19 @@ final class ConfigScriptActionBuilderTests: XCTestCase {
     func testCountAndByteExhaustionKeepInternedActionsUsable() async throws {
         let countLimit = Int(GALENE_CONFIG_DECLARATION_LIMIT)
         let argumentLimit = Int(GALENE_CONFIG_ARG_BYTE_LIMIT)
-        let countAction = "omniwm.act.notify(ctx.workspace)"
-        let byteAction = "omniwm.act.launch({ctx.workspace .. string.rep('x', \(argumentLimit) - #ctx.workspace)})"
+        let countAction = "galene.act.notify(ctx.workspace)"
+        let byteAction = "galene.act.launch({ctx.workspace .. string.rep('x', \(argumentLimit) - #ctx.workspace)})"
         let encodedLaunchBytes = ConfigScriptStage.launchText([""]).utf8.count + argumentLimit
         for (build, capacity) in [
             (countAction, countLimit), (byteAction, ConfigScriptLoader.sourceLimit / encodedLaunchBytes)
         ] {
             let evaluation = try await load("""
             local saved
-            omniwm.command("Build", function(ctx)
+            galene.command("Build", function(ctx)
                 local action = \(build)
                 if not saved then saved = action end
             end)
-            omniwm.command("Send", function() omniwm.dispatch(saved) end)
+            galene.command("Send", function() galene.dispatch(saved) end)
             """)
             let generation = try XCTUnwrap(evaluation.generation)
             let buildID = try XCTUnwrap(evaluation.namedCommands.first { $0.name == "Build" }?.function)

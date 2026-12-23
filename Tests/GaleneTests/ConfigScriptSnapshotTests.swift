@@ -12,7 +12,7 @@ final class ConfigScriptSnapshotTests: XCTestCase {
 
     private func check(_ fixture: Fixture, reads: [String], body: [String]) async throws {
         let options = reads.map(\.debugDescription).joined(separator: ", ")
-        let script = ["omniwm.command('Inspect', function(ctx)"] + body + ["end, {reads = {\(options)}})"]
+        let script = ["galene.command('Inspect', function(ctx)"] + body + ["end, {reads = {\(options)}})"]
         fixture.apply(try await fixture.load(script))
         let fn = try XCTUnwrap(fixture.script.acceptedCommands.first?.function)
         XCTAssertEqual(fixture.press(.configFunction(fn)), .executed)
@@ -117,7 +117,7 @@ final class ConfigScriptSnapshotTests: XCTestCase {
             _ = dwindle.syncWindows(tokens, in: here, focusedToken: nil)
             XCTAssertTrue(dwindle.toggleFullscreen(for: second, in: here))
         }
-        for (layout, kinds) in [(LayoutType.niri, ("'omniwm'", "nil")), (.dwindle, ("nil", "'omniwm'"))] {
+        for (layout, kinds) in [(LayoutType.niri, ("'galene'", "nil")), (.dwindle, ("nil", "'galene'"))] {
             settings.configurations[index].layoutType = layout
             try await check(fixture, reads: ["windows"], body: [
                 "assert(ctx.windows[1].fullscreen == \(kinds.0) and ctx.windows[2].fullscreen == \(kinds.1))"

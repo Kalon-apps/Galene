@@ -28,13 +28,13 @@ final class ConfigScriptTimerRearmTests: XCTestCase {
         let run = try await load("""
         local handle
         local first = true
-        handle = omniwm.timer({ everySeconds = \(minimum) }, function()
+        handle = galene.timer({ everySeconds = \(minimum) }, function()
             if first then
                 first = false
-                omniwm.notify("\(messages[0])")
+                galene.notify("\(messages[0])")
             else
                 handle.cancel()
-                omniwm.notify("\(messages[1])")
+                galene.notify("\(messages[1])")
             end
         end)
         assert(handle.rearm(\(first)))
@@ -58,9 +58,9 @@ final class ConfigScriptTimerRearmTests: XCTestCase {
         let first = last + minimum
         let message = "Rescheduled timer fired"
         let run = try await load("""
-        local handle = omniwm.timer({ afterSeconds = \(initial) }, function() omniwm.notify('\(message)') end)
-        omniwm.command("First delay", function() assert(handle.rearm(\(first))) end)
-        omniwm.command("Last delay", function() assert(handle.rearm(\(last))) end)
+        local handle = galene.timer({ afterSeconds = \(initial) }, function() galene.notify('\(message)') end)
+        galene.command("First delay", function() assert(handle.rearm(\(first))) end)
+        galene.command("Last delay", function() assert(handle.rearm(\(last))) end)
         """, ignoresCancellation: true)
         defer { run.close() }
         await run.start()
@@ -96,11 +96,11 @@ final class ConfigScriptTimerRearmTests: XCTestCase {
         let shifted = minimum * 2
         let command = "Reset during capture"
         let run = try await load("""
-        local handle = omniwm.timer({ afterSeconds = \(minimum) }, function(ctx)
+        local handle = galene.timer({ afterSeconds = \(minimum) }, function(ctx)
             assert(type(ctx.workspaces) == "table" and next(ctx.workspaces) ~= nil)
-            omniwm.notify(ctx.workspace)
+            galene.notify(ctx.workspace)
         end, { reads = { "workspaces" } })
-        omniwm.command("\(command)", function() assert(handle.rearm(\(shifted))) end)
+        galene.command("\(command)", function() assert(handle.rearm(\(shifted))) end)
         """)
         defer { run.close() }
         let generation = run.generation
@@ -182,16 +182,16 @@ final class ConfigScriptTimerRearmTests: XCTestCase {
         let run = try await load("""
         local handle
         local first = true
-        handle = omniwm.timer({ afterSeconds = \(minimum) }, function()
+        handle = galene.timer({ afterSeconds = \(minimum) }, function()
             if first then
                 first = false
                 \(ownRearm)
-                omniwm.notify("\(first)")
+                galene.notify("\(first)")
             else
-                omniwm.notify("\(second)")
+                galene.notify("\(second)")
             end
         end)
-        omniwm.command("\(command)", function() assert(handle.rearm(\(delay))) end)
+        galene.command("\(command)", function() assert(handle.rearm(\(delay))) end)
         """)
         defer { run.close() }
         let delivering = expectation(description: "First firing reached delivery")
@@ -231,14 +231,14 @@ final class ConfigScriptTimerRearmTests: XCTestCase {
         local handle
         local messages = { \(sourceMessages) }
         local firing = 0
-        handle = omniwm.timer({ everySeconds = \(period) }, function()
+        handle = galene.timer({ everySeconds = \(period) }, function()
             firing += 1
             if firing == 1 then
                 assert(handle.rearm(\(override)))
             elseif firing == #messages then
                 handle.cancel()
             end
-            omniwm.notify(messages[firing])
+            galene.notify(messages[firing])
         end)
         """)
         defer { run.close() }

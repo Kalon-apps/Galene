@@ -7,7 +7,7 @@ extension ConfigScriptStage {
     mutating func bind(_ row: ConfigScriptBinding, inMode name: String) throws(ConfigScriptError) {
         guard let mode = namedModes.first(where: { $0.name == name }) else {
             throw ConfigScriptError(
-                line: nil, message: "Mode '\(name)' isn't declared. Declare it with omniwm.keymap.mode first."
+                line: nil, message: "Mode '\(name)' isn't declared. Declare it with galene.keymap.mode first."
             )
         }
         guard NamedKeyModes.slot(for: row.chord) != nil else {

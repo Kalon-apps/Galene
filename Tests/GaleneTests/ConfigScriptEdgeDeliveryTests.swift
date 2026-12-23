@@ -31,9 +31,9 @@ final class ConfigScriptEdgeDeliveryTests: XCTestCase {
             "    table.insert(received, {kind, e.id, e.missed})",
             "end"
         ] + kinds.map {
-            "omniwm.on('\($0.rawValue)', function(e) record('\($0.rawValue)', e) end)"
+            "galene.on('\($0.rawValue)', function(e) record('\($0.rawValue)', e) end)"
         } + [
-            "omniwm.command('\(marker)', function()",
+            "galene.command('\(marker)', function()",
             "    assert(#received == \(limit))",
             "    for i, item in received do",
             "        assert(item[1] == (if i % 2 == 1 then '\(kinds[0].rawValue)' else '\(kinds[1].rawValue)'))",
@@ -92,7 +92,7 @@ final class ConfigScriptEdgeDeliveryTests: XCTestCase {
         let firstId = ConfigScriptWindowID.string(first, session: controller.scriptSession.identity)
         let secondId = ConfigScriptWindowID.string(second, session: controller.scriptSession.identity)
         fixture.apply(try await fixture.load([
-            "local wm = omniwm",
+            "local wm = galene",
             "local visited = {}",
             "wm.on('window.move_to_workspace', function(e)",
             "    assert(e.id == '\(firstId)' and e.bundleId == '\(appId)', 'unexpected echo')",
@@ -136,7 +136,7 @@ final class ConfigScriptEdgeDeliveryTests: XCTestCase {
             ]
         }
         fixture.apply(try await fixture.load(
-            ["omniwm.on('monitor.layout_changed', function(e)", "    assert(table.isfrozen(e) and e.missed == 0)"]
+            ["galene.on('monitor.layout_changed', function(e)", "    assert(table.isfrozen(e) and e.missed == 0)"]
                 + assertions + ["end)"]
         ))
         let observer = try XCTUnwrap(fixture.script.eventObservers)

@@ -32,9 +32,9 @@ extension ConfigScriptDynamicTimerTests {
         defer { script.stop() }
         let name = "Start a reminder"
         let load = try await fixture.load([
-            "omniwm.command('\(name)', function()",
-            "    omniwm.timer({afterSeconds = \(reminder)}, function()",
-            "        omniwm.dispatch(omniwm.cmd.switchWorkspace('\(fixture.destination)'))",
+            "galene.command('\(name)', function()",
+            "    galene.timer({afterSeconds = \(reminder)}, function()",
+            "        galene.dispatch(galene.cmd.switchWorkspace('\(fixture.destination)'))",
             "    end)",
             "end)"
         ])
@@ -69,18 +69,18 @@ extension ConfigScriptDynamicTimerTests {
         let key = "H"
         let source = """
         local function schedule(source)
-            omniwm.timer({ afterSeconds = \(reminder) }, function(ctx)
+            galene.timer({ afterSeconds = \(reminder) }, function(ctx)
                 local found = false
                 for _, workspace in ctx.workspaces or {} do
                     found = found or workspace.name == '\(fixture.origin)'
                 end
                 assert(found, 'expected a workspace in the timer snapshot')
-                omniwm.store.set(source, true)
+                galene.store.set(source, true)
             end, { reads = { "workspaces" } })
         end
-        omniwm.keymap.mode("\(mode)")
-        omniwm.keymap.set("\(key)", function() schedule("\(key)") end, { mode = "\(mode)" })
-        omniwm.on("\(event)", function() schedule("\(event)") end)
+        galene.keymap.mode("\(mode)")
+        galene.keymap.set("\(key)", function() schedule("\(key)") end, { mode = "\(mode)" })
+        galene.on("\(event)", function() schedule("\(event)") end)
         """
         let mask = native.settings.hyperKeyModifiers.carbonMask
         let evaluation = try await loader.evaluate(Data(source.utf8), hyperMask: mask)
@@ -142,11 +142,11 @@ extension ConfigScriptDynamicTimerTests {
             )
             defer { script.stop() }
             let first = try await fixture.load([
-                "omniwm.command('Start timer', function()",
-                "    omniwm.timer({afterSeconds = \(minimum)}, function() error('retired timer fired') end)",
+                "galene.command('Start timer', function()",
+                "    galene.timer({afterSeconds = \(minimum)}, function() error('retired timer fired') end)",
                 "end)"
             ])
-            let replacement = try await fixture.load(["omniwm.command('Replacement', function() end)"])
+            let replacement = try await fixture.load(["galene.command('Replacement', function() end)"])
             let failed = ConfigScriptLoad(versions: [:], result: .failure(.init(line: nil, message: "rejected edit")))
             let mask = native.settings.hyperKeyModifiers.carbonMask
             XCTAssertTrue(script.apply(first, hyperMask: mask))

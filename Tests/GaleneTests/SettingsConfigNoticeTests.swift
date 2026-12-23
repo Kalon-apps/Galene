@@ -7,7 +7,7 @@ import XCTest
 
 @MainActor
 final class SettingsConfigNoticeTests: XCTestCase {
-    private let brokenScript = "omniwm.cmd.mistyped()"
+    private let brokenScript = "galene.cmd.mistyped()"
     private let validScript = ""
 
     private var brokenScriptLine: Int {
@@ -273,7 +273,7 @@ final class SettingsConfigNoticeTests: XCTestCase {
             return HotkeyBinding(id: key, command: .focus(.right), binding: binding)
         }
         fixture.settings.hotkeyBindings = saved
-        let bindings = keys.map { "omniwm.keymap.set('\($0)', omniwm.cmd.focus('left'))" }
+        let bindings = keys.map { "galene.keymap.set('\($0)', galene.cmd.focus('left'))" }
         let source = bindings.joined(separator: "\n")
         try await processed(fixture) {
             try fixture.writeScript(source)

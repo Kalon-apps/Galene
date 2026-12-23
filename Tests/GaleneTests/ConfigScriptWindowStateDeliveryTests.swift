@@ -57,11 +57,11 @@ final class ConfigScriptWindowStateDeliveryTests: XCTestCase {
             "    assert(table.isfrozen(e) and e.missed == 0 and e.bundleId == 'fixture')",
             "    table.insert(result, value)",
             "end",
-            "omniwm.on('window.title', function(e) record(e, e.id .. ':' .. e.title) end)",
-            "omniwm.on('window.minimize', function(e) record(e, 'minimized:' .. tostring(e.minimized)) end)",
-            "omniwm.on('window.fullscreen', function(e) record(e, 'fullscreen:' .. tostring(e.fullscreen)) end)",
-            "omniwm.on('window.update_state', function(e) record(e, 'floating:' .. tostring(e.floating)) end)",
-            "omniwm.command('Check', function() assert(table.concat(result, ',') == '\(expected.joined(separator: ","))') end)"
+            "galene.on('window.title', function(e) record(e, e.id .. ':' .. e.title) end)",
+            "galene.on('window.minimize', function(e) record(e, 'minimized:' .. tostring(e.minimized)) end)",
+            "galene.on('window.fullscreen', function(e) record(e, 'fullscreen:' .. tostring(e.fullscreen)) end)",
+            "galene.on('window.update_state', function(e) record(e, 'floating:' .. tostring(e.floating)) end)",
+            "galene.command('Check', function() assert(table.concat(result, ',') == '\(expected.joined(separator: ","))') end)"
         ]
         fixture.apply(try await fixture.load(script))
         let observer = try XCTUnwrap(fixture.script.eventObservers)
@@ -107,7 +107,7 @@ final class ConfigScriptWindowStateDeliveryTests: XCTestCase {
         _ = WindowAdmissionTestSupport.track(token, in: workspace.id, controller: controller)
         let initial = "first title"
         fixture.apply(try await fixture.load([
-            "local wm, titles = omniwm, {}",
+            "local wm, titles = galene, {}",
             "wm.on('window.title', function(e)",
             "    assert(e.title == '\(initial)', 'first listener received an echo')",
             "    wm.dispatch(wm.cmd.switchWorkspace('\(fixture.destination)'))",
@@ -153,14 +153,14 @@ final class ConfigScriptWindowStateDeliveryTests: XCTestCase {
         fixture.apply(try await fixture.load([
             "local seen = 0",
             "local ids = {\(orderedIDs)}",
-            "omniwm.on('window.title', function(e)",
+            "galene.on('window.title', function(e)",
             "    if e.id == '\(try XCTUnwrap(ids.last))' then assert(e.missed == \(dropped.count)) return end",
             "    seen += 1",
             "    assert(e.id == ids[seen])",
             "    assert(e.title == (if seen == \(capacity) then 'replacement' else tostring(seen)))",
             "    assert(e.missed == (if seen == \(capacity) then \(dropped.count) else 0))",
             "end)",
-            "omniwm.command('Count', function() assert(seen == \(capacity)) end)"
+            "galene.command('Count', function() assert(seen == \(capacity)) end)"
         ]))
         let queue = try XCTUnwrap(fixture.script.callbackQueue)
         func enqueue(_ title: String, at index: Int) {

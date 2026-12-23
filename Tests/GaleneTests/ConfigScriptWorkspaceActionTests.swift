@@ -160,11 +160,11 @@ final class ConfigScriptWorkspaceActionTests: XCTestCase {
     }
 
     private func dispatch(_ action: String, _ arguments: String...) -> String {
-        "omniwm.dispatch('workspace', '\(action)', \(arguments.joined(separator: ", ")))"
+        "galene.dispatch('workspace', '\(action)', \(arguments.joined(separator: ", ")))"
     }
 
     private func load(_ statements: [String], in fixture: ConfigScriptWindowFixture) async throws -> [String] {
-        let lines = ["omniwm.command('\(callbackName)', function()"] + statements.map { "    \($0)" } + ["end)"]
+        let lines = ["galene.command('\(callbackName)', function()"] + statements.map { "    \($0)" } + ["end)"]
         try await fixture.load(lines.joined(separator: "\n"))
         return lines
     }

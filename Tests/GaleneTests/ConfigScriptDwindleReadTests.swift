@@ -86,7 +86,7 @@ final class ConfigScriptDwindleReadTests: XCTestCase {
         let revision = try XCTUnwrap(try revision(fixture))
         try await fixture.load("""
         \(Self.compare)
-        omniwm.command('Tree', function(ctx)
+        galene.command('Tree', function(ctx)
             local tree = assert(ctx.dwindle)
             assert(table.isfrozen(tree) and table.isfrozen(tree.nodes) and ctx.truncated.dwindle == false)
             assert(tree.workspaceId == '\(workspace.uuidString)' and tree.preselect == 'right')
@@ -94,7 +94,7 @@ final class ConfigScriptDwindleReadTests: XCTestCase {
             assert(same(tree.nodes, { \(expected) }))
             for _, node in tree.nodes do assert(table.isfrozen(node)) end
         end, { reads = { 'dwindle' } })
-        omniwm.command('Without', function(ctx)
+        galene.command('Without', function(ctx)
             assert(ctx.dwindle == nil and ctx.truncated == nil)
         end)
         """)
@@ -159,15 +159,15 @@ final class ConfigScriptDwindleReadTests: XCTestCase {
         let workspace = base.workspace("1")
         let reads = "{ reads = { 'dwindle' } }"
         try await fixture.load("""
-        omniwm.command('Empty', function(ctx)
+        galene.command('Empty', function(ctx)
             local tree = assert(ctx.dwindle)
             assert(#tree.nodes == 0 and tree.preselect == nil and tree.workspaceId == '\(workspace.uuidString)')
             assert(#tree.revision == 16 and ctx.truncated.dwindle == false)
         end, \(reads))
-        omniwm.command('Absent', function(ctx)
+        galene.command('Absent', function(ctx)
             assert(ctx.dwindle == nil and ctx.truncated.dwindle == false)
         end, \(reads))
-        omniwm.command('Present', function(ctx)
+        galene.command('Present', function(ctx)
             assert(#assert(ctx.dwindle).nodes > 0 and ctx.truncated.dwindle == false)
         end, \(reads))
         """)
@@ -190,7 +190,7 @@ final class ConfigScriptDwindleReadTests: XCTestCase {
         niri.base.add([1], to: niri.base.workspace("1"))
         try await niri.focus(1, on: "1")
         try await niri.load("""
-        omniwm.command('Absent', function(ctx)
+        galene.command('Absent', function(ctx)
             assert(ctx.dwindle == nil and ctx.truncated.dwindle == false)
         end, \(reads))
         """)
@@ -217,10 +217,10 @@ final class ConfigScriptDwindleReadTests: XCTestCase {
             manager.windowQueries.tokens(in: workspace, mode: .tiling).count
         )
         try await fixture.load("""
-        omniwm.command('Absent', function(ctx)
+        galene.command('Absent', function(ctx)
             assert(ctx.dwindle == nil and ctx.truncated.dwindle == false)
         end, { reads = { 'dwindle' } })
-        omniwm.command('Present', function(ctx)
+        galene.command('Present', function(ctx)
             assert(#assert(ctx.dwindle).nodes == 5 and ctx.truncated.dwindle == false)
         end, { reads = { 'dwindle' } })
         """)
@@ -250,7 +250,7 @@ final class ConfigScriptDwindleReadTests: XCTestCase {
         try await fixture.focus(1, on: "1")
         try await fixture.load("""
         local seen = 0
-        omniwm.on('window.close', function(e)
+        galene.on('window.close', function(e)
             assert(e.id == '\(fixture.id(2))')
             if e.dwindle then
                 for _, node in e.dwindle.nodes do
@@ -263,7 +263,7 @@ final class ConfigScriptDwindleReadTests: XCTestCase {
             end
             seen += 1
         end, { reads = { 'dwindle' } })
-        omniwm.command('Seen', function() assert(seen == 1) end)
+        galene.command('Seen', function() assert(seen == 1) end)
         """)
         let closed = base.token(2)
         XCTAssertNotNil(base.manager.removeWindow(pid: closed.pid, windowId: closed.windowId))
@@ -279,14 +279,14 @@ final class ConfigScriptDwindleReadTests: XCTestCase {
         base.add(Array(1 ... limit), to: base.workspace("1"))
         try await fixture.focus(1, on: "1")
         try await fixture.load("""
-        omniwm.command('Full', function(ctx)
+        galene.command('Full', function(ctx)
             local members = 0
             for _, node in assert(ctx.dwindle).nodes do
                 if node.kind == 'leaf' then members += #node.members end
             end
             assert(members == \(limit) and ctx.truncated.dwindle == false)
         end, { reads = { 'dwindle' } })
-        omniwm.command('Over', function(ctx)
+        galene.command('Over', function(ctx)
             assert(ctx.dwindle == nil and ctx.truncated.dwindle == true)
         end, { reads = { 'dwindle' } })
         """)
@@ -301,16 +301,16 @@ final class ConfigScriptDwindleReadTests: XCTestCase {
         base.add([1, 2, 3], to: base.workspace("1"))
         try await fixture.focus(1, on: "1")
         let source = """
-        omniwm.on('workspace.active', function(e)
+        galene.on('workspace.active', function(e)
             assert(e.dwindle == nil and #e.workspaceWindows == 3 and e.truncated.dwindle == nil)
         end, { reads = { 'workspaceWindows', 'frames' } })
-        omniwm.on('workspace.active', function(e)
+        galene.on('workspace.active', function(e)
             assert(e.workspaceWindows == nil and #assert(e.dwindle).nodes == 5)
         end, { reads = { 'dwindle' } })
-        omniwm.on('workspace.active', function(e)
+        galene.on('workspace.active', function(e)
             assert(#e.workspaceWindows == 3 and #assert(e.dwindle).nodes == 5 and e.truncated.dwindle == false)
         end, { reads = { 'dwindle', 'workspaceWindows', 'columns' } })
-        omniwm.on('workspace.active', function(e)
+        galene.on('workspace.active', function(e)
             assert(e.dwindle == nil and e.truncated == nil)
         end)
         """

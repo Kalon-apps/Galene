@@ -21,7 +21,7 @@ final class ConfigScriptWindowBatchTests: XCTestCase {
         for _, ws in ctx.workspaces do workspaces[ws.name] = ws.id end
         local editor = assert(windows['\(fixture.id(windows.editor))'])
         local mail = assert(windows['\(fixture.id(windows.mail))'])
-        omniwm.dispatch('batch', {
+        galene.dispatch('batch', {
             { action = 'move-to-workspace', id = editor.id,
               workspaceId = assert(workspaces['\(Fixture.writingName)']), fromWorkspaceId = workspaces[editor.workspace] },
             { action = 'move-to-workspace', id = mail.id,
@@ -242,7 +242,7 @@ final class ConfigScriptWindowBatchTests: XCTestCase {
             (fixture.move(windows.mail, to: UUID()), "destination"),
             (fixture.move(windows.mail, to: fixture.inbox, from: fixture.writing), "source")
         ]
-        let later = "omniwm.dispatch('window', 'move-column-to-first', '\(fixture.id(windows.focused))')"
+        let later = "galene.dispatch('window', 'move-column-to-first', '\(fixture.id(windows.focused))')"
         for (last, reason) in rejected {
             let rows = [first, last]
             let commands = try await fixture.stage(rows, after: later)

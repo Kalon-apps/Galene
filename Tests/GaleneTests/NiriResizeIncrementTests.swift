@@ -52,7 +52,7 @@ final class NiriResizeIncrementTests: XCTestCase {
         let source = increments.map { chord, percent in
             #"wm.keymap.set("\#(chord)", wm.cmd.setContainerPrimarySpan("+\#(percent)%"))"#
         }.joined(separator: "\n")
-        try ("local wm = omniwm\n" + source).write(to: fileURL, atomically: true, encoding: .utf8)
+        try ("local wm = galene\n" + source).write(to: fileURL, atomically: true, encoding: .utf8)
         defer {
             controller.stopConfigScript()
             controller.layoutRefreshController.resetState()
@@ -94,7 +94,7 @@ final class NiriResizeIncrementTests: XCTestCase {
         let textEditPercent = 12
         let otherPercent = 4
         let source = """
-        local wm = omniwm
+        local wm = galene
         local textEdit = wm.cmd.setContainerPrimarySpan("+\(textEditPercent)%")
         local other = wm.cmd.setContainerPrimarySpan("+\(otherPercent)%")
         wm.keymap.set("Control+Option+I", function(ctx)

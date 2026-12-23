@@ -58,7 +58,7 @@ final class SettingsLuauModuleTests: XCTestCase {
         defer { fixture.close() }
         let gap = SettingsExport.defaults().gaps.size + 1
         try fixture.write("lib/settings.luau", """
-        assert(omniwm == nil and ui == nil and io == nil and os == nil and getfenv == nil)
+        assert(galene == nil and ui == nil and io == nil and os == nil and getfenv == nil)
         return function() return { size = require('../value') } end
         """)
         try fixture.write("value.luau", "return \(gap)")

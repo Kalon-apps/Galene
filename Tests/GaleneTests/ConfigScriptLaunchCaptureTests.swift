@@ -18,9 +18,9 @@ final class ConfigScriptLaunchCaptureTests: XCTestCase {
         let completed = "capture.completed"
         let arguments = ProgramCaptureTestSupport.luaArguments(try control.holdCommand(code: code))
         try await fixture.load("""
-        omniwm.command('\(capture)', function(initial)
+        galene.command('\(capture)', function(initial)
             assert(initial.workspace == '\(fixture.origin)')
-            omniwm.launch(\(arguments), function(result, ctx)
+            galene.launch(\(arguments), function(result, ctx)
                 assert(result.status == 'exited' and result.code == \(code))
                 assert(ctx.workspace == '\(fixture.destination)' and ctx ~= initial)
                 local found = false
@@ -28,7 +28,7 @@ final class ConfigScriptLaunchCaptureTests: XCTestCase {
                     found = found or workspace.name == '\(fixture.destination)'
                 end
                 assert(found)
-                omniwm.store.set('\(completed)', true)
+                galene.store.set('\(completed)', true)
             end, { reads = { 'workspaces' } })
         end)
         \(fixture.moveCommand(move))
@@ -59,14 +59,14 @@ final class ConfigScriptLaunchCaptureTests: XCTestCase {
             let capture = "Retired capture"
             let arguments = ProgramCaptureTestSupport.luaArguments(try control.holdCommand())
             try await fixture.load("""
-            omniwm.command('\(capture)', function()
-                omniwm.launch(\(arguments), function() error('a retired capture delivered') end)
+            galene.command('\(capture)', function()
+                galene.launch(\(arguments), function() error('a retired capture delivered') end)
             end)
             """)
             fixture.press(capture)
             let child = try await control.waitForChild()
             try await fixture.park()
-            let replacement = try await fixture.prepare("omniwm.command('Replacement', function() end)")
+            let replacement = try await fixture.prepare("galene.command('Replacement', function() end)")
             let before = galene_config_vm_entry_count()
             if replace {
                 fixture.apply(replacement)
@@ -90,10 +90,10 @@ final class ConfigScriptLaunchCaptureTests: XCTestCase {
         let key = "terminal.status"
         let arguments = ProgramCaptureTestSupport.luaArguments(try control.holdCommand())
         try await fixture.load("""
-        omniwm.command('\(capture)', function()
-            omniwm.launch(\(arguments), function(result)
+        galene.command('\(capture)', function()
+            galene.launch(\(arguments), function(result)
                 assert(result.code == nil and result.signal == nil and result.error ~= nil)
-                omniwm.store.set('\(key)', result.status)
+                galene.store.set('\(key)', result.status)
             end)
         end)
         """)
@@ -118,16 +118,16 @@ final class ConfigScriptLaunchCaptureTests: XCTestCase {
         let commands = try zip(names, controls).map { name, control in
             let arguments = ProgramCaptureTestSupport.luaArguments(try control.holdCommand())
             return """
-            omniwm.command('\(name)', function()
-                omniwm.launch(\(arguments), function(result) assert(result.status == 'exited') end)
+            galene.command('\(name)', function()
+                galene.launch(\(arguments), function(result) assert(result.status == 'exited') end)
             end)
             """
         }
         try await fixture.load((commands + [
             """
-            omniwm.command('\(refused)', function()
-                omniwm.launch({ '\(invalid)' }, function() error('refused launch delivered') end)
-                omniwm.dispatch(omniwm.cmd.switchWorkspace('\(fixture.destination)'))
+            galene.command('\(refused)', function()
+                galene.launch({ '\(invalid)' }, function() error('refused launch delivered') end)
+                galene.dispatch(galene.cmd.switchWorkspace('\(fixture.destination)'))
             end)
             """,
             fixture.moveCommand(progress)
@@ -161,14 +161,14 @@ final class ConfigScriptLaunchCaptureTests: XCTestCase {
         let command = try ProgramCaptureTestSupport.command(["literal", String(code), String(UInt8.max)])
         let arguments = ProgramCaptureTestSupport.luaArguments(command)
         try await fixture.load("""
-        omniwm.command('\(capture)', function()
-            omniwm.launch(\(arguments), function(result)
+        galene.command('\(capture)', function()
+            galene.launch(\(arguments), function(result)
                 assert(result.status == 'exited' and result.code == \(code))
                 assert(result.stderr == string.char(\(UInt8.max)) and result.stdout == '')
-                omniwm.store.set('\(completed)', true)
+                galene.store.set('\(completed)', true)
             end)
         end)
-        omniwm.command('\(fill)', function() end)
+        galene.command('\(fill)', function() end)
         """)
         let queue = try fixture.queue
         let reference = try fixture.function(capture)
@@ -205,13 +205,13 @@ final class ConfigScriptLaunchCaptureTests: XCTestCase {
         local function next(result)
             assert(result.status == 'launch-failed')
             completed += 1
-            omniwm.store.set('\(count)', completed)
-            omniwm.launch({ '\(missing)' }, next)
+            galene.store.set('\(count)', completed)
+            galene.launch({ '\(missing)' }, next)
             if completed == \(limit) then
-                omniwm.dispatch(omniwm.cmd.switchWorkspace('\(fixture.destination)'))
+                galene.dispatch(galene.cmd.switchWorkspace('\(fixture.destination)'))
             end
         end
-        omniwm.command('\(name)', function() omniwm.launch({ '\(missing)' }, next) end)
+        galene.command('\(name)', function() galene.launch({ '\(missing)' }, next) end)
         """)
         fixture.press(name)
         try await fixture.park()
@@ -295,8 +295,8 @@ extension ConfigScriptLaunchCaptureTests {
 
         func moveCommand(_ name: String) -> String {
             """
-            omniwm.command('\(name)', function()
-                omniwm.dispatch(omniwm.cmd.switchWorkspace('\(destination)'))
+            galene.command('\(name)', function()
+                galene.dispatch(galene.cmd.switchWorkspace('\(destination)'))
             end)
             """
         }

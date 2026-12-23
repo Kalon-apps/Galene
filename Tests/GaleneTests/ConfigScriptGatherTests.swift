@@ -28,7 +28,7 @@ final class ConfigScriptGatherTests: XCTestCase {
     }
 
     private func staged(_ body: String, in fixture: ConfigScriptWindowFixture) async throws -> [ConfigScriptDispatch] {
-        let source = "omniwm.command('Stage', function() \(body) end)"
+        let source = "galene.command('Stage', function() \(body) end)"
         let result = try await ConfigScriptLoader().evaluate(Data(source.utf8), hyperMask: 0)
         let vm = try XCTUnwrap(result.generation)
         let stage = try XCTUnwrap(result.namedCommands.first)
@@ -37,7 +37,7 @@ final class ConfigScriptGatherTests: XCTestCase {
 
     private func gather(_ ids: [String], from reach: String? = nil) -> String {
         let list = ids.map { "'\($0)'" }.joined(separator: ", ")
-        return "omniwm.dispatch('window', 'gather', { \(list) }\(reach.map { ", '\($0)'" } ?? ""))"
+        return "galene.dispatch('window', 'gather', { \(list) }\(reach.map { ", '\($0)'" } ?? ""))"
     }
 
     private func perform(
@@ -101,11 +101,11 @@ final class ConfigScriptGatherTests: XCTestCase {
         let fixture = try await scene()
         let base = fixture.base
         let one = base.workspace("1")
-        try await fixture.load("omniwm.command('Idle', function() end)")
+        try await fixture.load("galene.command('Idle', function() end)")
         let queue = try XCTUnwrap(fixture.script.callbackQueue)
         let commands = try await staged(
             gather([fixture.id(3), fixture.id(1)]) +
-                " omniwm.dispatch('window', 'move-column-to-first', '\(fixture.id(4))')",
+                " galene.dispatch('window', 'move-column-to-first', '\(fixture.id(4))')",
             in: fixture
         )
         XCTAssertEqual(commands.count, 2)
@@ -183,15 +183,15 @@ final class ConfigScriptGatherTests: XCTestCase {
     func testTheHostTakesAListOfIDsAndAnOptionalReach() async throws {
         let fixture = try await scene()
         let id = fixture.id(1)
-        let defaulted = try await staged("omniwm.dispatch('window', 'gather', { '\(id)' }, nil)", in: fixture)
+        let defaulted = try await staged("galene.dispatch('window', 'gather', { '\(id)' }, nil)", in: fixture)
         guard case let .gather(request)? = defaulted.first?.operation else { return XCTFail("Expected a gather") }
         XCTAssertEqual(request.reach, .workspace)
         for body in [
-            "omniwm.dispatch('window', 'gather', 'workspace', '\(id)')",
-            "omniwm.dispatch('window', 'gather', '\(id)')",
-            "omniwm.dispatch('window', 'focus', { '\(id)' })",
-            "omniwm.dispatch('window', 'gather', {})",
-            "omniwm.dispatch('window', 'gather', { '\(id)' }, 'workspace', 'extra')"
+            "galene.dispatch('window', 'gather', 'workspace', '\(id)')",
+            "galene.dispatch('window', 'gather', '\(id)')",
+            "galene.dispatch('window', 'focus', { '\(id)' })",
+            "galene.dispatch('window', 'gather', {})",
+            "galene.dispatch('window', 'gather', { '\(id)' }, 'workspace', 'extra')"
         ] {
             do {
                 _ = try await staged(body, in: fixture)

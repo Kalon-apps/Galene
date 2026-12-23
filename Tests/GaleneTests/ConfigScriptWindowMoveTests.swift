@@ -309,12 +309,12 @@ final class ConfigScriptWindowMoveTests: XCTestCase {
     func testLuauStagesDestinationTablesOnlyInTheDestinationPosition() async throws {
         let id = ConfigScriptWindowID.string(WindowToken(pid: getpid(), windowId: 1), session: .random())
         let source = """
-        omniwm.command('Move', function()
-            omniwm.dispatch('window', 'move-to-workspace', '\(id)', {
+        galene.command('Move', function()
+            galene.dispatch('window', 'move-to-workspace', '\(id)', {
                 neighbor = 'right', fallbackNeighbor = 'down', of = '2', fromEdge = true, column = 1,
             })
         end)
-        omniwm.command('Bad', function() omniwm.dispatch('window', 'close', '\(id)', {}) end)
+        galene.command('Bad', function() galene.dispatch('window', 'close', '\(id)', {}) end)
         """
         let result = try await ConfigScriptLoader().evaluate(Data(source.utf8), hyperMask: 0)
         let vm = try XCTUnwrap(result.generation)

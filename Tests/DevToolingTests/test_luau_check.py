@@ -31,7 +31,7 @@ class LuauCheckGateTests(unittest.TestCase):
         self.root = Path(raw.name)
         self.recipes = ["local a = 1\n", "local b = 2\n"]
         self.clean = {"ok.luau": "--!strict\nlocal x = 1\n"}
-        self.rejected = {"typo.luau": "--!strict\nlocal wm = omniwm\nwm.cmd.focuss()\n"}
+        self.rejected = {"typo.luau": "--!strict\nlocal wm = galene\nwm.cmd.focuss()\n"}
         self.rejections = {"typo.luau": "Key 'focuss' not found"}
         for folder, files in (("clean", self.clean), ("rejected", self.rejected)):
             (self.root / folder).mkdir()

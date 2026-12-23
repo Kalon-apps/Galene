@@ -73,7 +73,7 @@ final class AlignColumnCommandTests: XCTestCase {
 
     func testAlignmentCommandsAreCallableFromLuau() async throws {
         let source = alignments.enumerated().map { index, entry in
-            "omniwm.keymap.set('Hyper+\(index + 1)', omniwm.cmd.alignColumn('\(entry.alignment.rawValue)'))"
+            "galene.keymap.set('Hyper+\(index + 1)', galene.cmd.alignColumn('\(entry.alignment.rawValue)'))"
         }.joined(separator: "\n")
         let evaluation = try await ConfigScriptLoader().evaluate(
             Data(source.utf8), hyperMask: HyperKeyModifiers.default.carbonMask
@@ -87,7 +87,7 @@ final class AlignColumnCommandTests: XCTestCase {
     func testOldCenterCommandIsRejectedByLuau() async throws {
         do {
             _ = try await ConfigScriptLoader().evaluate(
-                Data("omniwm.cmd.centerColumn()".utf8), hyperMask: HyperKeyModifiers.default.carbonMask
+                Data("galene.cmd.centerColumn()".utf8), hyperMask: HyperKeyModifiers.default.carbonMask
             )
             XCTFail("Expected centerColumn to be rejected")
         } catch let error as ConfigScriptError {
@@ -132,7 +132,7 @@ final class AlignColumnCommandTests: XCTestCase {
 
     func testCenterModeCommandsAreCallableFromLuau() async throws {
         let source = modes.enumerated().map { index, entry in
-            "omniwm.keymap.set('Hyper+\(index + 1)', omniwm.cmd.setCenterFocusedColumn('\(entry.word)'))"
+            "galene.keymap.set('Hyper+\(index + 1)', galene.cmd.setCenterFocusedColumn('\(entry.word)'))"
         }.joined(separator: "\n")
         let evaluation = try await ConfigScriptLoader().evaluate(
             Data(source.utf8), hyperMask: HyperKeyModifiers.default.carbonMask

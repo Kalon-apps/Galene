@@ -43,7 +43,7 @@ final class ConfigScriptTimerTests: XCTestCase {
             "for i = 1, \(limit + 1) do \(active) end"
         ]
         for statement in invalid {
-            let lines = ["local wm = omniwm", statement]
+            let lines = ["local wm = galene", statement]
             do {
                 _ = try await loader.evaluate(Data(lines.joined(separator: "\n").utf8), hyperMask: 0)
                 XCTFail(statement)
@@ -52,7 +52,7 @@ final class ConfigScriptTimerTests: XCTestCase {
             }
         }
         let valid = """
-        local wm = omniwm
+        local wm = galene
         assert(os.date("!%H:%M:%S", 0) == "00:00:00" and os.execute == nil and os.getenv == nil)
         for i = 1, \(limit) do
             local handle = \(active)
@@ -68,7 +68,7 @@ final class ConfigScriptTimerTests: XCTestCase {
 
     func testOneShotWithNoCommandsMakesNoMainDelivery() async throws {
         let loader = ConfigScriptLoader()
-        let source = "omniwm.timer({afterSeconds = \(interval)}, function() end)"
+        let source = "galene.timer({afterSeconds = \(interval)}, function() end)"
         let evaluation = try await loader.evaluate(Data(source.utf8), hyperMask: 0)
         let generation = try XCTUnwrap(evaluation.generation)
         let sleeper = ManualSleeper()
@@ -93,11 +93,11 @@ final class ConfigScriptTimerTests: XCTestCase {
         let script = controller(for: fixture, sleeper: sleeper)
         let missing = WorkspaceIDPolicy.lowestUnusedRawID(in: [fixture.origin, fixture.destination])
         let lines = [
-            "omniwm.timer({afterSeconds = \(interval)}, function(...)",
+            "galene.timer({afterSeconds = \(interval)}, function(...)",
             "    assert(select('#', ...) == 0)",
-            "    omniwm.dispatch(omniwm.cmd.switchWorkspace('\(fixture.destination)'))",
-            "    omniwm.dispatch(omniwm.cmd.switchWorkspace('\(missing)'))",
-            "    omniwm.dispatch(omniwm.cmd.switchWorkspace('\(fixture.origin)'))",
+            "    galene.dispatch(galene.cmd.switchWorkspace('\(fixture.destination)'))",
+            "    galene.dispatch(galene.cmd.switchWorkspace('\(missing)'))",
+            "    galene.dispatch(galene.cmd.switchWorkspace('\(fixture.origin)'))",
             "end)"
         ]
         let liveBeforeLoad = galene_config_live_vm_count()
@@ -126,9 +126,9 @@ final class ConfigScriptTimerTests: XCTestCase {
         let messages = expected.map(\.debugDescription).joined(separator: ", ")
         let load = try await fixture.load([
             "local messages = {\(messages)}", "local i = 0", "local handle",
-            "handle = omniwm.timer({everySeconds = \(interval)}, function()",
+            "handle = galene.timer({everySeconds = \(interval)}, function()",
             "    i += 1", "    if i == #messages then handle.cancel() end",
-            "    omniwm.notify(messages[i])", "end)"
+            "    galene.notify(messages[i])", "end)"
         ])
         let evaluation = try XCTUnwrap(load.result.get())
         let generation = try XCTUnwrap(evaluation.generation)
@@ -169,8 +169,8 @@ final class ConfigScriptTimerTests: XCTestCase {
         let script = controller(for: fixture, sleeper: sleeper)
         let mask = fixture.controller.settings.hyperKeyModifiers.carbonMask
         let statements = [
-            "omniwm.timer({everySeconds = \(interval)}, function()",
-            "    omniwm.dispatch(omniwm.cmd.switchWorkspace('\(fixture.destination)'))",
+            "galene.timer({everySeconds = \(interval)}, function()",
+            "    galene.dispatch(galene.cmd.switchWorkspace('\(fixture.destination)'))",
             "end)"
         ]
         let invalid = ConfigScriptLoad(versions: [:], result: .failure(.init(line: nil, message: "rejected edit")))
@@ -182,7 +182,7 @@ final class ConfigScriptTimerTests: XCTestCase {
         sleeper.resumeNext()
         await sleeper.waitForPendingSleeps(1)
         XCTAssertEqual(fixture.controller.activeWorkspace()?.name, fixture.destination)
-        let replacement = try await fixture.load(["omniwm.command('Replacement', function() end)"])
+        let replacement = try await fixture.load(["galene.command('Replacement', function() end)"])
         XCTAssertTrue(script.apply(replacement, hyperMask: mask))
         await first.value
         XCTAssertEqual(sleeper.pendingCount, 0)
@@ -210,10 +210,10 @@ final class ConfigScriptTimerTests: XCTestCase {
         let sleeper = ManualSleeper()
         let script = controller(for: fixture, sleeper: sleeper)
         let statements = [
-            "local handle = omniwm.timer({everySeconds = \(interval)}, function()",
-            "    omniwm.dispatch(omniwm.cmd.switchWorkspace('\(fixture.destination)'))",
+            "local handle = galene.timer({everySeconds = \(interval)}, function()",
+            "    galene.dispatch(galene.cmd.switchWorkspace('\(fixture.destination)'))",
             "    error('timer failed')", "end)",
-            "omniwm.command('Cancel timer', function() handle.cancel() end)"
+            "galene.command('Cancel timer', function() handle.cancel() end)"
         ]
         let load = try await fixture.load(statements)
         XCTAssertTrue(script.apply(load, hyperMask: fixture.controller.settings.hyperKeyModifiers.carbonMask))

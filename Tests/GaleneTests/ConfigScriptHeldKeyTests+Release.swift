@@ -8,16 +8,16 @@ import XCTest
 
 extension ConfigScriptHeldKeyTests {
     private static let sidedReleaseSource = """
-    omniwm.keymap.set("LeftShift+H", omniwm.cmd.focus("left"), { onRelease = true })
+    galene.keymap.set("LeftShift+H", galene.cmd.focus("left"), { onRelease = true })
     """
 
     func testNamedReleaseUsesThePressedBindingAfterModeExit() async throws {
         let fixture = Fixture(for: self)
         try await fixture.publish("""
-        omniwm.keymap.mode("pan")
-        omniwm.keymap.set("Shift+H", omniwm.cmd.focus("left"), { mode = "pan", onRelease = true })
-        omniwm.keymap.mode("other")
-        omniwm.keymap.set("H", omniwm.cmd.focus("right"), { mode = "other", onRelease = true })
+        galene.keymap.mode("pan")
+        galene.keymap.set("Shift+H", galene.cmd.focus("left"), { mode = "pan", onRelease = true })
+        galene.keymap.mode("other")
+        galene.keymap.set("H", galene.cmd.focus("right"), { mode = "other", onRelease = true })
         """)
         let original = try XCTUnwrap(KeySymbolMapper.fromHumanReadable("Shift+H"))
         let replacement = try XCTUnwrap(KeySymbolMapper.fromHumanReadable("H"))
@@ -106,7 +106,7 @@ extension ConfigScriptHeldKeyTests {
     func testLegacyWindowModeReleaseSurvivesEscape() async throws {
         let fixture = Fixture(for: self)
         try await fixture.publish("""
-        omniwm.keymap.set("Control+H", omniwm.cmd.focus("left"), { modeKey = "H", onRelease = true })
+        galene.keymap.set("Control+H", galene.cmd.focus("left"), { modeKey = "H", onRelease = true })
         """)
         XCTAssertTrue(fixture.center.setKeyboardMode(.window))
         fixture.play([.press(Self.key), .repeatPress(Self.key), .press(Self.escape), .release(Self.escape)])
@@ -120,9 +120,9 @@ extension ConfigScriptHeldKeyTests {
         let releases: [Input] = [.release(Self.key)]
         try await fixture.publish("""
         local count = 0
-        omniwm.keymap.mode("pan")
-        omniwm.keymap.set("H", function() count += 1 end, { mode = "pan", onRelease = true })
-        omniwm.command("Check", function() assert(count == \(releases.count)) end)
+        galene.keymap.mode("pan")
+        galene.keymap.set("H", function() count += 1 end, { mode = "pan", onRelease = true })
+        galene.command("Check", function() assert(count == \(releases.count)) end)
         """)
         let check = try XCTUnwrap(fixture.script.acceptedCommands.first { $0.name == "Check" })
         let queue = try XCTUnwrap(fixture.script.callbackQueue)
@@ -150,8 +150,8 @@ extension ConfigScriptHeldKeyTests {
         let fixture = Fixture(for: self)
         let bundleID = "test.galene.held-key.release-lifetime"
         try await fixture.publish("""
-        omniwm.keymap.mode("pan")
-        omniwm.keymap.set("H", omniwm.act.openApp("\(bundleID)"), { mode = "pan", onRelease = true })
+        galene.keymap.mode("pan")
+        galene.keymap.set("H", galene.act.openApp("\(bundleID)"), { mode = "pan", onRelease = true })
         """)
         try fixture.selectMode("pan")
         var commands: [HotkeyCommand] = []
@@ -171,8 +171,8 @@ extension ConfigScriptHeldKeyTests {
     func testCarbonDispatchDefersReleaseAndPreservesOrdinaryRepeat() async throws {
         let fixture = Fixture(for: self)
         try await fixture.publish("""
-        omniwm.keymap.set("Control+H", omniwm.cmd.focus("left"), { onRelease = true })
-        omniwm.keymap.set("Control+J", omniwm.cmd.focus("right"))
+        galene.keymap.set("Control+H", galene.cmd.focus("left"), { onRelease = true })
+        galene.keymap.set("Control+J", galene.cmd.focus("right"))
         """)
         let release = try recordCarbonBinding(.focus(.left), in: fixture)
         let ordinary = try recordCarbonBinding(.focus(.right), in: fixture)
@@ -203,7 +203,7 @@ extension ConfigScriptHeldKeyTests {
 
     func testCarbonReleaseRetiresOnIdenticalSuccessfulReloadOnly() async throws {
         let fixture = Fixture(for: self)
-        let source = "omniwm.keymap.set('Control+H', omniwm.cmd.focus('left'), { onRelease = true })"
+        let source = "galene.keymap.set('Control+H', galene.cmd.focus('left'), { onRelease = true })"
         try await fixture.publish(source)
         let chord = try recordCarbonBinding(.focus(.left), in: fixture)
         var delivered: [HotkeyInvocation] = []
