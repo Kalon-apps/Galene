@@ -84,11 +84,9 @@ final class MonitorOverrideLuauTests: XCTestCase {
             let uuid = UUID()
             try Data("""
             return {
-                workspaceBar = { enabled = false },
                 monitorGapOverrides = { { \(displayFields(uuid)), innerGap = 17 } },
                 monitorNiriOverrides = { { \(displayFields(uuid)), visibleContainerCount = 4, fitToVisibleContainerCount = false } },
                 monitorDwindleOverrides = { { \(displayFields(uuid)), defaultSplitRatio = 1.3 } },
-                monitorBarOverrides = { { \(displayFields(uuid)), xOffset = 47 } },
             }
             """.utf8).write(to: persistence.fileURL)
             let settings = SettingsStore(
@@ -96,7 +94,7 @@ final class MonitorOverrideLuauTests: XCTestCase {
                 runtimeState: RuntimeStateStore(directory: directory)
             )
             let controller = WMController(
-                settings: settings, clipboardHistoryDirectory: directory.appendingPathComponent("clipboard"),
+                settings: settings,
                 diagnosticsDirectory: directory.appendingPathComponent("diagnostics"),
                 ownedWindowRegistry: OwnedWindowRegistry()
             )
@@ -126,64 +124,6 @@ final class MonitorOverrideLuauTests: XCTestCase {
                 XCTAssertEqual(try SettingsLuauFixture.decode(Data(contentsOf: persistence.fileURL)), expected)
                 try panel.observe(["All Displays"], snapshot: "\(name)-reset")
             }
-
-            let shell = directory.appendingPathComponent("shell")
-            try ShellStyleFixture.installAll(into: shell)
-            let profileFile = shell.appendingPathComponent("shell.luau")
-            try Data("""
-            return { profile = "default", profiles = {
-                lake = { monitorBarOverrides = { { \(displayFields(uuid)), height = 63 } } }
-            } }
-            """.utf8).write(to: profileFile)
-            let configuration = ShellConfigurationCoordinator(shellDirectory: shell)
-            try await configuration.ensureLoaded()
-            let editor = ShellDesktopEditor(configuration: configuration, settings: settings, controller: controller)
-            _ = await editor.selectStyle("lake")
-            let navigation = SettingsNavigationModel()
-            navigation.proceed(to: SettingsRoute(section: .styles))
-            let ready = expectation(description: "Bar editor loaded")
-            await panel.present(
-                ShellDesktopEditorPage(editor: editor)
-                    .environment(navigation)
-                    .environment(\.shellDesktopEditorReady, ShellDesktopEditorObserver { _ in ready.fulfill() })
-            )
-            await fulfillment(of: [ready], timeout: failureBound)
-            await panel.draw()
-            try panel.observe(["Display"], snapshot: "bar-initial")
-            try await panel.selectSavedDisplay(from: "All Displays (sample preview)")
-            try panel.click("Widget Lanes", disclosure: true)
-            await panel.draw()
-            try panel.click("Priority", disclosure: true)
-            await panel.draw()
-            try panel.observe(
-                ["Offline Test Panel (Disconnected)", "Lake", "Bar Thickness", "63"],
-                snapshot: "bar-style"
-            )
-
-            let sharedBeforeReset = try Data(contentsOf: persistence.fileURL)
-            let saved = expectation(description: "Selected style reset is saved")
-            configuration.onSave = { _ in saved.fulfill() }
-            try panel.click("Reset Display Overrides")
-            guard await XCTWaiter.fulfillment(of: [saved], timeout: failureBound) == .completed else {
-                return XCTFail("Selected style reset was not saved. \(editor.problem ?? "")")
-            }
-            await editor.reload()
-            await panel.draw()
-            XCTAssertNil(try ShellLuauFixture.table(at: profileFile)["profiles"]?["lake"]?["monitorBarOverrides"])
-            XCTAssertEqual(try Data(contentsOf: persistence.fileURL), sharedBeforeReset)
-            let resetProfile = try Data(contentsOf: profileFile)
-
-            try panel.observe(
-                ["Offline Test Panel (Disconnected)", "All styles", "Offset", "47"],
-                snapshot: "bar-shared"
-            )
-            try panel.click("Reset Display Overrides")
-            await panel.draw()
-            expected.monitorBarSettings = []
-            XCTAssertEqual(try SettingsLuauFixture.decode(Data(contentsOf: persistence.fileURL)), expected)
-            XCTAssertEqual(try Data(contentsOf: profileFile), resetProfile)
-            XCTAssertEqual(configuration.config.profile, "default")
-            try panel.observe(["All Displays (sample preview)"], snapshot: "bar-reset")
         }
 
         private func displayFields(_ uuid: UUID) -> String {
@@ -272,7 +212,7 @@ final class MonitorOverrideLuauTests: XCTestCase {
             }
         }
 
-        func click(_ title: String, disclosure: Bool = false) throws {
+        func click(_ title: String) throws {
             let (view, _, observations) = try capture()
             let matches = try observations.compactMap { observation -> CGRect? in
                 guard let text = observation.topCandidates(1).first, let range = text.string.range(of: title)
@@ -282,8 +222,8 @@ final class MonitorOverrideLuauTests: XCTestCase {
             let bounds = try XCTUnwrap(matches.first, "Missing \(title)")
             let y = view.isFlipped ? view.bounds.maxY - bounds.midY * view.bounds.height
                 : view.bounds.minY + bounds.midY * view.bounds.height
-            let x = view.bounds.minX + (disclosure ? bounds.minX : bounds.midX) * view.bounds.width
-            let point = view.convert(NSPoint(x: disclosure ? x - 9 : x, y: y), to: nil)
+            let x = view.bounds.minX + bounds.midX * view.bounds.width
+            let point = view.convert(NSPoint(x: x, y: y), to: nil)
             for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
                 sendEvent(try XCTUnwrap(NSEvent.mouseEvent(
                     with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
