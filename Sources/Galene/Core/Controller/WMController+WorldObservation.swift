@@ -21,6 +21,9 @@ extension WMController {
             windowSwitcherControllerStorage?.refreshWindows()
         }
         let changeSet = focusNotificationDispatcher.notifyFocusChangesIfNeeded()
+        if changeSet.focusChanged, hasWindowOrLayoutEventSubscribers {
+            requestWorkspaceBarRefresh()
+        }
         let selectionChanged = changeSet.workspaceChanged || changeSet.monitorChanged
         if selectionChanged {
             mouseEventHandler.cancelModifierMouseResize(settles: false)

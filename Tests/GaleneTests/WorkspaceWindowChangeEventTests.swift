@@ -43,7 +43,7 @@ final class WorkspaceWindowChangeEventTests: XCTestCase {
 
     func testNothingIsReportedWhenNoWindowChanged() async throws {
         let fixture = try await makeFixture()
-        open(floating, mode: .floating, in: fixture)
+        open(floating, mode: .floating, in: fixture.other, by: fixture)
         XCTAssertEqual(fixture.channels { fixture.controller.requestWorkspaceBarRefresh() }, [])
     }
 
@@ -52,7 +52,7 @@ final class WorkspaceWindowChangeEventTests: XCTestCase {
         let events = await fixture.bridge.stream(for: .layoutChanged)
         fixture.controller.surfaceReconciler.reconcileNow()
         _ = try await nextEvent(in: events)
-        open(floating, mode: .floating, in: fixture)
+        open(floating, mode: .floating, in: fixture.other, by: fixture)
         fixture.controller.surfaceReconciler.reconcileNow()
 
         _ = try await nextEvent(in: events) { event in
@@ -73,6 +73,53 @@ final class WorkspaceWindowChangeEventTests: XCTestCase {
         XCTAssertEqual(reported(\.isVisible, by: fixture), ["8"])
     }
 
+    func testKeyboardFocusIsReportedAlsoForAWindowOfAnExcludedApp() async throws {
+        let fixture = try await makeFixture()
+        let manager = fixture.controller.workspaceManager
+        for token in [excluded, floating] {
+            open(token, mode: token == floating ? .floating : .tiling, in: fixture.shown, by: fixture)
+            XCTAssertEqual(fixture.channels { manager.setManagedFocus(token, in: fixture.shown) }, everyChannel, "in")
+            XCTAssertEqual(
+                fixture.channels { manager.recordExternalFocus(pid: 893_004, windowId: nil) }, everyChannel, "away"
+            )
+            XCTAssertEqual(fixture.channels { manager.setManagedFocus(token, in: fixture.shown) }, everyChannel, "back")
+        }
+    }
+
+    func testAnAppThatQuitsAndOpensAgainOnItsWorkspaceIsReportedWithCountAndFocus() async throws {
+        let fixture = try await makeFixture()
+        let manager = fixture.controller.workspaceManager
+        let reconciler = fixture.controller.surfaceReconciler
+        let events = await fixture.bridge.stream(for: .layoutChanged)
+        func waitFor(total: Int, focused: Bool) async throws {
+            reconciler.reconcileNow()
+            _ = try await nextEvent(in: events) { event in
+                guard case let .workspaces(result) = event.result.payload,
+                      let place = result.workspaces.first(where: { $0.rawName == "8" })
+                else { return false }
+                return place.counts?.total == total && place.isFocused == focused && place.isVisible == true
+            }
+        }
+        for windowId in [893_201, 893_202] {
+            let token = WindowToken(pid: excluded.pid, windowId: windowId)
+            open(token, mode: .tiling, in: fixture.shown, by: fixture)
+            try await waitFor(total: 1, focused: false)
+            XCTAssertTrue(manager.setManagedFocus(token, in: fixture.shown))
+            try await waitFor(total: 1, focused: true)
+            _ = manager.removeWindow(pid: token.pid, windowId: token.windowId)
+            try await waitFor(total: 0, focused: false)
+        }
+    }
+
+    func testAWindowThatStartsToFloatIsReportedWhenItsAppIsExcluded() async throws {
+        let fixture = try await makeFixture()
+        open(excluded, mode: .tiling, in: fixture.shown, by: fixture)
+        XCTAssertEqual(
+            fixture.channels { fixture.controller.workspaceManager.setWindowMode(.floating, for: excluded) },
+            everyChannel
+        )
+    }
+
     private func reported(_ state: KeyPath<IPCWorkspaceQuerySnapshot, Bool?>, by fixture: Fixture) -> [String?] {
         IPCQueryRouter(controller: fixture.controller, appVersion: nil, sessionToken: "session")
             .workspacesResult(IPCQueryRequest(name: .workspaces)).workspaces
@@ -83,7 +130,10 @@ final class WorkspaceWindowChangeEventTests: XCTestCase {
         _ token: WindowToken, mode: TrackedWindowMode, in fixture: Fixture, line: UInt = #line
     ) {
         let manager = fixture.controller.workspaceManager
-        XCTAssertEqual(fixture.channels { open(token, mode: mode, in: fixture) }, everyChannel, "open", line: line)
+        XCTAssertEqual(
+            fixture.channels { open(token, mode: mode, in: fixture.other, by: fixture) },
+            everyChannel, "open", line: line
+        )
         XCTAssertEqual(
             fixture.channels { manager.setWorkspace(for: token, to: fixture.shown) }, everyChannel, "move", line: line
         )
@@ -93,9 +143,11 @@ final class WorkspaceWindowChangeEventTests: XCTestCase {
         )
     }
 
-    private func open(_ token: WindowToken, mode: TrackedWindowMode, in fixture: Fixture) {
+    private func open(
+        _ token: WindowToken, mode: TrackedWindowMode, in workspace: WorkspaceDescriptor.ID, by fixture: Fixture
+    ) {
         WindowAdmissionTestSupport.track(
-            token, in: fixture.other, bundleId: token == excluded ? "com.example.excluded" : "com.example.player",
+            token, in: workspace, bundleId: token.pid == excluded.pid ? "com.example.excluded" : "com.example.player",
             title: "Player", mode: mode, controller: fixture.controller
         )
     }

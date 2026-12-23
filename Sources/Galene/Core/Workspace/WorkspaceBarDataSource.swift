@@ -19,14 +19,18 @@ struct WorkspaceBarDataSource {
 
     private func workspaceItems(on monitor: Monitor) -> [WorkspaceBarItem] {
         let activeWorkspaceId = workspaceManager.activeWorkspace(on: monitor.id)?.id
+        let windowWithKeyboard = workspaceManager.nativeManagedFocusToken
         return workspaceManager.workspaces(on: monitor.id).map { workspace in
-            WorkspaceBarItem(
+            let allWindows = workspaceManager.windowQueries.windows(in: workspace.id)
+            let windowModes = Dictionary(uniqueKeysWithValues: allWindows.map { ($0.token, $0.mode) })
+            return WorkspaceBarItem(
                 id: workspace.id,
                 name: settings.workspaces.displayName(for: workspace.name),
                 rawName: workspace.name,
                 isFocused: workspace.id == activeWorkspaceId,
                 windows: windowItems(in: workspace.id),
-                allWindowTokens: Set(workspaceManager.windowQueries.tokens(in: workspace.id))
+                allWindowModes: windowModes,
+                windowWithKeyboard: windowWithKeyboard.flatMap { windowModes[$0] == nil ? nil : $0 }
             )
         }
     }
