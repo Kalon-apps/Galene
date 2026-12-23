@@ -163,6 +163,13 @@ final class WMController {
     @ObservationIgnored
     private(set) lazy var serviceLifecycleManager = ServiceLifecycleManager(controller: self)
     @ObservationIgnored
+    lazy var windowCloser = WindowCloser(system: .live(self))
+    /// Set by the running app only, so that a test can never close what is really in front.
+    @ObservationIgnored
+    var frontAppProvider: @MainActor () -> (pid: pid_t, bundleId: String?)? = { nil }
+    @ObservationIgnored
+    var hideApp: @MainActor (pid_t) -> Bool = { NSRunningApplication(processIdentifier: $0)?.hide() ?? false }
+    @ObservationIgnored
     private(set) var windowActionHandlerStorage: WindowActionHandler?
     var windowActionHandler: WindowActionHandler {
         if let windowActionHandlerStorage {

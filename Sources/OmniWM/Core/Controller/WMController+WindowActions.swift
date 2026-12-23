@@ -6,11 +6,30 @@ import Foundation
 import OmniWMIPC
 
 extension WMController {
+    /// Closes the window in front, and ends its app when that was the last one.
     func closeFocusedWindow() -> ExternalCommandResult {
-        guard let token = focusedManagedTokenForCommand(),
-              let handle = workspaceManager.handle(for: token)
-        else { return .notFound }
-        return windowActionHandler.closeWindow(handle: handle) ? .executed : .windowActionFailed
+        guard let target = frontTarget() else { return .notFound }
+        return windowCloser.close(target) ? .executed : .windowActionFailed
+    }
+
+    /// Puts the app in front away with everything it has open; it keeps running.
+    func hideFocusedApp() -> ExternalCommandResult {
+        guard let target = frontTarget(), target.pid != getpid() else { return .notFound }
+        return hideApp(target.pid) ? .executed : .windowActionFailed
+    }
+
+    /// The app in front counts, also when its window is one the window manager does not arrange.
+    private func frontTarget() -> WindowCloser.Target? {
+        let token = focusedManagedTokenForCommand()
+        if let front = frontAppProvider(), front.pid != token?.pid {
+            return .init(pid: front.pid, bundleId: front.bundleId, windowId: Self.focusedWindow(of: front.pid)?.windowId)
+        }
+        return token.map {
+            .init(
+                pid: $0.pid, bundleId: NSRunningApplication(processIdentifier: $0.pid)?.bundleIdentifier,
+                windowId: $0.windowId
+            )
+        }
     }
 
     func toggleFocusedWindowFloating() -> ExternalCommandResult {

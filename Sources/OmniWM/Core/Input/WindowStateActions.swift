@@ -11,6 +11,7 @@ extension IPCWindowStateCommand {
         switch self {
         case .toggleFloating: "Toggle Focused Window Floating"
         case .close: "Close Focused Window"
+        case .hideApp: "Hide Focused App"
         }
     }
 
@@ -29,6 +30,11 @@ extension IPCWindowStateCommand {
             id = "closeFocusedWindow"
             binding = .unassigned
             keywords = ["close", "quit", "window"]
+            category = .focus
+        case .hideApp:
+            id = "hideFocusedApp"
+            binding = .unassigned
+            keywords = ["hide", "background", "app"]
             category = .focus
         }
         return ActionCatalog.action(

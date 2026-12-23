@@ -25,6 +25,7 @@ extension ActionCatalog {
             ),
             IPCWindowStateCommand.toggleFloating.actionSpec(),
             IPCWindowStateCommand.close.actionSpec(),
+            IPCWindowStateCommand.hideApp.actionSpec(),
             openSettingsActionSpec,
             setWindowMarkActionSpec,
             removeWindowMarkActionSpec,

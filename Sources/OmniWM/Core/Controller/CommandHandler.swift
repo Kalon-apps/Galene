@@ -123,6 +123,7 @@ final class CommandHandler {
         case .rescueOffscreenWindows: return controller.rescueOffscreenWindows() > 0 ? .executed : .noChange
         case .windowState(.toggleFloating): return controller.toggleFocusedWindowFloating()
         case .windowState(.close): return controller.closeFocusedWindow()
+        case .windowState(.hideApp): return controller.hideFocusedApp()
         case let .scratchpad(action): return handler.perform(action, controller: controller)
         case .openSettings: controller.openSettings()
         case let .windowMark(action):

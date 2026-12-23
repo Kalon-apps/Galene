@@ -62,6 +62,8 @@ enum WindowAdmissionTestSupport {
         let handler = controller.axEventHandler
         // The windows of these tests do not exist for macOS, which would look like windows that just closed.
         handler.departures.isWindowGone = { _ in false }
+        // Nor may the real keyboard decide: here every app counts as chosen by the user.
+        handler.departures.secondsSinceUserInput = { 0 }
         handler.lifecycleQueries.query = { [weak handler] in handler?.windowInfoProvider($0) }
         handler.frameObservations.nativeDragQuery = { [weak handler] in handler?.windowInfoProvider($0) }
         return controller

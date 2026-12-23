@@ -1,0 +1,194 @@
+// SPDX-License-Identifier: GPL-2.0-only
+
+@testable import OmniWM
+import XCTest
+
+@MainActor
+final class WindowCloserTests: XCTestCase {
+    /// An app that behaves as told; `everyStep` runs with every step of the clock.
+    @MainActor
+    private final class App {
+        var windows: Set<Int> = [1]
+        var press = WindowCloser.Press.pressed
+        var closes = true
+        var quits = true
+        var answers = true
+        var running = true
+        var events: [String] = []
+        var elapsed = Duration.zero
+        var everyStep: (@MainActor (App) -> Void)?
+
+        lazy var closer = makeCloser()
+
+        private func makeCloser() -> WindowCloser { WindowCloser(system: .init(
+            pressClose: { [unowned self] target in
+                events.append("close")
+                if press == .pressed, closes, let id = target.windowId { windows.remove(id) }
+                return press
+            },
+            openWindows: { [unowned self] _ in windows },
+            answers: { [unowned self] _ in answers },
+            askToQuit: { [unowned self] _ in
+                events.append("ask")
+                if quits { running = false }
+            },
+            force: { [unowned self] _ in
+                events.append("force")
+                running = false
+            },
+            isRunning: { [unowned self] _ in running },
+            sleep: { [unowned self] duration in
+                elapsed += duration
+                everyStep?(self)
+                await Task.yield()
+            }
+        )) }
+
+        @discardableResult
+        func optionQ(bundleId: String? = "org.example.app", window: Int? = 1, pid: pid_t = 4242) async -> Bool {
+            let result = closer.close(.init(pid: pid, bundleId: bundleId, windowId: window))
+            await closer.running[pid]?.value
+            return result
+        }
+    }
+
+    func testTheLastWindowEndsTheApp() async {
+        let app = App()
+        let done = await app.optionQ()
+        XCTAssertTrue(done)
+        XCTAssertEqual(app.events, ["close", "ask"])
+    }
+
+    func testOtherWindowsKeepTheAppAlive() async {
+        let app = App()
+        app.windows = [1, 2]
+        await app.optionQ()
+        XCTAssertEqual(app.events, ["close"])
+        XCTAssertEqual(app.windows, [2])
+        XCTAssertTrue(app.running)
+    }
+
+    func testAnAppThatStaysWithoutAWindowIsForcedAfterAFewSeconds() async {
+        let app = App()
+        app.quits = false
+        await app.optionQ()
+        XCTAssertEqual(app.events, ["close", "ask", "force"])
+        XCTAssertEqual(app.elapsed, WindowCloser.stuckTime)
+    }
+
+    func testAFrozenAppIsForcedAlthoughItsWindowIsStillThere() async {
+        let app = App()
+        app.press = .noAnswer
+        app.answers = false
+        await app.optionQ()
+        XCTAssertEqual(app.events, ["close", "force"])
+        XCTAssertEqual(app.elapsed, WindowCloser.stuckTime)
+    }
+
+    func testASlowAppThatAnswersAgainIsNotForced() async {
+        let app = App()
+        app.closes = false
+        app.answers = false
+        app.everyStep = { if $0.elapsed == .seconds(3) { $0.answers = true } }
+        await app.optionQ()
+        XCTAssertEqual(app.events, ["close"])
+        XCTAssertTrue(app.running)
+    }
+
+    func testAnOpenSaveQuestionIsNeverForcedAway() async {
+        let app = App()
+        app.closes = false
+        app.everyStep = { $0.windows = [1, 9] }
+        await app.optionQ()
+        XCTAssertEqual(app.events, ["close"])
+        XCTAssertEqual(app.elapsed, WindowCloser.patience)
+        XCTAssertTrue(app.running)
+    }
+
+    func testAnsweringTheSaveQuestionEndsTheApp() async {
+        let app = App()
+        app.closes = false
+        app.everyStep = { $0.windows = $0.elapsed < .seconds(8) ? [1, 9] : [] }
+        await app.optionQ()
+        XCTAssertEqual(app.events, ["close", "ask"])
+    }
+
+    /// Otherwise closing the window later with the red button would end the app by surprise.
+    func testCancellingTheSaveQuestionForgetsTheWish() async {
+        let app = App()
+        app.closes = false
+        app.everyStep = {
+            $0.windows = $0.elapsed < .seconds(2) ? [1, 9] : $0.elapsed < .seconds(4) ? [1] : []
+        }
+        await app.optionQ()
+        XCTAssertEqual(app.events, ["close"])
+        XCTAssertTrue(app.running)
+    }
+
+    func testCancellingAQuestionAboutQuittingForgetsTheWish() async {
+        let app = App()
+        app.quits = false
+        app.everyStep = { $0.windows = $0.elapsed < .seconds(2) ? [9] : [] }
+        await app.optionQ()
+        XCTAssertEqual(app.events, ["close", "ask"])
+        XCTAssertTrue(app.running)
+    }
+
+    func testAnAppThatOpensAnotherWindowInsteadIsStillInUse() async {
+        let app = App()
+        app.closes = false
+        app.everyStep = { $0.windows = $0.elapsed < .seconds(3) ? [2] : [] }
+        await app.optionQ()
+        XCTAssertEqual(app.events, ["close"])
+        XCTAssertTrue(app.running)
+    }
+
+    func testAWindowWithoutACloseButtonEndsTheAppOnlyWhenItIsTheLast() async {
+        let last = App()
+        last.press = .noButton
+        await last.optionQ()
+        XCTAssertEqual(last.events, ["close", "ask"])
+
+        let oneOfTwo = App()
+        oneOfTwo.press = .noButton
+        oneOfTwo.windows = [1, 2]
+        let done = await oneOfTwo.optionQ()
+        XCTAssertFalse(done)
+        XCTAssertEqual(oneOfTwo.events, ["close"])
+    }
+
+    func testAnAppInFrontWithoutWindowsEnds() async {
+        let app = App()
+        app.windows = []
+        await app.optionQ(window: nil)
+        XCTAssertEqual(app.events, ["ask"])
+    }
+
+    func testTheDesktopStaysWhileItsWindowsClose() async {
+        for id in ["com.apple.finder", "com.apple.dock", "com.apple.loginwindow", "com.apple.systemuiserver", "dev.dbar"] {
+            let app = App()
+            await app.optionQ(bundleId: id)
+            XCTAssertEqual(app.events, ["close"], id)
+            app.windows = []
+            let done = await app.optionQ(bundleId: id, window: nil)
+            XCTAssertFalse(done, id)
+            XCTAssertEqual(app.events, ["close"], id)
+        }
+        let own = App()
+        await own.optionQ(pid: getpid())
+        XCTAssertEqual(own.events, ["close"])
+        XCTAssertTrue(own.running)
+    }
+
+    func testHideReachesTheAppInFrontAndNeverTheWindowManager() {
+        let controller = WindowAdmissionTestSupport.controller(prefix: "WindowCloserTests")
+        var hidden: [pid_t] = []
+        controller.hideApp = { hidden.append($0); return true }
+        XCTAssertEqual(controller.commandHandler.performCommand(.windowState(.hideApp)), .notFound)
+        controller.frontAppProvider = { (4242, "org.example.app") }
+        XCTAssertEqual(controller.commandHandler.performCommand(.windowState(.hideApp)), .executed)
+        controller.frontAppProvider = { (getpid(), nil) }
+        XCTAssertEqual(controller.commandHandler.performCommand(.windowState(.hideApp)), .notFound)
+        XCTAssertEqual(hidden, [4242])
+    }
+}

@@ -25,6 +25,7 @@ constexpr std::array commandGroups{
     CommandGroup{"focusWindowInColumn", 22, false},
     CommandGroup{"focusWindowOrWorkspaceDown", 30, false},
     CommandGroup{"focusWindowOrWorkspaceUp", 28, false},
+    CommandGroup{"hideFocusedApp", 14, false},
     CommandGroup{"move", 4, false},
     CommandGroup{"moveColumn", 11, false},
     CommandGroup{"moveColumnToFirst", 20, false},

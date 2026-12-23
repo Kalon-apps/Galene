@@ -617,6 +617,7 @@ export type ConfigCommands = {
     read focusWindowInColumn: (window_index: string | number) -> ConfigAction,
     read focusWindowOrWorkspaceDown: () -> ConfigAction,
     read focusWindowOrWorkspaceUp: () -> ConfigAction,
+    read hideFocusedApp: () -> ConfigAction,
     read move: (direction: "left" | "right" | "up" | "down") -> ConfigAction,
     read moveColumn: (direction: "left" | "right" | "up" | "down") -> ConfigAction,
     read moveColumnToFirst: () -> ConfigAction,

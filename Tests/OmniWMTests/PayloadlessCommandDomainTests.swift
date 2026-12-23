@@ -44,6 +44,13 @@ final class PayloadlessCommandDomainTests: XCTestCase {
             binding: .unassigned,
             ipcName: .windowState(.close)
         )
+        try assertSpec(
+            command: .windowState(.hideApp),
+            id: "hideFocusedApp",
+            title: "Hide Focused App",
+            binding: .unassigned,
+            ipcName: .windowState(.hideApp)
+        )
         XCTAssertEqual(ActionCatalog.spec(for: "closeFocusedWindow")?.category, .focus)
     }
 

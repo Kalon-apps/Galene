@@ -105,6 +105,7 @@ toggle-window-mode
 exit-keyboard-mode
 toggle-focused-window-floating
 close-focused-window
+hide-focused-app
 scratchpad-assign
 scratchpad-toggle
 open-menu-anywhere

@@ -83,6 +83,7 @@ toggle-floating-focus
 rescue-offscreen-windows
 toggle-focused-window-floating
 close-focused-window
+hide-focused-app
 scratchpad-assign
 scratchpad-toggle
 open-menu-anywhere

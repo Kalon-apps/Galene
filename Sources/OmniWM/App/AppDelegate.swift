@@ -127,6 +127,9 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
             runtimeState: runtimeState
         )
         let controller = WMController(settings: settings)
+        controller.frontAppProvider = {
+            NSWorkspace.shared.frontmostApplication.map { ($0.processIdentifier, $0.bundleIdentifier) }
+        }
         controller.applyPersistedSettings(settings)
         controller.surfaceReconciler.replayInactiveDimmingRecords()
         startSystemPreferenceObservation(controller)
