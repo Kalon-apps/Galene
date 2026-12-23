@@ -74,6 +74,10 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func bootstrapApplication() {
+        if MeasuringRun.isOn {
+            finishBootstrap(runtimeState: RuntimeStateStore(directory: GaleneStoragePaths.live.stateDirectory))
+            return
+        }
         let checker = LaunchConflictChecker()
         LaunchConflictGate.run(
             scan: checker.scan,

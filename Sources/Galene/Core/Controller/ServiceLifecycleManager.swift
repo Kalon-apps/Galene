@@ -42,7 +42,7 @@ final class ServiceLifecycleManager {
     }
 
     func start() {
-        guard let controller, !isStoppingForUser, !quitRequested else { return }
+        guard let controller, !isStoppingForUser, !quitRequested, !MeasuringRun.isOn else { return }
         let initialPermissionGranted = AccessibilityPermissionMonitor.shared.isGranted
         controller.updateAccessibilityPermissionGranted(initialPermissionGranted)
         setupSeparateSpacesObserver()
@@ -89,6 +89,7 @@ final class ServiceLifecycleManager {
             return
         }
         guard !controller.hasStartedServices,
+              !MeasuringRun.isOn,
               controller.desiredEnabled,
               AccessibilityPermissionMonitor.shared.isGranted
         else { return }
