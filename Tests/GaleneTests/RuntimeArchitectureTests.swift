@@ -6572,7 +6572,7 @@ final class RuntimeArchitectureTests: XCTestCase {
         _ = controller.workspaceManager.focusWorkspace(named: "1")
         controller.niriLayoutHandler.enableNiriLayout()
         let metadata = ManagedReplacementMetadata(
-            bundleId: "com.omniwm.tests.tabs",
+            bundleId: "dev.galene.tests.tabs",
             workspaceId: workspaceId,
             mode: .tiling,
             role: kAXWindowRole as String,
@@ -7837,7 +7837,7 @@ final class RuntimeArchitectureTests: XCTestCase {
     }
 
     private static func nativeTabBundleId(pid: pid_t) -> String {
-        "com.omniwm.tests.native-tabs.\(pid)"
+        "dev.galene.tests.native-tabs.\(pid)"
     }
 
     private static func nativeTabFacts(

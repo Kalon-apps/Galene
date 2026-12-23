@@ -69,7 +69,7 @@ final class IPCResourceOwnershipTests: XCTestCase {
     }
 
     func testBindFailureDoesNotLeakDescriptors() throws {
-        let path = "/tmp/omniwm-ipc-\(UUID().uuidString.prefix(12))"
+        let path = "/tmp/galene-ipc-\(UUID().uuidString.prefix(12))"
         let listener = try IPCServer.makeListeningSocket(at: path)
         defer { unlink(path) }
         XCTAssertNotEqual(fcntl(listener.rawValue, F_GETFD), -1)

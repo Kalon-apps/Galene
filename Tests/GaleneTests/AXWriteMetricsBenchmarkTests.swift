@@ -6,7 +6,7 @@ import Foundation
 import Synchronization
 import XCTest
 
-#if OMNIWM_LIVE_CHECKS
+#if GALENE_LIVE_CHECKS
 
     final class AXWriteMetricsBenchmarkTests: XCTestCase {
         private final class StopSignal: Sendable {

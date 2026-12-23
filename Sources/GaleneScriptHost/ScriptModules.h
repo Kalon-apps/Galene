@@ -7,7 +7,7 @@
 
 namespace galene_detail {
 
-#if defined(DEBUG) || defined(OMNIWM_LIVE_CHECKS)
+#if defined(DEBUG) || defined(GALENE_LIVE_CHECKS)
 inline constexpr bool trackConfigMetrics = true;
 #else
 inline constexpr bool trackConfigMetrics = false;

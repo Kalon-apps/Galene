@@ -72,7 +72,7 @@ final class Issue626WindowOwnershipTests: XCTestCase {
         )
         let notifications = FocusNotificationRecorder()
         let observer = NotificationCenter.default.addObserver(
-            forName: .omniwmFocusChanged,
+            forName: .galeneFocusChanged,
             object: controller,
             queue: nil
         ) { notification in

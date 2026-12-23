@@ -68,7 +68,7 @@ final class ConfigScriptHeldKeyTests: XCTestCase {
 
     func testHeldCommandSurvivesReentrantRetirementDuringDelivery() async throws {
         let fixture = Fixture(for: self)
-        let bundleID = "test.omniwm.held-key.lifetime"
+        let bundleID = "test.galene.held-key.lifetime"
         try await fixture.publish("""
         omniwm.keymap.mode("pan")
         omniwm.keymap.set("H", omniwm.act.openApp("\(bundleID)"), { mode = "pan", repeatWhileHeld = true })

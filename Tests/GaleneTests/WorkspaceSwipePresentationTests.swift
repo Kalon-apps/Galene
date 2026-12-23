@@ -1453,7 +1453,7 @@ final class WorkspaceSwipePresentationTests: XCTestCase {
 
     private func titleMetadata(in workspaceId: WorkspaceDescriptor.ID, title: String) -> ManagedReplacementMetadata {
         ManagedReplacementMetadata(
-            bundleId: "org.omniwm.fixture.swipe-title", workspaceId: workspaceId, mode: .tiling,
+            bundleId: "dev.galene.fixture.swipe-title", workspaceId: workspaceId, mode: .tiling,
             role: kAXWindowRole as String, subrole: kAXStandardWindowSubrole as String, title: title
         )
     }

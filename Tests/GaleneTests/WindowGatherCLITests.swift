@@ -24,10 +24,10 @@ final class WindowGatherCLITests: XCTestCase {
             XCTAssertEqual(try parseGather(testCase.arguments), testCase.request, "\(testCase.arguments)")
         }
 
-        let text = try CLIParser.parse(arguments: ["omniwmctl", "window", "gather", "ow_a"])
+        let text = try CLIParser.parse(arguments: ["galenectl", "window", "gather", "ow_a"])
         XCTAssertEqual(text.outputFormat, .text)
         XCTAssertEqual(text.request.kind, .windowGather)
-        let json = try CLIParser.parse(arguments: ["omniwmctl", "window", "gather", "--json", "ow_a", "--from", "all"])
+        let json = try CLIParser.parse(arguments: ["galenectl", "window", "gather", "--json", "ow_a", "--from", "all"])
         XCTAssertEqual(json.outputFormat, .json)
         guard case let .windowGather(request) = json.request.payload else {
             throw TestFailure.unexpectedPayload
@@ -48,7 +48,7 @@ final class WindowGatherCLITests: XCTestCase {
             ["--mark", "editor"]
         ]
         for invocation in invocations {
-            XCTAssertThrowsError(try CLIParser.parse(arguments: ["omniwmctl", "window", "gather"] + invocation)) {
+            XCTAssertThrowsError(try CLIParser.parse(arguments: ["galenectl", "window", "gather"] + invocation)) {
                 XCTAssertEqual($0 as? CLIParseError, .usage(CLIParser.usageText), "\(invocation)")
             }
         }
@@ -57,7 +57,7 @@ final class WindowGatherCLITests: XCTestCase {
     func testHelpAndDiscoveryTablesShowTheGatherDescriptor() throws {
         let path = "window gather [--from workspace|monitor|all] <window-id>..."
         XCTAssertEqual(IPCAutomationManifest.windowGatherActionDescriptors.map(\.path), [path])
-        XCTAssertTrue(CLIParser.usageText.contains("  omniwmctl \(path)"))
+        XCTAssertTrue(CLIParser.usageText.contains("  galenectl \(path)"))
 
         let commands = IPCCommandsQueryResult(
             commands: [],
@@ -160,7 +160,7 @@ final class WindowGatherCLITests: XCTestCase {
     }
 
     private func parseGather(_ arguments: [String]) throws -> IPCWindowGatherRequest {
-        let parsed = try CLIParser.parse(arguments: ["omniwmctl", "window", "gather"] + arguments)
+        let parsed = try CLIParser.parse(arguments: ["galenectl", "window", "gather"] + arguments)
         guard case let .windowGather(request) = parsed.request.payload else {
             throw TestFailure.unexpectedPayload
         }

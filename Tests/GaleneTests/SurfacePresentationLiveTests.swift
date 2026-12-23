@@ -10,7 +10,7 @@ import QuartzCore
 import ScreenCaptureKit
 import XCTest
 
-#if OMNIWM_LIVE_CHECKS
+#if GALENE_LIVE_CHECKS
 
     private enum SurfaceMeasurement {
         static let onePixel: Double = 1
@@ -366,7 +366,7 @@ import XCTest
                 throw MissingTestPrerequisite("No measurable display is available")
             }
 
-            let requestedFrames = max(240, environmentInteger("OMNIWM_RAIL_MEASUREMENT_FRAMES", default: 900))
+            let requestedFrames = max(240, environmentInteger("GALENE_RAIL_MEASUREMENT_FRAMES", default: 900))
             let baseFrame = clientFrame(on: screen)
             let clientWindow = makeClientWindow(frame: baseFrame)
             let manager = TabRailManager()
@@ -433,7 +433,7 @@ import XCTest
             configuration.backgroundColor = output.backgroundColor
             configuration.ignoreShadowsDisplay = true
             configuration.shouldBeOpaque = true
-            if let directory = ProcessInfo.processInfo.environment["OMNIWM_SURFACE_MEASUREMENT_OUTPUT_DIR"],
+            if let directory = ProcessInfo.processInfo.environment["GALENE_SURFACE_MEASUREMENT_OUTPUT_DIR"],
                let image = try? await SCScreenshotManager.captureImage(
                    contentFilter: filter,
                    configuration: configuration
@@ -464,7 +464,7 @@ import XCTest
                 }
             }
 
-            let outputQueue = DispatchQueue(label: "com.omniwm.surface-presentation-capture", qos: .userInteractive)
+            let outputQueue = DispatchQueue(label: "dev.galene.surface-presentation-capture", qos: .userInteractive)
             let stream = SCStream(filter: filter, configuration: configuration, delegate: nil)
             try stream.addStreamOutput(output, type: .screen, sampleHandlerQueue: outputQueue)
             try await stream.startCapture()
@@ -862,7 +862,7 @@ import XCTest
         }
 
         private func writeBorderPresentationImage(_ image: CGImage, label: String) throws {
-            guard let directory = ProcessInfo.processInfo.environment["OMNIWM_SURFACE_MEASUREMENT_OUTPUT_DIR"] else {
+            guard let directory = ProcessInfo.processInfo.environment["GALENE_SURFACE_MEASUREMENT_OUTPUT_DIR"] else {
                 return
             }
             let representation = NSBitmapImageRep(cgImage: image)
@@ -970,10 +970,10 @@ import XCTest
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
             let data = try encoder.encode(report)
             let text = try XCTUnwrap(String(data: data, encoding: .utf8))
-            print("OMNIWM_SURFACE_MEASUREMENT_BEGIN \(label)")
+            print("GALENE_SURFACE_MEASUREMENT_BEGIN \(label)")
             print(text)
-            print("OMNIWM_SURFACE_MEASUREMENT_END \(label)")
-            if let directory = ProcessInfo.processInfo.environment["OMNIWM_SURFACE_MEASUREMENT_OUTPUT_DIR"] {
+            print("GALENE_SURFACE_MEASUREMENT_END \(label)")
+            if let directory = ProcessInfo.processInfo.environment["GALENE_SURFACE_MEASUREMENT_OUTPUT_DIR"] {
                 let url = URL(fileURLWithPath: directory, isDirectory: true)
                     .appendingPathComponent("\(label).json")
                 try FileManager.default.createDirectory(
@@ -1034,7 +1034,7 @@ import XCTest
             stream = SCStream(filter: filter, configuration: configuration, delegate: nil)
             try stream.addStreamOutput(
                 output, type: .screen,
-                sampleHandlerQueue: DispatchQueue(label: "com.omniwm.surface-presentation-watch", qos: .userInteractive)
+                sampleHandlerQueue: DispatchQueue(label: "dev.galene.surface-presentation-watch", qos: .userInteractive)
             )
         }
 

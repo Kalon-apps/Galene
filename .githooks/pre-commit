@@ -5,11 +5,11 @@ root="$(git rev-parse --show-toplevel)"
 cd "$root"
 git diff --cached --check
 
-export OMNIWM_DEV_TOOLS="${OMNIWM_DEV_TOOLS:-$root/.cache/flake-tools}"
-if [[ "$OMNIWM_DEV_TOOLS" != /* ]]; then
-  OMNIWM_DEV_TOOLS="$root/$OMNIWM_DEV_TOOLS"
+export GALENE_DEV_TOOLS="${GALENE_DEV_TOOLS:-$root/.cache/flake-tools}"
+if [[ "$GALENE_DEV_TOOLS" != /* ]]; then
+  GALENE_DEV_TOOLS="$root/$GALENE_DEV_TOOLS"
 fi
-tools="$OMNIWM_DEV_TOOLS/bin"
+tools="$GALENE_DEV_TOOLS/bin"
 python=python3
 if [ -x "$tools/python3" ]; then
   python="$tools/python3"

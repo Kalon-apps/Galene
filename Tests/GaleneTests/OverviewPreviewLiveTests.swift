@@ -9,7 +9,7 @@ import ScreenCaptureKit
 import Synchronization
 import XCTest
 
-#if OMNIWM_LIVE_CHECKS
+#if GALENE_LIVE_CHECKS
 
     @MainActor
     final class OverviewPreviewLiveTests: XCTestCase {

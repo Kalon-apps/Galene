@@ -51,7 +51,7 @@ static BOOL GaleneLayerMethodMatches(Method method, const char *returnType,
             strcmp([signature getArgumentTypeAtIndex:2], argumentType) == 0);
 }
 
-BOOL omniwm_layer_border_available(void) {
+BOOL galene_layer_border_available(void) {
     static dispatch_once_t onceToken;
     static BOOL available;
     dispatch_once(&onceToken, ^{
@@ -84,7 +84,7 @@ BOOL omniwm_layer_border_available(void) {
     return available;
 }
 
-NSObject *omniwm_layer_context_create(uint32_t connection, CALayer *layer) {
+NSObject *galene_layer_context_create(uint32_t connection, CALayer *layer) {
     Class contextClass = NSClassFromString(@"CAContext");
     if (![contextClass respondsToSelector:@selector(contextWithCGSConnection:options:)] ||
         ![contextClass instancesRespondToSelector:@selector(setLayer:)] ||
@@ -98,15 +98,15 @@ NSObject *omniwm_layer_context_create(uint32_t connection, CALayer *layer) {
     return (NSObject *)context;
 }
 
-void omniwm_layer_context_set_color_space(NSObject *context, CGColorSpaceRef colorSpace) {
+void galene_layer_context_set_color_space(NSObject *context, CGColorSpaceRef colorSpace) {
     ((id<GaleneLayerContext>)context).colorSpace = colorSpace;
 }
 
-void omniwm_layer_context_invalidate(NSObject *context) {
+void galene_layer_context_invalidate(NSObject *context) {
     [(id<GaleneLayerContext>)context invalidate];
 }
 
-void omniwm_window_manager_begin_coordinator_capture(void) {
+void galene_window_manager_begin_coordinator_capture(void) {
     SEL selector = @selector(performTransactionUsingBlock:);
     Method method = class_getInstanceMethod(NSClassFromString(@"NSWMWindowCoordinator"), selector);
     if (method == NULL || GaleneCoordinatorCaptureMethod != NULL ||
@@ -128,7 +128,7 @@ void omniwm_window_manager_begin_coordinator_capture(void) {
     }));
 }
 
-void omniwm_window_manager_end_coordinator_capture(void) {
+void galene_window_manager_end_coordinator_capture(void) {
     if (GaleneCoordinatorCaptureMethod == NULL) {
         return;
     }
@@ -150,7 +150,7 @@ static NSString *GaleneWindowManagerIdentifier(NSWindow *window) {
         : nil;
 }
 
-BOOL omniwm_window_manager_order(NSWindow *window, NSWindowOrderingMode place, uint32_t otherWindowID) {
+BOOL galene_window_manager_order(NSWindow *window, NSWindowOrderingMode place, uint32_t otherWindowID) {
     Class infoClass = NSClassFromString(@"WMWindowOrderingInfo");
     Class actionClass = NSClassFromString(@"WMWindowTransactionAction");
     void *coordinator = atomic_load_explicit(&GaleneCapturedWindowCoordinator, memory_order_acquire);

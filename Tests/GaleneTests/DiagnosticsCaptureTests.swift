@@ -35,12 +35,12 @@ final class DiagnosticsCaptureTests: XCTestCase {
     @MainActor
     func testConsumePendingReturnsNewestAndCapsRetention() throws {
         let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("omniwm-crash-test-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("galene-crash-test-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
 
         for index in 1 ... 7 {
-            let url = directory.appendingPathComponent("omniwm-crash-\(index).log", isDirectory: false)
+            let url = directory.appendingPathComponent("galene-crash-\(index).log", isDirectory: false)
             try "kind=fatal\nreason=boom\(index)\n".write(to: url, atomically: true, encoding: .utf8)
             try FileManager.default.setAttributes(
                 [.modificationDate: Date(timeIntervalSince1970: Double(1000 + index))],
@@ -50,7 +50,7 @@ final class DiagnosticsCaptureTests: XCTestCase {
 
         let pending = FatalCapture.consumePending(directory: directory)
         XCTAssertEqual(pending?.reason, "boom7")
-        XCTAssertEqual(pending?.url.lastPathComponent, "omniwm-crash-7.log")
+        XCTAssertEqual(pending?.url.lastPathComponent, "galene-crash-7.log")
         XCTAssertTrue(FileManager.default.fileExists(atPath: pending?.url.path ?? ""))
 
         let remaining = try FileManager.default

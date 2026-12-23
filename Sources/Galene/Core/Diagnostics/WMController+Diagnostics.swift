@@ -17,10 +17,10 @@ extension WMController {
     func writeDiagnosticsReport(traceLimit: Int = 200) throws -> URL {
         let directory = diagnosticsDirectory
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let filename = "omniwm-diagnostics-\(Int(Date().timeIntervalSince1970 * 1000)).log"
+        let filename = "galene-diagnostics-\(Int(Date().timeIntervalSince1970 * 1000)).log"
         let url = directory.appendingPathComponent(filename, isDirectory: false)
         try diagnosticsReportText(traceLimit: traceLimit).write(to: url, atomically: true, encoding: .utf8)
-        DiagnosticsRetention.wipe(directory: directory, prefixes: ["omniwm-diagnostics-"], except: [url])
+        DiagnosticsRetention.wipe(directory: directory, prefixes: ["galene-diagnostics-"], except: [url])
         return url
     }
 }

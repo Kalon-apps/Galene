@@ -9,7 +9,7 @@ import QuartzCore
 import ScreenCaptureKit
 import XCTest
 
-#if OMNIWM_LIVE_CHECKS
+#if GALENE_LIVE_CHECKS
 
     @MainActor
     final class OverviewLayerCompositorLiveTests: XCTestCase {
@@ -77,7 +77,7 @@ import XCTest
             XCTAssertEqual(bitmap.color(at: CGPoint(x: 70, y: 80)), .blue)
             XCTAssertEqual(bitmap.color(at: CGPoint(x: 710, y: 80)), .blue)
             XCTAssertFalse(panel.isKeyWindow)
-            if let path = ProcessInfo.processInfo.environment["OMNIWM_OVERVIEW_TEST_CAPTURE_PATH"] {
+            if let path = ProcessInfo.processInfo.environment["GALENE_OVERVIEW_TEST_CAPTURE_PATH"] {
                 let destination = try XCTUnwrap(CGImageDestinationCreateWithURL(
                     URL(fileURLWithPath: path) as CFURL, "public.png" as CFString, 1, nil
                 ))

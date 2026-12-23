@@ -78,22 +78,22 @@ final class WindowMoveIPCContractTests: XCTestCase {
         ]
 
         for invocation in invocations {
-            XCTAssertThrowsError(try CLIParser.parse(arguments: ["omniwmctl"] + invocation)) { error in
+            XCTAssertThrowsError(try CLIParser.parse(arguments: ["galenectl"] + invocation)) { error in
                 XCTAssertEqual(error as? CLIParseError, .usage(CLIParser.usageText))
             }
         }
     }
 
     func testHelpAndCompletionsExposeWindowMove() {
-        XCTAssertTrue(CLIParser.usageText.contains("omniwmctl window move-to-workspace <opaque-id> <workspace>"))
+        XCTAssertTrue(CLIParser.usageText.contains("galenectl window move-to-workspace <opaque-id> <workspace>"))
         XCTAssertTrue(
-            CLICompletionSelector.suggestions(words: ["omniwmctl", "window", ""])
+            CLICompletionSelector.suggestions(words: ["galenectl", "window", ""])
                 .contains("move-to-workspace")
         )
     }
 
     private func parseWindowRequest(_ arguments: [String]) throws -> IPCWindowRequest {
-        let parsed = try CLIParser.parse(arguments: ["omniwmctl"] + arguments)
+        let parsed = try CLIParser.parse(arguments: ["galenectl"] + arguments)
         guard case let .window(request) = parsed.request.payload else {
             throw TestFailure.unexpectedPayload
         }

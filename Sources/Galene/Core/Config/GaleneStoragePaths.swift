@@ -21,7 +21,7 @@ struct GaleneStoragePaths: Equatable {
         bundleIdentifier: String? = nil
     ) -> GaleneStoragePaths {
         let homeDirectory = homeDirectory.standardizedFileURL
-        let directoryName = bundleIdentifier == "com.barut.OmniWM.dev" ? "omniwm-dev" : "omniwm"
+        let directoryName = bundleIdentifier == "dev.galene.Galene.dev" ? "galene-dev" : "galene"
         return GaleneStoragePaths(
             configDirectory: directory(
                 environmentKey: "XDG_CONFIG_HOME",

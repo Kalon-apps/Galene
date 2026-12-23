@@ -7,7 +7,7 @@ import Foundation
 import GaleneScriptHost
 import XCTest
 
-#if OMNIWM_LIVE_CHECKS
+#if GALENE_LIVE_CHECKS
     private extension ConfigScriptGeneration {
         func profiledLoad(_ url: URL, hyperMask: UInt32) -> (ConfigScriptLoad, UInt64) {
             let start = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)

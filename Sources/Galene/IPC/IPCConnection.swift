@@ -34,7 +34,7 @@ actor IPCConnection {
     nonisolated let id = UUID()
 
     let ioQueue = DispatchSerialQueue(
-        label: "com.barut.OmniWM.ipc.connection",
+        label: "dev.galene.Galene.ipc.connection",
         qos: .userInitiated
     )
 

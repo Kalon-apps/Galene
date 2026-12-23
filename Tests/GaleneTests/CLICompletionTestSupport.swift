@@ -15,7 +15,7 @@ enum CLICompletionTestSupport {
         switch shell {
         case .zsh:
             executable = "/bin/zsh"
-            script = "omniwmctl __complete zsh \(words.count) \(encodedWords)"
+            script = "galenectl __complete zsh \(words.count) \(encodedWords)"
         case .bash:
             executable = "/bin/bash"
             script = "complete() { builtin complete \"$@\"; completion_command=\"$2\"; }; " + registration

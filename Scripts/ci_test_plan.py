@@ -28,7 +28,7 @@ DECLARATION = re.compile(r"^[ \t]*(?:@\w+[ \t]+)*((?:(?:public|package|internal|
                          re.MULTILINE)
 TOP_LEVEL = re.compile(r"^(?:@\w+(?:\([^)\n]*\))?[ \t]+)*((?:\w+[ \t]+)*)(?:\w+\(set\)[ \t]+)?(?:func|var|let)[ \t]", re.MULTILINE)
 IDENTIFIER = re.compile(r"\b[A-Z]\w+\b")
-LIVE = re.compile(r"^#if OMNIWM_LIVE_CHECKS\b", re.MULTILINE)
+LIVE = re.compile(r"^#if GALENE_LIVE_CHECKS\b", re.MULTILINE)
 SUITE_END = re.compile(r"Test Suite '(\w+)' (?:passed|failed) at")
 EXECUTED = re.compile(r"Executed \d+ tests?, .* in ([\d.]+) \(")
 

@@ -18,7 +18,7 @@ class SwiftTestRuleTests(unittest.TestCase):
         ]
 
     def test_no_test_skips_itself(self):
-        self.assertEqual(self.offenders(SKIP), [], "Fail with MissingTestPrerequisite, or gate on OMNIWM_LIVE_CHECKS")
+        self.assertEqual(self.offenders(SKIP), [], "Fail with MissingTestPrerequisite, or gate on GALENE_LIVE_CHECKS")
 
     def test_timeouts_use_a_named_value(self):
         self.assertEqual(self.offenders(LITERAL_TIMEOUT), [], "Bound waits with failureBound, or name the fixture input")

@@ -3,7 +3,7 @@
 include Scripts/dev-tools.env
 
 NIX_BUILD := nix --extra-experimental-features "nix-command flakes" build
-DEV_TOOLS := $(if $(OMNIWM_DEV_TOOLS),$(OMNIWM_DEV_TOOLS),$(CURDIR)/.cache/flake-tools)
+DEV_TOOLS := $(if $(GALENE_DEV_TOOLS),$(GALENE_DEV_TOOLS),$(CURDIR)/.cache/flake-tools)
 SWIFTFORMAT := $(DEV_TOOLS)/bin/swiftformat
 SWIFTLINT := $(DEV_TOOLS)/bin/swiftlint
 LUAU_CHECK := $(DEV_TOOLS)/bin/luau-check
@@ -55,13 +55,13 @@ build:
 run: dev-install
 
 dev-install:
-	./Scripts/omniwm-dev.sh install
+	./Scripts/galene-dev.sh install
 
 use-dev:
-	./Scripts/omniwm-dev.sh use dev
+	./Scripts/galene-dev.sh use dev
 
 use-release:
-	./Scripts/omniwm-dev.sh use release
+	./Scripts/galene-dev.sh use release
 
 test:
 	./Scripts/run-tests.sh
@@ -76,7 +76,7 @@ energy-profile:
 	./Scripts/energy-profile.sh
 
 test-skylight-live:
-	OMNIWM_LIVE_CHECKS=1 "$(SWIFT)" test --filter SkyLightNativeSpaceInventoryLiveTests/testLiveTransactionMoveIsObservedThroughWindowServerBounds
+	GALENE_LIVE_CHECKS=1 "$(SWIFT)" test --filter SkyLightNativeSpaceInventoryLiveTests/testLiveTransactionMoveIsObservedThroughWindowServerBounds
 
 release-check: luau-check
 

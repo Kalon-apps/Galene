@@ -39,8 +39,8 @@ SUITES = {
     "ThetaTests.swift": "internal final class ThetaTests: XCTestCase {}\nfinal class IotaTests: XCTestCase {}\n",
     "CounterSupport.swift": "struct CounterFixture {}\nprivate(set) var counter = 0\n",
     "CounterTests.swift": "final class CounterTests: XCTestCase {\n    let fixture = CounterFixture()\n}\n",
-    "LiveTests.swift": "#if OMNIWM_LIVE_CHECKS\nfinal class LiveTests: XCTestCase {}\n#endif\n",
-    "KappaTests.swift": "final class KappaTests: XCTestCase {\n    #if OMNIWM_LIVE_CHECKS\n    func testLive() {}\n    #endif\n}\n",
+    "LiveTests.swift": "#if GALENE_LIVE_CHECKS\nfinal class LiveTests: XCTestCase {}\n#endif\n",
+    "KappaTests.swift": "final class KappaTests: XCTestCase {\n    #if GALENE_LIVE_CHECKS\n    func testLive() {}\n    #endif\n}\n",
 }
 
 

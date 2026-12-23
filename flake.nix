@@ -61,7 +61,7 @@
                 owner = "luau-lang";
                 repo = "luau";
                 rev = builtins.elemAt vendoredLuau 1;
-                hash = pins.OMNIWM_LUAU_SOURCE_HASH;
+                hash = pins.GALENE_LUAU_SOURCE_HASH;
               }
             }"
           ];
@@ -80,11 +80,11 @@
         ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
           (releaseTool pkgs "swiftformat" pins.SWIFTFORMAT_VERSION
             "https://github.com/nicklockwood/SwiftFormat/releases/download/${pins.SWIFTFORMAT_VERSION}/swiftformat.zip"
-            pins.OMNIWM_SWIFTFORMAT_ZIP_SHA256
+            pins.GALENE_SWIFTFORMAT_ZIP_SHA256
           )
           (releaseTool pkgs "swiftlint" pins.SWIFTLINT_VERSION
             "https://github.com/realm/SwiftLint/releases/download/${pins.SWIFTLINT_VERSION}/portable_swiftlint.zip"
-            pins.OMNIWM_SWIFTLINT_ZIP_SHA256
+            pins.GALENE_SWIFTLINT_ZIP_SHA256
           )
         ];
     in
@@ -96,7 +96,7 @@
         in
         {
           default = pkgs.buildEnv {
-            name = "omniwm-dev-tools";
+            name = "galene-dev-tools";
             paths = tools pkgs;
           };
           inherit (pkgs) gettext;
@@ -111,7 +111,7 @@
         {
           default = nixpkgs.legacyPackages.${system}.mkShellNoCC {
             packages = [ devTools ];
-            OMNIWM_DEV_TOOLS = "${devTools}";
+            GALENE_DEV_TOOLS = "${devTools}";
           };
         }
       );

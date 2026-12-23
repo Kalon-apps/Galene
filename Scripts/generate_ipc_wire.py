@@ -226,7 +226,7 @@ def save_generated():
             body = '\n\n'.join(functions)
             imports = 'import GaleneAutomation\n' if automation_types.intersection(re.findall(r'\w+', body)) else ''
             path.write_text(header + imports + '\nextension IPCJSONWriter {\n' + body + '\n}\n')
-        tools = pathlib.Path(os.environ.get('OMNIWM_DEV_TOOLS') or root / '.cache/flake-tools')
+        tools = pathlib.Path(os.environ.get('GALENE_DEV_TOOLS') or root / '.cache/flake-tools')
         subprocess.run([str(tools / 'bin/swiftformat'), str(directory), '--config', str(root / '.swiftformat')], cwd=root, check=True, capture_output=True)
         expected = {path.name: path.read_text() for path in sorted(directory.glob('*.swift'))}
     existing = {path.name: path for path in models.glob('IPCJSONWriter+Models*.swift')}

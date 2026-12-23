@@ -208,7 +208,7 @@ class CIWorkflowTests(unittest.TestCase):
         self.assertIn("matrix: ${{ fromJSON(needs.changes.outputs.matrix) }}", self.jobs["test-group"])
         for value in ("./.github/actions/setup-swift", "./.github/actions/setup-lix", "Archive the test runtime",
                       "actions/upload-artifact@", "Compile the live checks",
-                      "run: OMNIWM_LIVE_CHECKS=1 ./Scripts/ci-build-tests.sh"):
+                      "run: GALENE_LIVE_CHECKS=1 ./Scripts/ci-build-tests.sh"):
             self.assertIn(value, self.jobs["verify"])
         for value in ("./.github/actions/setup-swift", "./.github/actions/setup-lix",
                       "actions/download-artifact@", "Restore the test runtime", "swift test --skip-build"):

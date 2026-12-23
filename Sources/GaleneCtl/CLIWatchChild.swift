@@ -149,9 +149,9 @@ enum CLIWatchChild {
 
     private static func childEnvironment(for event: IPCEventEnvelope) -> [String: String] {
         var environment = ProcessInfo.processInfo.environment
-        environment["OMNIWM_EVENT_CHANNEL"] = event.channel.rawValue
-        environment["OMNIWM_EVENT_KIND"] = event.result.kind.rawValue
-        environment["OMNIWM_EVENT_ID"] = event.id
+        environment["GALENE_EVENT_CHANNEL"] = event.channel.rawValue
+        environment["GALENE_EVENT_KIND"] = event.result.kind.rawValue
+        environment["GALENE_EVENT_ID"] = event.id
         return environment
     }
 
@@ -186,11 +186,11 @@ enum CLIWatchChild {
 
         switch result.terminationReason {
         case .exit:
-            message = "omniwmctl watch: child exited with status \(result.terminationStatus): \(commandText)\n"
+            message = "galenectl watch: child exited with status \(result.terminationStatus): \(commandText)\n"
         case .uncaughtSignal:
-            message = "omniwmctl watch: child terminated by signal \(result.terminationStatus): \(commandText)\n"
+            message = "galenectl watch: child terminated by signal \(result.terminationStatus): \(commandText)\n"
         case .unknown:
-            message = "omniwmctl watch: child terminated unexpectedly: \(commandText)\n"
+            message = "galenectl watch: child terminated unexpectedly: \(commandText)\n"
         }
 
         FileHandle.standardError.write(Data(message.utf8))

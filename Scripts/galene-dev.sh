@@ -2,16 +2,16 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DEV_APP_NAME="${OMNIWM_DEV_APP_NAME:-Galene Dev}"
-DEV_BUNDLE_ID="com.barut.OmniWM.dev"
-DEV_IDENTITY="${OMNIWM_SIGNING_IDENTITY:-Galene Dev}"
-INSTALL_DIR="${OMNIWM_DEV_INSTALL_DIR:-$HOME/Applications}"
-RELEASE_APP="${OMNIWM_RELEASE_APP:-/Applications/Galene.app}"
-RELEASE_BUNDLE_ID="com.barut.OmniWM"
+DEV_APP_NAME="${GALENE_DEV_APP_NAME:-Galene Dev}"
+DEV_BUNDLE_ID="dev.galene.Galene.dev"
+DEV_IDENTITY="${GALENE_SIGNING_IDENTITY:-Galene Dev}"
+INSTALL_DIR="${GALENE_DEV_INSTALL_DIR:-$HOME/Applications}"
+RELEASE_APP="${GALENE_RELEASE_APP:-/Applications/Galene.app}"
+RELEASE_BUNDLE_ID="dev.galene.Galene"
 DEV_APP="$INSTALL_DIR/$DEV_APP_NAME.app"
 
 fail() {
-  echo "omniwm-dev: $*" >&2
+  echo "galene-dev: $*" >&2
   exit 1
 }
 
@@ -26,7 +26,7 @@ validate_destination() {
   esac
   case "$INSTALL_DIR" in
     /*) ;;
-    *) fail "OMNIWM_DEV_INSTALL_DIR must be an absolute path" ;;
+    *) fail "GALENE_DEV_INSTALL_DIR must be an absolute path" ;;
   esac
   python3 - "$DEV_APP" "$RELEASE_APP" <<'PYTHON'
 import os
@@ -34,7 +34,7 @@ import sys
 
 dev, release = map(os.path.realpath, sys.argv[1:])
 if os.path.commonpath([dev, release]) in (dev, release):
-    sys.exit("omniwm-dev: development and release installation paths must not overlap")
+    sys.exit("galene-dev: development and release installation paths must not overlap")
 PYTHON
 }
 
@@ -61,7 +61,7 @@ function run(args) {
 JAVASCRIPT
 }
 
-wait_for_no_other_omniwm() {
+wait_for_no_other_galene() {
   local keep_pid="${1:-0}" pids status attempt
   for ((attempt = 0; attempt < 40; attempt++)); do
     if pids="$(pgrep -x Galene)"; then
@@ -82,20 +82,20 @@ seed_settings() {
     /*) ;;
     *) config_base="$HOME/.config" ;;
   esac
-  local source="$config_base/omniwm/settings.luau"
-  local destination="$config_base/omniwm-dev"
+  local source="$config_base/galene/settings.luau"
+  local destination="$config_base/galene-dev"
   if [ ! -e "$destination" ]; then
     mkdir -p "$destination"
     if [ -f "$source" ]; then
       cp -L "$source" "$destination/settings.luau"
-      echo "omniwm-dev: copied settings to $destination/settings.luau"
+      echo "galene-dev: copied settings to $destination/settings.luau"
     fi
   fi
 }
 
 open_copy() {
   local command=(open) key value
-  for key in XDG_CONFIG_HOME XDG_STATE_HOME OMNIWM_SOCKET; do
+  for key in XDG_CONFIG_HOME XDG_STATE_HOME GALENE_SOCKET; do
     if value="$(printenv "$key")"; then
       command+=(--env "$key=$value")
     fi
@@ -105,18 +105,18 @@ open_copy() {
 
 install_dev() {
   validate_destination
-  OMNIWM_APP_NAME="$DEV_APP_NAME" \
-  OMNIWM_BUNDLE_ID="$DEV_BUNDLE_ID" \
-  OMNIWM_SIGNING_IDENTITY="$DEV_IDENTITY" \
+  GALENE_APP_NAME="$DEV_APP_NAME" \
+  GALENE_BUNDLE_ID="$DEV_BUNDLE_ID" \
+  GALENE_SIGNING_IDENTITY="$DEV_IDENTITY" \
     "$ROOT_DIR/Scripts/package-app.sh" debug dev
 
   quit_other_copies >/dev/null
-  wait_for_no_other_omniwm
+  wait_for_no_other_galene
   seed_settings
   mkdir -p "$INSTALL_DIR"
   rm -rf "$DEV_APP"
   mv "$ROOT_DIR/dist/$DEV_APP_NAME.app" "$DEV_APP"
-  echo "omniwm-dev: installed $DEV_APP"
+  echo "galene-dev: installed $DEV_APP"
   open_copy "$DEV_APP"
 }
 
@@ -129,7 +129,7 @@ use_copy() {
   esac
   [ -d "$app" ] || fail "$app is missing; run 'make dev-install' to build Dev"
   keep_pid="$(quit_other_copies "$app")"
-  wait_for_no_other_omniwm "$keep_pid"
+  wait_for_no_other_galene "$keep_pid"
   open_copy "$app"
 }
 

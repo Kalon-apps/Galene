@@ -39,6 +39,10 @@ final class LaunchConflictCheckerTests: XCTestCase {
                 snapshot(pid: 151, executableName: "glide_server")
             ]),
             (.komorebi, [snapshot(pid: 152, executableName: "komorebi")]),
+            (.omniWM, [
+                snapshot(pid: 161, bundleIdentifier: "com.barut.OmniWM"),
+                snapshot(pid: 162, executableName: "OmniWM")
+            ]),
             (.parket, [
                 snapshot(pid: 153, bundleIdentifier: "com.parket.app"),
                 snapshot(pid: 154, executableName: "parket")
@@ -91,6 +95,7 @@ final class LaunchConflictCheckerTests: XCTestCase {
                 .glide,
                 .komorebi,
                 .nehir,
+                .omniWM,
                 .paneru,
                 .parket,
                 .rift,
@@ -113,7 +118,7 @@ final class LaunchConflictCheckerTests: XCTestCase {
             "bobrwm",
             "bobrwm-cli",
             "bobrwm-swipe",
-            "omniwmctl",
+            "galenectl",
             "Hammerspoon",
             "PaperWM",
             "skhd",
@@ -130,8 +135,8 @@ final class LaunchConflictCheckerTests: XCTestCase {
 
     func testMatcherRejectsBundleIdentifierCaseVariantsAndSubstringMatches() {
         let bundleIdentifiers = [
-            "COM.BARUT.OMNIWM",
-            "com.barut.OmniWM.helper",
+            "DEV.GALENE.GALENE",
+            "dev.galene.Galene.helper",
             "prefix.bobko.aerospace",
             "com.amethyst.Amethyst.beta",
             "dev.guria.nehirctl",
@@ -170,12 +175,12 @@ final class LaunchConflictCheckerTests: XCTestCase {
                     [
                         self.snapshot(
                             pid: 601,
-                            bundleIdentifier: "com.barut.OmniWM",
+                            bundleIdentifier: "dev.galene.Galene",
                             executableName: "Galene"
                         ),
                         self.snapshot(
                             pid: 602,
-                            bundleIdentifier: "com.barut.OmniWM",
+                            bundleIdentifier: "dev.galene.Galene",
                             executableName: "Galene"
                         )
                     ]
@@ -192,7 +197,7 @@ final class LaunchConflictCheckerTests: XCTestCase {
         let checker = LaunchConflictChecker(
             environment: .init(
                 applicationSnapshots: {
-                    [self.snapshot(pid: 701, bundleIdentifier: "com.barut.OmniWM")]
+                    [self.snapshot(pid: 701, bundleIdentifier: "dev.galene.Galene")]
                 },
                 processSnapshots: { _ in
                     [self.snapshot(pid: 701, executableName: "Galene")]

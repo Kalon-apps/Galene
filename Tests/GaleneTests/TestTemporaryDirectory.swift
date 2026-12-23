@@ -13,7 +13,7 @@ enum TestTemporaryDirectory {
     }
 
     private static let processRoot: URL = {
-        let name = "omniwm-tests-\(ProcessInfo.processInfo.processIdentifier)-\(UUID().uuidString)"
+        let name = "galene-tests-\(ProcessInfo.processInfo.processIdentifier)-\(UUID().uuidString)"
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(name, isDirectory: true)
         do {
             try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)

@@ -9,7 +9,7 @@ import SwiftUI
 import Vision
 import XCTest
 
-#if OMNIWM_LIVE_CHECKS
+#if GALENE_LIVE_CHECKS
 
     @MainActor
     final class SettingsUIRenderTests: XCTestCase {
@@ -374,7 +374,7 @@ import XCTest
                 }
             }
             XCTAssertGreaterThan(colors.count, 4, "\(name): the rendered image is empty or uniform")
-            if let path = ProcessInfo.processInfo.environment["OMNIWM_SETTINGS_SNAPSHOTS"] {
+            if let path = ProcessInfo.processInfo.environment["GALENE_SETTINGS_SNAPSHOTS"] {
                 let directory = URL(fileURLWithPath: path, isDirectory: true)
                 try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
                 try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))

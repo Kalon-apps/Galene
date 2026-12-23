@@ -1,3 +1,3 @@
 --!strict
-local wm = omniwm
+local wm = galene
 wm.act.open("com.apple.TextEdit")

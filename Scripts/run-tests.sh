@@ -8,8 +8,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-build_path="${OMNIWM_BUILD_PATH:-.build}"
-export OMNIWM_XCTEST_STAND_IN=1
+build_path="${GALENE_BUILD_PATH:-.build}"
+export GALENE_XCTEST_STAND_IN=1
 
 run() {
     local product="$1"
@@ -18,7 +18,7 @@ run() {
     "$build_path/debug/$product" "$@"
 }
 
-[[ "${1:-}" == "--self-test" ]] || { run omniwm-tests "$@"; exit; }
+[[ "${1:-}" == "--self-test" ]] || { run galene-tests "$@"; exit; }
 
 output="$(run stand-in-self-tests || true)"
 expected="$("$build_path/debug/stand-in-self-tests" --list | grep '^StandInFailingTests/')"

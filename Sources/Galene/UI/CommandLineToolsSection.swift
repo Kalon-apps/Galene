@@ -16,7 +16,7 @@ struct CommandLineToolsSection: View {
             case let .appManaged(url, onPath):
                 LabeledContent("Installed CLI", value: url.path)
                 if !onPath {
-                    SettingsCaption("Add the CLI directory to your PATH to use omniwmctl in Terminal.")
+                    SettingsCaption("Add the CLI directory to your PATH to use galenectl in Terminal.")
                 }
                 Button("Remove CLI from PATH…", action: remove)
             case let .notInstalled(url, _):
@@ -37,10 +37,10 @@ struct CommandLineToolsSection: View {
             status = current
             return
         }
-        var message = "Galene will create a symlink at \(linkURL.path) pointing to its bundled omniwmctl binary."
+        var message = "Galene will create a symlink at \(linkURL.path) pointing to its bundled galenectl binary."
         if !directoryOnPath {
             message += "\n\n\(linkURL.deletingLastPathComponent().path) is not currently in your PATH, "
-                + "so Terminal may not find `omniwmctl` until you add that directory."
+                + "so Terminal may not find `galenectl` until you add that directory."
         }
         guard confirm("Install CLI to PATH?", message, action: "Install") else { return }
         do {
@@ -53,7 +53,7 @@ struct CommandLineToolsSection: View {
     }
 
     private func remove() {
-        let message = "Galene will remove the symlink it created for `omniwmctl`."
+        let message = "Galene will remove the symlink it created for `galenectl`."
         guard confirm("Remove CLI from PATH?", message, action: "Remove") else { return }
         do {
             let result = try manager.removeInstalledCLI()
@@ -87,11 +87,11 @@ extension AppCLIInstallResult {
         case let .installed(linkURL, directoryOnPath),
              let .alreadyInstalled(linkURL, directoryOnPath):
             let state = directoryOnPath
-                ? "You can now run `omniwmctl` from Terminal."
-                : "Add \(linkURL.deletingLastPathComponent().path) to PATH before using `omniwmctl` in Terminal."
+                ? "You can now run `galenectl` from Terminal."
+                : "Add \(linkURL.deletingLastPathComponent().path) to PATH before using `galenectl` in Terminal."
             return "\(linkURL.path)\n\n\(state)"
         case let .homebrewManaged(linkURL):
-            return "Homebrew already manages `omniwmctl` at \(linkURL.path)."
+            return "Homebrew already manages `galenectl` at \(linkURL.path)."
         case let .notInstalled(linkURL):
             return "No Galene-managed CLI symlink was found at \(linkURL.path)."
         case let .removed(linkURL):

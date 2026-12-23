@@ -6,7 +6,7 @@ import GaleneLayerCorners
 
 extension NSWindow {
     func order(_ place: NSWindow.OrderingMode, directlyRelativeTo otherWindow: UInt32) {
-        guard !omniwm_window_manager_order(self, place, otherWindow) else { return }
+        guard !galene_window_manager_order(self, place, otherWindow) else { return }
         order(place, relativeTo: Int(otherWindow))
     }
 

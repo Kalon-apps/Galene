@@ -8,7 +8,7 @@ import QuartzCore
 import ScreenCaptureKit
 import XCTest
 
-#if OMNIWM_LIVE_CHECKS
+#if GALENE_LIVE_CHECKS
 
     @MainActor
     final class NativeBorderCompositorLiveTests: XCTestCase {
@@ -186,7 +186,7 @@ import XCTest
             let image = try await SCScreenshotManager.captureImage(
                 contentFilter: SCContentFilter(desktopIndependentWindow: window), configuration: capture
             )
-            if let directory = ProcessInfo.processInfo.environment["OMNIWM_SURFACE_MEASUREMENT_OUTPUT_DIR"] {
+            if let directory = ProcessInfo.processInfo.environment["GALENE_SURFACE_MEASUREMENT_OUTPUT_DIR"] {
                 let url = URL(fileURLWithPath: directory, isDirectory: true)
                     .appendingPathComponent("border-\(label).png")
                 try FileManager.default.createDirectory(

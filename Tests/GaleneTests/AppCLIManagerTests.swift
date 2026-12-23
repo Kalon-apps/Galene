@@ -16,7 +16,7 @@ final class AppCLIManagerTests: XCTestCase {
         let siblingBinDirectory = root.appendingPathComponent("home-other/bin", isDirectory: true)
         let userBinDirectory = homeDirectory.appendingPathComponent("bin", isDirectory: true)
         let bundleURL = root.appendingPathComponent("Galene.app", isDirectory: true)
-        let executableURL = bundleURL.appendingPathComponent("Contents/MacOS/omniwmctl")
+        let executableURL = bundleURL.appendingPathComponent("Contents/MacOS/galenectl")
         for directory in [
             homeDirectory,
             siblingBinDirectory,
@@ -41,13 +41,13 @@ final class AppCLIManagerTests: XCTestCase {
                 homeDirectoryURLProvider: { homeDirectory.standardizedFileURL },
                 homebrewLinkURLsProvider: { [] }
             )
-            let expectedLinkURL = expectedDirectory.standardizedFileURL.appendingPathComponent("omniwmctl")
+            let expectedLinkURL = expectedDirectory.standardizedFileURL.appendingPathComponent("galenectl")
 
             XCTAssertEqual(
                 try manager.installCLIToPATH(),
                 .installed(linkURL: expectedLinkURL, directoryOnPath: directoryOnPath)
             )
-            XCTAssertFalse(fileManager.fileExists(atPath: siblingBinDirectory.appendingPathComponent("omniwmctl").path))
+            XCTAssertFalse(fileManager.fileExists(atPath: siblingBinDirectory.appendingPathComponent("galenectl").path))
         }
     }
 
@@ -56,8 +56,8 @@ final class AppCLIManagerTests: XCTestCase {
             let fixture = try makeFixture()
             defer { try? FileManager.default.removeItem(at: fixture.root) }
             let destination = relative
-                ? "../../missing/omniwmctl"
-                : fixture.root.appendingPathComponent("missing/omniwmctl").path
+                ? "../../missing/galenectl"
+                : fixture.root.appendingPathComponent("missing/galenectl").path
             try FileManager.default.createSymbolicLink(
                 atPath: fixture.linkURL.path,
                 withDestinationPath: destination
@@ -83,7 +83,7 @@ final class AppCLIManagerTests: XCTestCase {
             let fixture = try makeFixture()
             defer { try? FileManager.default.removeItem(at: fixture.root) }
             let destination = relative
-                ? "../../Galene.app/Contents/MacOS/omniwmctl"
+                ? "../../Galene.app/Contents/MacOS/galenectl"
                 : fixture.executableURL.path
             try FileManager.default.createSymbolicLink(
                 atPath: fixture.linkURL.path,
@@ -150,7 +150,7 @@ final class AppCLIManagerTests: XCTestCase {
         let homeDirectory = root.appendingPathComponent("home", isDirectory: true)
         let binDirectory = homeDirectory.appendingPathComponent("bin", isDirectory: true)
         let bundleURL = root.appendingPathComponent("Galene.app", isDirectory: true)
-        let executableURL = bundleURL.appendingPathComponent("Contents/MacOS/omniwmctl")
+        let executableURL = bundleURL.appendingPathComponent("Contents/MacOS/galenectl")
         try fileManager.createDirectory(at: binDirectory, withIntermediateDirectories: true)
         try fileManager.createDirectory(
             at: executableURL.deletingLastPathComponent(),
@@ -168,7 +168,7 @@ final class AppCLIManagerTests: XCTestCase {
             root: root,
             manager: manager,
             executableURL: executableURL,
-            linkURL: binDirectory.appendingPathComponent("omniwmctl")
+            linkURL: binDirectory.appendingPathComponent("galenectl")
         )
     }
 }

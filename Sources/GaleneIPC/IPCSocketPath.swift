@@ -4,7 +4,7 @@
 import Foundation
 
 public enum IPCSocketPath {
-    public static let environmentKey = "OMNIWM_SOCKET"
+    public static let environmentKey = "GALENE_SOCKET"
     public static let secretSuffix = ".secret"
 
     public static func resolvedPath() -> String {
@@ -13,7 +13,7 @@ public enum IPCSocketPath {
         }
 
         return URL.applicationSupportDirectory
-            .appendingPathComponent("com.barut.OmniWM", isDirectory: true)
+            .appendingPathComponent("dev.galene.Galene", isDirectory: true)
             .appendingPathComponent("ipc.sock", isDirectory: false)
             .path
     }

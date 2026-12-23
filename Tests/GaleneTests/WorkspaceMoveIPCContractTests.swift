@@ -118,7 +118,7 @@ final class WorkspaceMoveIPCContractTests: XCTestCase {
         ]
 
         for invocation in invocations {
-            XCTAssertThrowsError(try CLIParser.parse(arguments: ["omniwmctl"] + invocation)) { error in
+            XCTAssertThrowsError(try CLIParser.parse(arguments: ["galenectl"] + invocation)) { error in
                 XCTAssertEqual(error as? CLIParseError, .usage(CLIParser.usageText))
             }
         }
@@ -127,16 +127,16 @@ final class WorkspaceMoveIPCContractTests: XCTestCase {
     func testHelpAndCompletionsExposeWorkspaceMoveContract() {
         XCTAssertTrue(
             CLIParser.usageText.contains(
-                "omniwmctl workspace move-to-monitor <workspace> <left|right|up|down> [--force]"
+                "galenectl workspace move-to-monitor <workspace> <left|right|up|down> [--force]"
             )
         )
 
         XCTAssertTrue(
-            CLICompletionSelector.suggestions(words: ["omniwmctl", "workspace", ""])
+            CLICompletionSelector.suggestions(words: ["galenectl", "workspace", ""])
                 .contains("move-to-monitor")
         )
         XCTAssertEqual(
-            Set(CLICompletionSelector.suggestions(words: ["omniwmctl", "workspace", "move-to-monitor", "S", ""])),
+            Set(CLICompletionSelector.suggestions(words: ["galenectl", "workspace", "move-to-monitor", "S", ""])),
             Set(["left", "right", "up", "down", "--force"])
         )
     }
@@ -208,16 +208,16 @@ final class WorkspaceMoveIPCContractTests: XCTestCase {
         ]
 
         for invocation in invocations {
-            XCTAssertThrowsError(try CLIParser.parse(arguments: ["omniwmctl"] + invocation)) { error in
+            XCTAssertThrowsError(try CLIParser.parse(arguments: ["galenectl"] + invocation)) { error in
                 XCTAssertEqual(error as? CLIParseError, .usage(CLIParser.usageText))
             }
         }
     }
 
     func testHelpAndCompletionsExposeWorkspaceRenameContract() {
-        XCTAssertTrue(CLIParser.usageText.contains("omniwmctl workspace rename <workspace> <display-name>"))
+        XCTAssertTrue(CLIParser.usageText.contains("galenectl workspace rename <workspace> <display-name>"))
 
-        XCTAssertTrue(CLICompletionSelector.suggestions(words: ["omniwmctl", "workspace", ""]).contains("rename"))
+        XCTAssertTrue(CLICompletionSelector.suggestions(words: ["galenectl", "workspace", ""]).contains("rename"))
     }
 
     func testWorkspaceMoveCompletionsTrackNonFlagPositionals() throws {
@@ -290,7 +290,7 @@ final class WorkspaceMoveIPCContractTests: XCTestCase {
     }
 
     private func parseWorkspaceRequest(_ arguments: [String]) throws -> IPCWorkspaceRequest {
-        let parsed = try CLIParser.parse(arguments: ["omniwmctl"] + arguments)
+        let parsed = try CLIParser.parse(arguments: ["galenectl"] + arguments)
         guard case let .workspace(request) = parsed.request.payload else {
             throw TestFailure.unexpectedPayload
         }
@@ -310,11 +310,11 @@ final class WorkspaceMoveIPCContractTests: XCTestCase {
 
     private func shellCompletions(shell: CLIShell, arguments: [String]) throws -> [[String]] {
         if shell == .nu {
-            return try NuCompletionTestSupport.completions(arguments.map { "omniwmctl \($0) " })
+            return try NuCompletionTestSupport.completions(arguments.map { "galenectl \($0) " })
         }
         return try arguments.map {
             try CLICompletionTestSupport.complete(
-                shell: shell, words: ["omniwmctl"] + $0.split(separator: " ").map(String.init) + [""]
+                shell: shell, words: ["galenectl"] + $0.split(separator: " ").map(String.init) + [""]
             )
         }
     }

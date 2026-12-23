@@ -24,11 +24,11 @@ enum FatalCapture {
 
     static func consumePending(directory: URL = GaleneStoragePaths.live.diagnosticsDirectory) -> PendingCrashReport? {
         let crashLogs = DiagnosticsFileScanner.scan(directory).filter {
-            $0.name.hasPrefix("omniwm-crash-") && $0.url.pathExtension == "log"
+            $0.name.hasPrefix("galene-crash-") && $0.url.pathExtension == "log"
         }
         guard let newest = crashLogs.first else { return nil }
         let keep = Set(crashLogs.prefix(retentionLimit).map(\.url))
-        DiagnosticsRetention.wipe(directory: directory, prefixes: ["omniwm-crash-"], except: keep)
+        DiagnosticsRetention.wipe(directory: directory, prefixes: ["galene-crash-"], except: keep)
         return PendingCrashReport(
             url: newest.url,
             reason: reason(in: newest.url),
@@ -101,7 +101,7 @@ private func crashReportURL() -> URL {
     let directory = FatalCapture.directory
     try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     return directory.appendingPathComponent(
-        "omniwm-crash-\(Int(Date().timeIntervalSince1970 * 1000)).log",
+        "galene-crash-\(Int(Date().timeIntervalSince1970 * 1000)).log",
         isDirectory: false
     )
 }

@@ -164,6 +164,6 @@ final class MonitorSetupGuideTests: XCTestCase {
 
     private func temporaryRoot() -> URL {
         FileManager.default.temporaryDirectory
-            .appendingPathComponent("omniwm-monitor-setup-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("galene-monitor-setup-\(UUID().uuidString)", isDirectory: true)
     }
 }

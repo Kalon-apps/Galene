@@ -2593,7 +2593,7 @@ final class FullRescanWindowAdmissionTests: XCTestCase {
     }
 
     private func replacementBundleId(_ pid: pid_t) -> String {
-        "com.omniwm.tests.deferred-replacement.\(pid)"
+        "dev.galene.tests.deferred-replacement.\(pid)"
     }
 
     private func replacementAppKitFrame() throws -> CGRect {

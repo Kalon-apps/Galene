@@ -40,7 +40,7 @@ final class AppRulesSidebarRowsTests: XCTestCase {
     }
 }
 
-#if OMNIWM_LIVE_CHECKS
+#if GALENE_LIVE_CHECKS
 
     @MainActor
     final class AppRulesInteractionTests: XCTestCase {

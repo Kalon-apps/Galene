@@ -55,7 +55,7 @@ final class ScratchpadCommandTests: XCTestCase {
 
     func testCLIParsesSlotAndRejectsOutOfRange() throws {
         let parsed = try CLIParser.parse(
-            arguments: ["omniwmctl", "command", "scratchpad", "toggle", "7"]
+            arguments: ["galenectl", "command", "scratchpad", "toggle", "7"]
         )
         guard case let .command(request) = parsed.request.payload else {
             return XCTFail("expected a command payload")
@@ -63,10 +63,10 @@ final class ScratchpadCommandTests: XCTestCase {
         XCTAssertEqual(request, .init(.scratchpad(.toggle(index: 7))))
 
         XCTAssertThrowsError(
-            try CLIParser.parse(arguments: ["omniwmctl", "command", "scratchpad", "toggle", "11"])
+            try CLIParser.parse(arguments: ["galenectl", "command", "scratchpad", "toggle", "11"])
         )
         XCTAssertThrowsError(
-            try CLIParser.parse(arguments: ["omniwmctl", "command", "scratchpad", "assign", "0"])
+            try CLIParser.parse(arguments: ["galenectl", "command", "scratchpad", "assign", "0"])
         )
     }
 

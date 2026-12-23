@@ -82,7 +82,7 @@ final class IPCResizeCommandTests: XCTestCase {
         for axis in axes {
             for operation in operations {
                 let parsed = try CLIParser.parse(
-                    arguments: ["omniwmctl", "command", "resize", axis.rawValue, operation.rawValue]
+                    arguments: ["galenectl", "command", "resize", axis.rawValue, operation.rawValue]
                 )
                 guard case let .command(request) = parsed.request.payload else {
                     return XCTFail("Expected command request")
@@ -109,7 +109,7 @@ final class IPCResizeCommandTests: XCTestCase {
 
         for arguments in invalidArguments {
             XCTAssertThrowsError(
-                try CLIParser.parse(arguments: ["omniwmctl", "command"] + arguments)
+                try CLIParser.parse(arguments: ["galenectl", "command"] + arguments)
             )
         }
     }
@@ -117,14 +117,14 @@ final class IPCResizeCommandTests: XCTestCase {
     func testHelpAndCompletionsExposeBothAxesAndOperations() {
         XCTAssertTrue(
             CLIParser.usageText.contains(
-                "omniwmctl command resize <horizontal|vertical> <grow|shrink>"
+                "galenectl command resize <horizontal|vertical> <grow|shrink>"
             )
         )
         let axes = ["horizontal", "vertical"]
-        XCTAssertEqual(Set(CLICompletionSelector.suggestions(words: ["omniwmctl", "command", "resize", ""])), Set(axes))
+        XCTAssertEqual(Set(CLICompletionSelector.suggestions(words: ["galenectl", "command", "resize", ""])), Set(axes))
         for axis in axes {
             XCTAssertEqual(
-                Set(CLICompletionSelector.suggestions(words: ["omniwmctl", "command", "resize", axis, ""])),
+                Set(CLICompletionSelector.suggestions(words: ["galenectl", "command", "resize", axis, ""])),
                 Set(["grow", "shrink"])
             )
         }

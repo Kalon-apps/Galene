@@ -4,7 +4,7 @@
 import Foundation
 
 struct TestWorker {
-    static let environmentKey = "OMNIWM_TEST_REPORT"
+    static let environmentKey = "GALENE_TEST_REPORT"
     static let defaultLimit: TimeInterval = 180
     private static let asyncSetUp = NSSelectorFromString("setUpWithCompletionHandler:")
     private static let asyncTearDown = NSSelectorFromString("tearDownWithCompletionHandler:")

@@ -36,8 +36,8 @@ class BorderLayerPanel: NSPanel {
     }
 
     init?(frame: CGRect, prefersNativeRim: Bool = BorderLayerPanel.nativeRimFollowsWindowCorners) {
-        usesNativeRim = prefersNativeRim && omniwm_layer_border_available()
-        omniwm_window_manager_begin_coordinator_capture()
+        usesNativeRim = prefersNativeRim && galene_layer_border_available()
+        galene_window_manager_begin_coordinator_capture()
         super.init(
             contentRect: frame.integral,
             styleMask: [.borderless, .nonactivatingPanel],
@@ -56,7 +56,7 @@ class BorderLayerPanel: NSPanel {
         animationBehavior = .none
         isRestorable = false
 
-        omniwm_window_manager_end_coordinator_capture()
+        galene_window_manager_end_coordinator_capture()
         borderLayer.actions = [
             "rimWidth": NSNull(), "rimColor": NSNull(), "rimOpacity": NSNull(), "cornerRadii": NSNull(),
             "bounds": NSNull(), "position": NSNull(), "contentsScale": NSNull()
@@ -79,7 +79,7 @@ class BorderLayerPanel: NSPanel {
 
     override func close() {
         if let layerContext {
-            omniwm_layer_context_invalidate(layerContext)
+            galene_layer_context_invalidate(layerContext)
             self.layerContext = nil
         }
         super.close()
@@ -164,7 +164,7 @@ class BorderLayerPanel: NSPanel {
     func setDisplayColorSpace(_ colorSpace: CGColorSpace?) {
         guard let layerContext, appliedColorSpace !== colorSpace else { return }
         appliedColorSpace = colorSpace
-        omniwm_layer_context_set_color_space(layerContext, colorSpace)
+        galene_layer_context_set_color_space(layerContext, colorSpace)
     }
 
     private func reassertPlacement() {

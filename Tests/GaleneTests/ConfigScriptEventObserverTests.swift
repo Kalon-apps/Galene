@@ -90,7 +90,7 @@ final class ConfigScriptEventObserverTests: XCTestCase {
             center.addObserver(
                 native,
                 selector: #selector(WorkspaceNotificationProbe.receive),
-                name: .omniwmFocusedWorkspaceChanged,
+                name: .galeneFocusedWorkspaceChanged,
                 object: controller
             )
         }

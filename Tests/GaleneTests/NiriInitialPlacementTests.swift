@@ -260,7 +260,7 @@ final class NiriInitialPlacementTests: XCTestCase {
         try fixture.focus(anchor)
         let original = try before.frame(for: anchor.token)
         let minimumWidth = original.width + fixture.controller.tabRailStyle.reservedWidth
-        let bundleId = "org.omniwm.fixture.minimum-width"
+        let bundleId = "dev.galene.fixture.minimum-width"
         let incoming = fixture.window(bundleId: bundleId)
         try await fixture.script.load("""
         omniwm.rule({bundleId = "\(bundleId)", minWidth = \(minimumWidth)})

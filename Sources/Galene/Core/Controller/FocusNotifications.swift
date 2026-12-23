@@ -21,9 +21,9 @@ enum GaleneFocusNotificationKey {
 }
 
 extension Notification.Name {
-    static let omniwmFocusChanged = Notification.Name("Galene.FocusChanged")
-    static let omniwmFocusedWorkspaceChanged = Notification.Name("Galene.FocusedWorkspaceChanged")
-    static let omniwmFocusedMonitorChanged = Notification.Name("Galene.FocusedMonitorChanged")
+    static let galeneFocusChanged = Notification.Name("Galene.FocusChanged")
+    static let galeneFocusedWorkspaceChanged = Notification.Name("Galene.FocusedWorkspaceChanged")
+    static let galeneFocusedMonitorChanged = Notification.Name("Galene.FocusedMonitorChanged")
 }
 
 @MainActor
@@ -87,7 +87,7 @@ final class FocusNotificationDispatcher {
             if let newWindowId = currentWindowId { info[GaleneFocusNotificationKey.newWindowId] = newWindowId }
 
             post(
-                .omniwmFocusChanged,
+                .galeneFocusChanged,
                 controller: controller,
                 info: info,
                 receiver: controller.scriptFocusObservers.window?.focusReceiver,
@@ -117,7 +117,7 @@ final class FocusNotificationDispatcher {
             if let newName { workspaceInfo[GaleneFocusNotificationKey.newWorkspaceName] = newName }
         }
         post(
-            .omniwmFocusedWorkspaceChanged,
+            .galeneFocusedWorkspaceChanged,
             controller: controller,
             info: workspaceInfo,
             receiver: controller.scriptFocusObservers.workspace?.focusReceiver,
@@ -141,7 +141,7 @@ final class FocusNotificationDispatcher {
             if let newName { monitorInfo[GaleneFocusNotificationKey.newMonitorName] = newName }
         }
         post(
-            .omniwmFocusedMonitorChanged,
+            .galeneFocusedMonitorChanged,
             controller: controller,
             info: monitorInfo,
             receiver: controller.scriptFocusObservers.monitor?.focusReceiver,

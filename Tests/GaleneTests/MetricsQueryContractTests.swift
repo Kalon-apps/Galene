@@ -16,7 +16,7 @@ final class MetricsQueryContractTests: XCTestCase {
     }
 
     func testParserBuildsTheMetricsQuery() throws {
-        let parsed = try CLIParser.parse(arguments: ["omniwmctl", "query", "metrics"])
+        let parsed = try CLIParser.parse(arguments: ["galenectl", "query", "metrics"])
         guard case let .query(request) = parsed.request.payload else {
             return XCTFail("Expected a query payload")
         }
@@ -26,7 +26,7 @@ final class MetricsQueryContractTests: XCTestCase {
     }
 
     func testCompletionsOfferTheMetricsQuery() {
-        XCTAssertTrue(CLICompletionSelector.suggestions(words: ["omniwmctl", "query", ""]).contains("metrics"))
+        XCTAssertTrue(CLICompletionSelector.suggestions(words: ["galenectl", "query", ""]).contains("metrics"))
     }
 
     func testMetricsResultRoundTripsOnTheWire() throws {

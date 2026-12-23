@@ -16,7 +16,7 @@ final class CaptureCLIContractTests: XCTestCase {
         ]
 
         for (arguments, expected) in cases {
-            let parsed = try CLIParser.parse(arguments: ["omniwmctl"] + arguments)
+            let parsed = try CLIParser.parse(arguments: ["galenectl"] + arguments)
             guard case let .capture(request) = parsed.request.payload else {
                 return XCTFail("Expected capture request for \(arguments)")
             }
@@ -39,22 +39,22 @@ final class CaptureCLIContractTests: XCTestCase {
         ]
 
         for arguments in invalidArguments {
-            XCTAssertThrowsError(try CLIParser.parse(arguments: ["omniwmctl"] + arguments)) { error in
+            XCTAssertThrowsError(try CLIParser.parse(arguments: ["galenectl"] + arguments)) { error in
                 XCTAssertEqual(error as? CLIParseError, .usage(CLIParser.usageText))
             }
         }
     }
 
     func testHelpAndCompletionsExposeCaptureContract() {
-        XCTAssertTrue(CLIParser.usageText.contains("omniwmctl capture start <trace|performance>"))
-        XCTAssertTrue(CLIParser.usageText.contains("omniwmctl capture stop"))
-        XCTAssertTrue(CLIParser.usageText.contains("omniwmctl capture status"))
+        XCTAssertTrue(CLIParser.usageText.contains("galenectl capture start <trace|performance>"))
+        XCTAssertTrue(CLIParser.usageText.contains("galenectl capture stop"))
+        XCTAssertTrue(CLIParser.usageText.contains("galenectl capture status"))
         XCTAssertEqual(
-            Set(CLICompletionSelector.suggestions(words: ["omniwmctl", "capture", ""])),
+            Set(CLICompletionSelector.suggestions(words: ["galenectl", "capture", ""])),
             Set(IPCAutomationManifest.captureActionDescriptors.map(\.name.rawValue))
         )
         XCTAssertEqual(
-            Set(CLICompletionSelector.suggestions(words: ["omniwmctl", "capture", "start", ""])),
+            Set(CLICompletionSelector.suggestions(words: ["galenectl", "capture", "start", ""])),
             Set([IPCCaptureProfile.trace.rawValue, IPCCaptureProfile.performance.rawValue])
         )
     }
@@ -79,7 +79,7 @@ final class CaptureCLIContractTests: XCTestCase {
             XCTAssertTrue(text.contains("performance"), format.rawValue)
             XCTAssertTrue(text.contains("2026-08-25T12:00:00Z"), format.rawValue)
             XCTAssertTrue(text.contains("trace"), format.rawValue)
-            XCTAssertTrue(text.contains("/tmp/omniwm-trace.json"), format.rawValue)
+            XCTAssertTrue(text.contains("/tmp/galene-trace.json"), format.rawValue)
             XCTAssertTrue(text.contains("2026-08-25T10:00:00Z"), format.rawValue)
             XCTAssertTrue(text.contains("2026-08-25T10:05:00Z"), format.rawValue)
         }
@@ -119,7 +119,7 @@ final class CaptureCLIContractTests: XCTestCase {
             XCTAssertTrue(text.hasPrefix("error: capture_state_conflict\n"), format.rawValue)
             XCTAssertTrue(text.contains("recording"), format.rawValue)
             XCTAssertTrue(text.contains("performance"), format.rawValue)
-            XCTAssertTrue(text.contains("/tmp/omniwm-trace.json"), format.rawValue)
+            XCTAssertTrue(text.contains("/tmp/galene-trace.json"), format.rawValue)
         }
     }
 
@@ -130,7 +130,7 @@ final class CaptureCLIContractTests: XCTestCase {
             startedAt: "2026-08-25T12:00:00Z",
             lastArtifact: IPCCaptureArtifact(
                 profile: .trace,
-                path: "/tmp/omniwm-trace.json",
+                path: "/tmp/galene-trace.json",
                 startedAt: "2026-08-25T10:00:00Z",
                 endedAt: "2026-08-25T10:05:00Z"
             )

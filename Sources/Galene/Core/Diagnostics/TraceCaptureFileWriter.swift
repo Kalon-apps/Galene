@@ -141,7 +141,7 @@ actor TraceCaptureFileWriter {
         let url = try writePartial(session: session, recorders: recorders)
         DiagnosticsRetention.wipe(
             directory: diagnosticsDirectory,
-            prefixes: ["omniwm-trace-"],
+            prefixes: ["galene-trace-"],
             except: [url]
         )
         return url
@@ -173,7 +173,7 @@ actor TraceCaptureFileWriter {
         automaticEvidence: String,
         endReport: String
     ) throws -> URL {
-        let filename = "omniwm-trace-\(milliseconds(session.startedAt))-\(milliseconds(endedAt)).log"
+        let filename = "galene-trace-\(milliseconds(session.startedAt))-\(milliseconds(endedAt)).log"
         let url = diagnosticsDirectory.appendingPathComponent(filename, isDirectory: false)
         try writeAtomically(to: url) { sink in
             try writeCapture(
@@ -202,9 +202,9 @@ actor TraceCaptureFileWriter {
         processResourceDelta: ProcessResourceDelta?,
         endReport: String
     ) throws -> URL {
-        let filename = "omniwm-performance-\(milliseconds(session.startedAt))-\(milliseconds(endedAt)).log"
+        let filename = "galene-performance-\(milliseconds(session.startedAt))-\(milliseconds(endedAt)).log"
         let url = diagnosticsDirectory.appendingPathComponent(filename, isDirectory: false)
-        try writeAtomically(to: url, temporaryPrefix: ".omniwm-performance-") { sink in
+        try writeAtomically(to: url, temporaryPrefix: ".galene-performance-") { sink in
             let writer = BoundedTraceWriter(sink: sink, reservedTailBytes: 0)
             _ = writer.appendLine("== Galene Performance Capture ==")
             _ = writer.appendLine("startedAt=\(session.startedAt.ISO8601Format())")
@@ -234,7 +234,7 @@ actor TraceCaptureFileWriter {
         }
         DiagnosticsRetention.wipe(
             directory: diagnosticsDirectory,
-            prefixes: ["omniwm-performance-"],
+            prefixes: ["galene-performance-"],
             except: [url],
             keepingNewest: Self.retainedPerformanceCaptures
         )
@@ -302,7 +302,7 @@ actor TraceCaptureFileWriter {
 
     private func writeAtomically(
         to destination: URL,
-        temporaryPrefix: String = ".omniwm-trace-",
+        temporaryPrefix: String = ".galene-trace-",
         body: (TraceByteSink) throws -> Void
     ) throws {
         let fileManager = FileManager.default
@@ -335,7 +335,7 @@ actor TraceCaptureFileWriter {
     }
 
     private func partialFilename(startedAt: Date) -> String {
-        "omniwm-trace-\(milliseconds(startedAt)).partial.log"
+        "galene-trace-\(milliseconds(startedAt)).partial.log"
     }
 
     private func milliseconds(_ date: Date) -> Int {

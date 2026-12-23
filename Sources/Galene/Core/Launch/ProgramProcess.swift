@@ -115,7 +115,7 @@ private final class DetachedProgram: Sendable {
     private let finished = Mutex(false)
     private let process = Process()
     private let pipe = Pipe()
-    private let queue = DispatchQueue(label: "com.omniwm.program.process", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "dev.galene.program.process", qos: .userInitiated)
     private let reader: DispatchSourceRead
     private let descriptor: Int32
 

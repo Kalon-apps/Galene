@@ -69,7 +69,7 @@ final class MoveWindowToMonitorIPCCommandTests: XCTestCase {
     func testCLIParserBuildsDirectionalMonitorMoveRequests() throws {
         for direction in directions {
             let parsed = try CLIParser.parse(
-                arguments: ["omniwmctl", "command", "move-to-monitor", direction.rawValue]
+                arguments: ["galenectl", "command", "move-to-monitor", direction.rawValue]
             )
             guard case let .command(request) = parsed.request.payload else {
                 return XCTFail("Expected command request")
@@ -81,11 +81,11 @@ final class MoveWindowToMonitorIPCCommandTests: XCTestCase {
 
     func testCLIRejectsMissingOrInvalidDirection() {
         XCTAssertThrowsError(
-            try CLIParser.parse(arguments: ["omniwmctl", "command", "move-to-monitor"])
+            try CLIParser.parse(arguments: ["galenectl", "command", "move-to-monitor"])
         )
         XCTAssertThrowsError(
             try CLIParser.parse(
-                arguments: ["omniwmctl", "command", "move-to-monitor", "diagonal"]
+                arguments: ["galenectl", "command", "move-to-monitor", "diagonal"]
             )
         )
     }
@@ -93,11 +93,11 @@ final class MoveWindowToMonitorIPCCommandTests: XCTestCase {
     func testHelpAndCompletionsExposeMonitorMove() {
         XCTAssertTrue(
             CLIParser.usageText.contains(
-                "omniwmctl command move-to-monitor <left|right|up|down>"
+                "galenectl command move-to-monitor <left|right|up|down>"
             )
         )
         XCTAssertEqual(
-            Set(CLICompletionSelector.suggestions(words: ["omniwmctl", "command", "move-to-monitor", ""])),
+            Set(CLICompletionSelector.suggestions(words: ["galenectl", "command", "move-to-monitor", ""])),
             Set(["left", "right", "up", "down"])
         )
     }

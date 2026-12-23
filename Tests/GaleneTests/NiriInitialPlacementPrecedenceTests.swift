@@ -112,8 +112,8 @@ final class NiriInitialPlacementPrecedenceTests: XCTestCase {
     func testExplicitWorkspaceAssignmentRemainsAuthoritativeAndForceTileStillApplies() async throws {
         let fixture = try Fixture()
         defer { fixture.stop() }
-        let assignedBundle = "org.omniwm.fixture.rule-assigned"
-        let tileBundle = "org.omniwm.fixture.rule-tiled"
+        let assignedBundle = "dev.galene.fixture.rule-assigned"
+        let tileBundle = "dev.galene.fixture.rule-tiled"
         try await fixture.script.load("""
         omniwm.rule({bundleId = "\(assignedBundle)", layout = "tile", assignToWorkspace = "\(Fixture.primaryName)"})
         omniwm.rule({bundleId = "\(tileBundle)", layout = "tile"})
@@ -136,8 +136,8 @@ final class NiriInitialPlacementPrecedenceTests: XCTestCase {
     func testFloatScratchpadAndNativeFullscreenDoNotUseThePolicy() async throws {
         let fixture = try Fixture()
         defer { fixture.stop() }
-        let floatingBundle = "org.omniwm.fixture.floating"
-        let scratchpadBundle = "org.omniwm.fixture.scratchpad"
+        let floatingBundle = "dev.galene.fixture.floating"
+        let scratchpadBundle = "dev.galene.fixture.scratchpad"
         try await fixture.script.load("""
         omniwm.rule({bundleId = "\(floatingBundle)", layout = "float"})
         omniwm.rule({bundleId = "\(scratchpadBundle)", scratchpad = 1})
@@ -252,7 +252,7 @@ final class NiriInitialPlacementPrecedenceTests: XCTestCase {
     }
 
     func testBootRestoreKeepsOrdinaryAdmissionAndItsPersistedSlot() async throws {
-        let bundleId = "org.omniwm.fixture.persisted-placement"
+        let bundleId = "dev.galene.fixture.persisted-placement"
         let catalog: PersistedWindowRestoreCatalog
         let placement: PersistedNiriPlacement
         do {

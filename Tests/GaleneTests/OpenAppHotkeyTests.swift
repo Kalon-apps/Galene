@@ -100,7 +100,7 @@ final class OpenAppHotkeyTests: XCTestCase {
     }
 
     func testOpenAppHotkeyReturnsNotFoundForMissingApplication() {
-        let missingBundleID = "org.omniwm.tests.absent.\(UUID().uuidString)"
+        let missingBundleID = "dev.galene.tests.absent.\(UUID().uuidString)"
         let controller = WindowAdmissionTestSupport.controller(prefix: "OpenAppHotkeyTests")
         controller.commandHandler.applicationOpening = ApplicationOpening(
             runningProcess: { _, _ in

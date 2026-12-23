@@ -515,7 +515,7 @@ final class FloatingCreatePlacementTests: XCTestCase {
         XCTAssertFalse(controller.allowsFloatingSpawnPlacement(for: otherAppQuickLook, mode: .floating))
     }
 
-    #if OMNIWM_LIVE_CHECKS
+    #if GALENE_LIVE_CHECKS
         func testLiveFinderQuickLookUsesObservedAXSubrole() throws {
             let finder = try XCTUnwrap(
                 NSWorkspace.shared.runningApplications.first {

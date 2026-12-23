@@ -74,7 +74,7 @@ final class InactiveDimmingAutomationTests: XCTestCase {
         ]
         for (words, command) in accepted {
             XCTAssertEqual(IPCCommandRequest(commandWords: words)?.command, .inactiveDimming(command), "\(words)")
-            let parsed = try CLIParser.parse(arguments: ["omniwmctl", "command"] + words)
+            let parsed = try CLIParser.parse(arguments: ["galenectl", "command"] + words)
             XCTAssertEqual(parsed.request.payload, .command(IPCCommandRequest(.inactiveDimming(command))))
         }
         let rejected = [
@@ -159,10 +159,10 @@ final class InactiveDimmingAutomationTests: XCTestCase {
             XCTAssertEqual(try IPCWire.encodeResponseLine(response, prettyPrinted: pretty), reference)
         }
 
-        let parsed = try CLIParser.parse(arguments: ["omniwmctl", "query", "inactive-dimming"])
+        let parsed = try CLIParser.parse(arguments: ["galenectl", "query", "inactive-dimming"])
         XCTAssertEqual(parsed.request.payload, .query(IPCQueryRequest(name: .inactiveDimming)))
         XCTAssertNotNil(IPCAutomationManifest.queryDescriptor(for: .inactiveDimming))
-        XCTAssertTrue(CLICompletionSelector.suggestions(words: ["omniwmctl", "query", ""]).contains("inactive-dimming"))
+        XCTAssertTrue(CLICompletionSelector.suggestions(words: ["galenectl", "query", ""]).contains("inactive-dimming"))
         let output = try CLIRenderer.responseOutput(response, format: .tsv)
         XCTAssertEqual(
             try XCTUnwrap(String(data: output.data, encoding: .utf8)).trimmingCharacters(in: .newlines)

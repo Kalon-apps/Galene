@@ -9,7 +9,7 @@ import XCTest
 final class UnsuspendedNotificationObserverTests: XCTestCase {
     func testDistributedNotificationsArriveWhileTheCenterIsSuspended() async {
         let center = DistributedNotificationCenter.default()
-        let name = Notification.Name("com.omniwm.tests.unsuspended.\(UUID().uuidString)")
+        let name = Notification.Name("dev.galene.tests.unsuspended.\(UUID().uuidString)")
         let wasSuspended = center.suspended
         center.suspended = true
         defer { center.suspended = wasSuspended }

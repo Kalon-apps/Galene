@@ -11,7 +11,7 @@
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.barut.OmniWM</string>
+	<string>dev.galene.Galene</string>
 	<key>CFBundleName</key>
 	<string>Galene</string>
 	<key>CFBundlePackageType</key>

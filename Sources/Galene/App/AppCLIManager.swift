@@ -26,7 +26,7 @@ enum AppCLIInstallError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case let .bundledCLIMissing(url):
-            return "Bundled omniwmctl was not found at \(url.path). Reinstall Galene to restore the CLI."
+            return "Bundled galenectl was not found at \(url.path). Reinstall Galene to restore the CLI."
         case let .conflictingInstall(url):
             return "Another file already exists at \(url.path). Move or remove it before installing Galene's CLI link."
         case let .cannotRemoveNonManagedInstall(url):
@@ -49,8 +49,8 @@ final class AppCLIManager {
         homeDirectoryURLProvider: @escaping () -> URL = { FileManager.default.homeDirectoryForCurrentUser },
         homebrewLinkURLsProvider: @escaping () -> [URL] = {
             [
-                URL(fileURLWithPath: "/opt/homebrew/bin/omniwmctl"),
-                URL(fileURLWithPath: "/usr/local/bin/omniwmctl")
+                URL(fileURLWithPath: "/opt/homebrew/bin/galenectl"),
+                URL(fileURLWithPath: "/usr/local/bin/galenectl")
             ]
         }
     ) {
@@ -64,7 +64,7 @@ final class AppCLIManager {
     var bundledCLIURL: URL {
         bundleURLProvider()
             .appendingPathComponent("Contents/MacOS", isDirectory: true)
-            .appendingPathComponent("omniwmctl", isDirectory: false)
+            .appendingPathComponent("galenectl", isDirectory: false)
     }
 
     func exposureStatus() -> AppCLIExposureStatus {
@@ -133,7 +133,7 @@ final class AppCLIManager {
 
     private func preferredUserLinkURL() -> URL {
         preferredUserBinDirectory()
-            .appendingPathComponent("omniwmctl", isDirectory: false)
+            .appendingPathComponent("galenectl", isDirectory: false)
     }
 
     private func preferredUserBinDirectory() -> URL {

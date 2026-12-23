@@ -9,7 +9,7 @@ import Foundation
 import QuartzCore
 import XCTest
 
-#if OMNIWM_LIVE_CHECKS
+#if GALENE_LIVE_CHECKS
 
     @MainActor
     final class SkyLightNativeSpaceInventoryLiveTests: XCTestCase {
@@ -285,8 +285,8 @@ import XCTest
             }
         }
 
-        private static let foreignHelperEnvironmentKey = "OMNIWM_SKYLIGHT_FOREIGN_PANEL_HELPER"
-        private static let foreignWindowPrefix = "OMNIWM_FOREIGN_WINDOW="
+        private static let foreignHelperEnvironmentKey = "GALENE_SKYLIGHT_FOREIGN_PANEL_HELPER"
+        private static let foreignWindowPrefix = "GALENE_FOREIGN_WINDOW="
 
         private func runForeignPanelHelper() throws {
             let app = NSApplication.shared

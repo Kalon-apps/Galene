@@ -5,7 +5,7 @@ import Foundation
 @testable import Galene
 import XCTest
 
-#if OMNIWM_LIVE_CHECKS
+#if GALENE_LIVE_CHECKS
     import AppKit
     import SwiftUI
     import Vision
@@ -73,7 +73,7 @@ final class MonitorOverrideLuauTests: XCTestCase {
     }
 }
 
-#if OMNIWM_LIVE_CHECKS
+#if GALENE_LIVE_CHECKS
     @MainActor
     extension MonitorOverrideLuauTests {
         func testNativeDisplayPickersReadAndClearDisconnectedLuauOverrides() async throws {
@@ -237,7 +237,7 @@ final class MonitorOverrideLuauTests: XCTestCase {
             let (_, bitmap, observations) = try capture()
             let text = observations.compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ")
             for label in required { XCTAssertTrue(text.contains(label), "\(snapshot): missing \(label) in \(text)") }
-            if let path = ProcessInfo.processInfo.environment["OMNIWM_SETTINGS_SNAPSHOTS"] {
+            if let path = ProcessInfo.processInfo.environment["GALENE_SETTINGS_SNAPSHOTS"] {
                 try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
                     .write(to: URL(fileURLWithPath: path).appendingPathComponent("1220-\(snapshot).png"))
             }

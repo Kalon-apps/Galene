@@ -29,7 +29,7 @@ final class ConfigScriptCommandParserTests: XCTestCase {
         ) }
     )
 
-    /// `quit` is offered to `omniwmctl` only.
+    /// `quit` is offered to `galenectl` only.
     private static let descriptors = IPCAutomationManifest.commandDescriptors.filter { $0.name != .quit }
 
     func testQuitIsNotOfferedToScripts() {

@@ -162,13 +162,13 @@ final class IPCDwindleTreeQueryTests: XCTestCase {
         XCTAssertTrue(descriptor.selectors.isEmpty)
         XCTAssertTrue(descriptor.fields.isEmpty)
         XCTAssertNil(IPCQuerySelection.validate(IPCQueryRequest(name: .dwindleTree), sessionToken: sessionToken))
-        let parsed = try CLIParser.parse(arguments: ["omniwmctl", "query", "dwindle-tree"])
+        let parsed = try CLIParser.parse(arguments: ["galenectl", "query", "dwindle-tree"])
         guard case let .query(request) = parsed.request.payload else {
             return XCTFail("Expected a query payload")
         }
         XCTAssertEqual(request, IPCQueryRequest(name: .dwindleTree))
         XCTAssertEqual(parsed.outputFormat, .json)
-        XCTAssertTrue(CLICompletionSelector.suggestions(words: ["omniwmctl", "query", ""]).contains("dwindle-tree"))
+        XCTAssertTrue(CLICompletionSelector.suggestions(words: ["galenectl", "query", ""]).contains("dwindle-tree"))
 
         let tree = IPCDwindleTree(
             workspaceId: UUID().uuidString,

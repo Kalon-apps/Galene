@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 
-#ifndef OMNIWM_SCRIPT_HOST_H
-#define OMNIWM_SCRIPT_HOST_H
+#ifndef GALENE_SCRIPT_HOST_H
+#define GALENE_SCRIPT_HOST_H
 
 #include <stdbool.h>
 #include <stddef.h>

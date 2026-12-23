@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-BIN_DIR="${OMNIWM_DEV_TOOLS:-$ROOT_DIR/.cache/flake-tools}/bin"
+BIN_DIR="${GALENE_DEV_TOOLS:-$ROOT_DIR/.cache/flake-tools}/bin"
 if [[ "$BIN_DIR" != /* ]]; then
   BIN_DIR="$ROOT_DIR/$BIN_DIR"
 fi
@@ -72,7 +72,7 @@ check_tool() {
 }
 
 check_signing() {
-  local identity="${OMNIWM_SIGNING_IDENTITY:-Galene Dev}"
+  local identity="${GALENE_SIGNING_IDENTITY:-Galene Dev}"
   if security find-identity -v -p codesigning 2>/dev/null | awk -v identity="$identity" '$2 == identity || index($0, "\"" identity "\"") { found = 1 } END { exit !found }'; then
     echo "Development signing identity: $identity"
   else
@@ -83,14 +83,14 @@ check_signing() {
 print_paths() {
   local config_base="${XDG_CONFIG_HOME:-$HOME/.config}"
   local state_base="${XDG_STATE_HOME:-$HOME/.local/state}"
-  local dev_app="${OMNIWM_DEV_INSTALL_DIR:-$HOME/Applications}/${OMNIWM_DEV_APP_NAME:-Galene Dev}.app"
-  local release_app="${OMNIWM_RELEASE_APP:-/Applications/Galene.app}" app
+  local dev_app="${GALENE_DEV_INSTALL_DIR:-$HOME/Applications}/${GALENE_DEV_APP_NAME:-Galene Dev}.app"
+  local release_app="${GALENE_RELEASE_APP:-/Applications/Galene.app}" app
   case "$config_base" in /*) ;; *) config_base="$HOME/.config" ;; esac
   case "$state_base" in /*) ;; *) state_base="$HOME/.local/state" ;; esac
   echo "Development tools: $BIN_DIR"
-  echo "Release settings: $config_base/omniwm/settings.luau"
-  echo "Dev settings: $config_base/omniwm-dev/settings.luau"
-  echo "Dev state: $state_base/omniwm-dev"
+  echo "Release settings: $config_base/galene/settings.luau"
+  echo "Dev settings: $config_base/galene-dev/settings.luau"
+  echo "Dev state: $state_base/galene-dev"
   for app in "$dev_app" "$release_app"; do
     if [ -d "$app" ]; then
       echo "Installed app: $app"

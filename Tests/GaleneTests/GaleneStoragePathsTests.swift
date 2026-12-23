@@ -9,10 +9,10 @@ final class GaleneStoragePathsTests: XCTestCase {
     func testOnlySupportedDevBundleUsesDevDirectories() {
         let home = URL(fileURLWithPath: "/Users/contributor", isDirectory: true)
         let cases: [(String?, String)] = [
-            (nil, "omniwm"),
-            ("com.barut.OmniWM", "omniwm"),
-            ("com.example.Other.dev", "omniwm"),
-            ("com.barut.OmniWM.dev", "omniwm-dev")
+            (nil, "galene"),
+            ("dev.galene.Galene", "galene"),
+            ("com.example.Other.dev", "galene"),
+            ("dev.galene.Galene.dev", "galene-dev")
         ]
 
         for (bundleIdentifier, directory) in cases {
@@ -28,7 +28,7 @@ final class GaleneStoragePathsTests: XCTestCase {
     }
 
     func testAbsoluteXDGOverridesKeepReleaseAndDevSeparate() {
-        for (bundleIdentifier, directory) in [("com.barut.OmniWM", "omniwm"), ("com.barut.OmniWM.dev", "omniwm-dev")] {
+        for (bundleIdentifier, directory) in [("dev.galene.Galene", "galene"), ("dev.galene.Galene.dev", "galene-dev")] {
             let paths = GaleneStoragePaths.resolve(
                 environment: ["XDG_CONFIG_HOME": "/custom/config/", "XDG_STATE_HOME": "/custom/state/"],
                 homeDirectory: URL(fileURLWithPath: "/Users/contributor", isDirectory: true),
@@ -41,7 +41,7 @@ final class GaleneStoragePathsTests: XCTestCase {
     }
 
     func testInvalidXDGOverridesUseDefaultBaseDirectories() {
-        for bundleIdentifier in ["com.barut.OmniWM", "com.barut.OmniWM.dev"] {
+        for bundleIdentifier in ["dev.galene.Galene", "dev.galene.Galene.dev"] {
             for invalidPath in ["", "relative/path", "~/custom"] {
                 let home = URL(fileURLWithPath: "/Users/contributor", isDirectory: true)
                 let paths = GaleneStoragePaths.resolve(
@@ -69,7 +69,7 @@ final class GaleneStoragePathsTests: XCTestCase {
         let devPaths = GaleneStoragePaths.resolve(
             environment: [:],
             homeDirectory: home,
-            bundleIdentifier: "com.barut.OmniWM.dev"
+            bundleIdentifier: "dev.galene.Galene.dev"
         )
         let releaseSettings = SettingsFilePersistence(
             directory: releasePaths.configDirectory, startWatching: false, deferSaves: false

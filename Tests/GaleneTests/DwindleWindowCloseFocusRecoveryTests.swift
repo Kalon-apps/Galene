@@ -513,7 +513,7 @@ final class DwindleWindowCloseFocusRecoveryTests: XCTestCase {
             windowId: token.windowId,
             to: workspaceId,
             managedReplacementMetadata: ManagedReplacementMetadata(
-                bundleId: "com.omniwm.tests.dwindle-close-focus",
+                bundleId: "dev.galene.tests.dwindle-close-focus",
                 workspaceId: workspaceId,
                 mode: .tiling,
                 role: kAXWindowRole as String,
@@ -570,7 +570,7 @@ final class DwindleWindowCloseFocusRecoveryTests: XCTestCase {
             to: localWorkspaceId,
             controller: controller,
             metadata: ManagedReplacementMetadata(
-                bundleId: "com.omniwm.tests.dwindle-close-focus",
+                bundleId: "dev.galene.tests.dwindle-close-focus",
                 workspaceId: localWorkspaceId,
                 mode: .tiling,
                 role: kAXWindowRole as String,

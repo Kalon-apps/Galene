@@ -1,3 +1,3 @@
 --!strict
-local wm = omniwm
+local wm = galene
 wm.keymap.set("Control+Option+2", wm.cmd.switchWorkspace(2))

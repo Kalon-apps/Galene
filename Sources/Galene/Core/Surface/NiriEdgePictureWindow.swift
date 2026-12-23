@@ -20,7 +20,7 @@ class NiriEdgePictureWindow: NSPanel, NiriEdgePictureSurface {
     private var hasOrderedIn = false
 
     init() {
-        omniwm_window_manager_begin_coordinator_capture()
+        galene_window_manager_begin_coordinator_capture()
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         isOpaque = false
         backgroundColor = .clear
@@ -30,7 +30,7 @@ class NiriEdgePictureWindow: NSPanel, NiriEdgePictureSurface {
         collectionBehavior = [.transient, .ignoresCycle]
         isReleasedWhenClosed = false
         animationBehavior = .none
-        omniwm_window_manager_end_coordinator_capture()
+        galene_window_manager_end_coordinator_capture()
         let root = NSView(frame: .zero)
         root.wantsLayer = true
         root.layer?.masksToBounds = true

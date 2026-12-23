@@ -68,7 +68,7 @@ final class InputTapThread: @unchecked Sendable {
                     }
                 }
             }
-            tapThread.name = "app.omniwm.input-tap"
+            tapThread.name = "dev.galene.input-tap"
             tapThread.qualityOfService = .userInteractive
             self.thread = tapThread
             tapThread.start()

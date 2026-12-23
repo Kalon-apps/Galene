@@ -57,7 +57,7 @@ final class AutomaticAXSnapshotCollector: @unchecked Sendable {
     private static let messagingTimeoutSeconds: Float = 0.5
     private static let overallTimeoutSeconds = 2.5
 
-    private let queue = DispatchQueue(label: "com.omniwm.diagnostics.ax-snapshot", qos: .utility)
+    private let queue = DispatchQueue(label: "dev.galene.diagnostics.ax-snapshot", qos: .utility)
     private let overallTimeoutSeconds: Double
     private let captureOperation: @Sendable (AutomaticAXSnapshotRequest) -> AutomaticAXSnapshot
 

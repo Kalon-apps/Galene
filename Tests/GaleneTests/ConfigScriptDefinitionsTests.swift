@@ -10,7 +10,7 @@ import XCTest
 final class ConfigScriptDefinitionsTests: XCTestCase {
     private let resourceName = "omniwm-config.d.luau"
     private let regenerationCommand =
-        "OMNIWM_REGENERATE_CONFIG_DEFS=1 ~/.swiftly/bin/swift test --build-system swiftbuild --arch arm64 " +
+        "GALENE_REGENERATE_CONFIG_DEFS=1 ~/.swiftly/bin/swift test --build-system swiftbuild --arch arm64 " +
         "--filter ConfigScriptDefinitionsTests/testGeneratedDefinitions"
 
     private func union(_ words: [String]) -> String {
@@ -328,7 +328,7 @@ final class ConfigScriptDefinitionsTests: XCTestCase {
         let membersURL = root.appendingPathComponent("Sources/GaleneScriptHost/ConfigCommandGroups.h")
         let idsURL = root.appendingPathComponent("Sources/Galene/Core/Config/SettingsFieldID.swift")
         let ids = try Data(SettingsSchemaRecorder.inventory().fieldIDSource.utf8)
-        if ProcessInfo.processInfo.environment["OMNIWM_REGENERATE_CONFIG_DEFS"] == "1" {
+        if ProcessInfo.processInfo.environment["GALENE_REGENERATE_CONFIG_DEFS"] == "1" {
             try ids.write(to: idsURL, options: .atomic)
             try expected.write(to: source, options: .atomic)
             try memberTable.write(to: membersURL, options: .atomic)

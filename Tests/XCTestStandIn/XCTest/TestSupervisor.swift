@@ -70,7 +70,7 @@ struct TestHome {
 
     init() throws {
         url = URL(fileURLWithPath: NSTemporaryDirectory()).resolvingSymlinksInPath()
-            .appendingPathComponent("omniwm-test-home-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("galene-test-home-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
     }
 
@@ -86,7 +86,7 @@ enum TestSandbox {
         (version 1)
         (allow default)
         (deny file-write* (subpath "\(home)"))
-        (deny file-read* file-write* (subpath "\(home)/.config/omniwm"))
+        (deny file-read* file-write* (subpath "\(home)/.config/galene"))
         (deny file-read* file-write* (subpath "\(home)/Library/Keychains"))
         (deny mach-lookup (global-name-regex #"^com\\.apple\\.pasteboard"))
         (deny mach-lookup (global-name "com.apple.windowserver.active"))

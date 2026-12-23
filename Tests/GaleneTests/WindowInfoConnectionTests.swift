@@ -169,7 +169,7 @@ final class WindowInfoConnectionTests: XCTestCase {
         XCTAssertTrue(probe.recorded.isEmpty)
     }
 
-    #if OMNIWM_LIVE_CHECKS
+    #if GALENE_LIVE_CHECKS
         func testLiveDedicatedConnectionReadsForeignWindowMetadata() async throws {
             let sky = SkyLight.shared
             defer { sky.stopWindowInfoQueries() }
@@ -208,7 +208,7 @@ final class WindowInfoConnectionTests: XCTestCase {
         ))
     }
 
-    #if OMNIWM_LIVE_CHECKS
+    #if GALENE_LIVE_CHECKS
         func testLiveDedicatedConnectionReadsCornersAcrossProcesses() async throws {
             let sky = SkyLight.shared
             defer { sky.stopWindowInfoQueries() }

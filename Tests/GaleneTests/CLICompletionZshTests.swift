@@ -8,17 +8,17 @@ import XCTest
 final class CLICompletionZshTests: XCTestCase {
     func testFirstTabUsesRealCompletionInEachInstallationStyle() throws {
         let fixtures = [
-            ("omniwmctl que", "omniwmctl query "),
-            ("omniwmctl query windows --fields id,ti", "omniwmctl query windows --fields id,title "),
+            ("galenectl que", "galenectl query "),
+            ("galenectl query windows --fields id,ti", "galenectl query windows --fields id,title "),
             (
-                "omniwmctl workspace move-to-monitor 'Design Space' ri",
-                "omniwmctl workspace move-to-monitor 'Design Space' right "
+                "galenectl workspace move-to-monitor 'Design Space' ri",
+                "galenectl workspace move-to-monitor 'Design Space' right "
             )
         ]
         for installation in ZshInstallation.allCases {
             for (input, expected) in fixtures {
                 let result = try complete(input, installation: installation)
-                XCTAssertEqual(result.registration, "_omniwmctl", installation.rawValue)
+                XCTAssertEqual(result.registration, "_galenectl", installation.rawValue)
                 XCTAssertEqual(result.status, Int(EXIT_SUCCESS), "\(installation): \(input)")
                 XCTAssertEqual(result.buffer, expected, "\(installation): \(input)")
             }
@@ -26,7 +26,7 @@ final class CLICompletionZshTests: XCTestCase {
     }
 
     func testEmptyCompletionLeavesTheBufferUnchanged() throws {
-        let fixtures = ["omniwmctl ping ", "omniwmctl watch focus --exec nu --format "]
+        let fixtures = ["galenectl ping ", "galenectl watch focus --exec nu --format "]
         for installation in ZshInstallation.allCases {
             for input in fixtures {
                 let result = try complete(input, installation: installation)
@@ -49,11 +49,11 @@ final class CLICompletionZshTests: XCTestCase {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
-        let registration = directory.appendingPathComponent("_omniwmctl")
+        let registration = directory.appendingPathComponent("_galenectl")
         let cache = directory.appendingPathComponent(".zcompdump")
         let result = directory.appendingPathComponent("result")
         if installation == .cachedAutoload {
-            try "#compdef omniwmctl\ncompadd -- query\n".write(
+            try "#compdef galenectl\ncompadd -- query\n".write(
                 to: registration, atomically: true, encoding: .utf8
             )
             _ = try CLICompletionTestSupport.run("/bin/zsh", arguments: ["-fc", """
@@ -74,19 +74,19 @@ final class CLICompletionZshTests: XCTestCase {
             initialization = "fpath=(\(quote(directory.path)) $fpath); autoload -Uz compinit; compinit -u -C -d \(quote(cache.path))"
         }
         let widget = "completion_result() { zle expand-or-complete; local completion_status=$?; "
-            + "print -rl -- \"${_comps[omniwmctl]:-NONE}\" \"$completion_status\" \"$BUFFER\" > \(quote(result.path)); "
-            + "print -r -- OMNIWM_''DONE; }; zle -N completion_result; bindkey '^I' completion_result"
+            + "print -rl -- \"${_comps[galenectl]:-NONE}\" \"$completion_status\" \"$BUFFER\" > \(quote(result.path)); "
+            + "print -r -- GALENE_''DONE; }; zle -N completion_result; bindkey '^I' completion_result"
         let script = """
         zmodload zsh/zpty
         zpty completion 'TERM=dumb HISTFILE=/dev/null /bin/zsh -f -i'
         trap 'zpty -d completion 2>/dev/null' EXIT HUP INT TERM
-        ready() { local response; zpty -r completion response '*OMNIWM_READY>*' }
+        ready() { local response; zpty -r completion response '*GALENE_READY>*' }
         send_command() { zpty -w completion "$1"; ready }
-        send_command "PS1='OMNIWM_''READY>'; PS2=''; unsetopt zle_bracketed_paste"
+        send_command "PS1='GALENE_''READY>'; PS2=''; unsetopt zle_bracketed_paste"
         send_command \(quote(initialization))
         send_command \(quote(widget))
         zpty -w -n completion \(quote(line))$'\\t'
-        zpty -r completion response '*OMNIWM_DONE*'
+        zpty -r completion response '*GALENE_DONE*'
         zpty -d completion
         trap - EXIT HUP INT TERM
         """

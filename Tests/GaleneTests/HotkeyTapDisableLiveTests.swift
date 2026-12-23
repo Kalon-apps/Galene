@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 
-#if OMNIWM_LIVE_CHECKS
+#if GALENE_LIVE_CHECKS
     import CoreGraphics
     import Foundation
     @testable import Galene

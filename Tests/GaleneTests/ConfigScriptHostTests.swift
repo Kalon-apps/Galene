@@ -47,7 +47,7 @@ final class ConfigScriptHostTests: XCTestCase {
             source.indices.filter { source[$0].hasPrefix("wm.keymap") }.map { $0 + 1 }
         )
         XCTAssertEqual(result.bindings.last?.chord, KeyBinding(keyCode: UInt32(kVK_ANSI_F), modifiers: mask))
-        #if DEBUG || OMNIWM_LIVE_CHECKS
+        #if DEBUG || GALENE_LIVE_CHECKS
             XCTAssertGreaterThan(result.peakBytes, 0)
             XCTAssertLessThanOrEqual(result.peakBytes, ConfigScriptLoader.heapLimit)
         #else
@@ -332,7 +332,7 @@ func assertConfigVMEntries(
     file: StaticString = #filePath,
     line: UInt = #line
 ) {
-    #if DEBUG || OMNIWM_LIVE_CHECKS
+    #if DEBUG || GALENE_LIVE_CHECKS
         XCTAssertEqual(galene_config_vm_entry_count() - start, expected, file: file, line: line)
     #else
         XCTAssertEqual(galene_config_vm_entry_count(), 0, file: file, line: line)

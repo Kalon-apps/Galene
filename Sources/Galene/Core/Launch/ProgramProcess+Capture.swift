@@ -208,7 +208,7 @@ private final class ProgramCaptureOperation: Sendable {
     }
 
     private let process = Process()
-    private let queue = DispatchQueue(label: "com.omniwm.program.capture", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "dev.galene.program.capture", qos: .userInitiated)
     private let state: Mutex<State>
     private let stdout: ProgramCapturePipe
     private let stderr: ProgramCapturePipe

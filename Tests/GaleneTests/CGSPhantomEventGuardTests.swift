@@ -671,7 +671,7 @@ final class CGSPhantomEventGuardTests: XCTestCase {
         frame: CGRect
     ) -> ManagedReplacementMetadata {
         ManagedReplacementMetadata(
-            bundleId: "com.omniwm.tests.close-evidence.\(pid)",
+            bundleId: "dev.galene.tests.close-evidence.\(pid)",
             workspaceId: workspaceId,
             mode: .tiling,
             role: kAXWindowRole as String,

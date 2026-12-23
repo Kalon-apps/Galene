@@ -8,7 +8,7 @@ enum DiagnosticsRetention {
 
     static func wipe(
         directory: URL,
-        prefixes: [String] = ["omniwm-"],
+        prefixes: [String] = ["galene-"],
         except: Set<URL> = [],
         keepingNewest keepCount: Int = 0
     ) {
@@ -60,7 +60,7 @@ enum DiagnosticsRetention {
     }
 
     private static func isOwnedTemporaryFile(_ name: String) -> Bool {
-        (name.hasPrefix(".omniwm-trace-") || name.hasPrefix(".omniwm-performance-"))
+        (name.hasPrefix(".galene-trace-") || name.hasPrefix(".galene-performance-"))
             && name.hasSuffix(".tmp")
     }
 }

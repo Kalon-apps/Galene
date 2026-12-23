@@ -9,7 +9,7 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[2]
-TOOLS = Path(os.environ.get("OMNIWM_DEV_TOOLS") or ROOT / ".cache/flake-tools")
+TOOLS = Path(os.environ.get("GALENE_DEV_TOOLS") or ROOT / ".cache/flake-tools")
 GOOD_SWIFT = (ROOT / "Sources/GaleneIPC/IPCSocketPath.swift").read_text()
 
 
@@ -42,9 +42,9 @@ class PreCommitHookTests(unittest.TestCase):
             (repo / ".cache").mkdir()
             (repo / ".cache/flake-tools").symlink_to(TOOLS.resolve())
         env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
-        env.pop("OMNIWM_DEV_TOOLS", None)
+        env.pop("GALENE_DEV_TOOLS", None)
         if dev_tools is not None:
-            env["OMNIWM_DEV_TOOLS"] = dev_tools
+            env["GALENE_DEV_TOOLS"] = dev_tools
 
         def git(*args):
             return subprocess.run(["git", *args], cwd=repo, env=env, capture_output=True, text=True, check=False)
@@ -98,15 +98,15 @@ class PreCommitHookTests(unittest.TestCase):
         self.addCleanup(server.shutdown)
         repo, git = self.make_repo()
         url = f"http://127.0.0.1:{server.server_port}/v9.9.9/Fixture.zip"
-        (repo / "Scripts/dev-tools.env").write_text(f"OMNIWM_FIXTURE_DOWNLOAD_URL={url}\n")
+        (repo / "Scripts/dev-tools.env").write_text(f"GALENE_FIXTURE_DOWNLOAD_URL={url}\n")
         git("add", "Scripts/dev-tools.env")
 
         result = self.commit(git)
 
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("OMNIWM_FIXTURE_DOWNLOAD_URL is not downloadable (HTTP 404)", result.stderr)
+        self.assertIn("GALENE_FIXTURE_DOWNLOAD_URL is not downloadable (HTTP 404)", result.stderr)
         self.assertIn("pre-commit: warning", result.stderr)
-        self.assertEqual(git("show", "HEAD:Scripts/dev-tools.env").stdout, f"OMNIWM_FIXTURE_DOWNLOAD_URL={url}\n")
+        self.assertEqual(git("show", "HEAD:Scripts/dev-tools.env").stdout, f"GALENE_FIXTURE_DOWNLOAD_URL={url}\n")
 
     def test_swift_checks_read_the_staged_content(self):
         self.require_tools("swiftformat", "swiftlint")

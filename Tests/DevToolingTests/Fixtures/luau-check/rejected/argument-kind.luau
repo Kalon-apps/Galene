@@ -1,3 +1,3 @@
 --!strict
-local wm = omniwm
+local wm = galene
 wm.cmd.switchWorkspace(true)

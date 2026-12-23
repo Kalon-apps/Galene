@@ -115,7 +115,7 @@ final class OverviewNativePreviewStream: OverviewPreviewStreamControl {
         try stream.addStreamOutput(
             output,
             type: .screen,
-            sampleHandlerQueue: DispatchQueue(label: "app.omniwm.overview.preview")
+            sampleHandlerQueue: DispatchQueue(label: "dev.galene.overview.preview")
         )
     }
 

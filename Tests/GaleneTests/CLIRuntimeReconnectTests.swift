@@ -17,15 +17,15 @@ final class CLIRuntimeReconnectTests: XCTestCase {
         let environmentURL = directory.appendingPathComponent("environment.tsv")
         let script = #"""
         /bin/cat >> "$1"
-        /usr/bin/printf '%s\t%s\t%s\n' "$OMNIWM_EVENT_CHANNEL" "$OMNIWM_EVENT_KIND" "$OMNIWM_EVENT_ID" >> "$2"
+        /usr/bin/printf '%s\t%s\t%s\n' "$GALENE_EVENT_CHANNEL" "$GALENE_EVENT_KIND" "$GALENE_EVENT_ID" >> "$2"
         exit 7
         """#
         let server = ScriptedIPCServer(steps: [.accept(events: 2)])
 
         let exitCode = await CLIRuntime.run(
             arguments: [
-                "omniwmctl", "watch", "--all", "--exec", "/bin/sh", "-c", script,
-                "omniwm-watch-test", eventsURL.path, environmentURL.path
+                "galenectl", "watch", "--all", "--exec", "/bin/sh", "-c", script,
+                "galene-watch-test", eventsURL.path, environmentURL.path
             ],
             environment: server.environment
         )
@@ -48,7 +48,7 @@ final class CLIRuntimeReconnectTests: XCTestCase {
             .appendingPathComponent("GaleneMissingWatchChild-\(UUID().uuidString)").path
 
         let exitCode = await CLIRuntime.run(
-            arguments: ["omniwmctl", "watch", "--all", "--reconnect", "--exec", missingExecutable],
+            arguments: ["galenectl", "watch", "--all", "--reconnect", "--exec", missingExecutable],
             environment: server.environment
         )
 
@@ -66,7 +66,7 @@ final class CLIRuntimeReconnectTests: XCTestCase {
         ])
 
         let exitCode = await CLIRuntime.run(
-            arguments: ["omniwmctl", "subscribe", "focus", "--no-send-initial", "--reconnect", "--format", "ndjson"],
+            arguments: ["galenectl", "subscribe", "focus", "--no-send-initial", "--reconnect", "--format", "ndjson"],
             environment: server.environment
         )
 
@@ -81,7 +81,7 @@ final class CLIRuntimeReconnectTests: XCTestCase {
         let server = ScriptedIPCServer(steps: [.accept(events: 2)])
 
         let exitCode = await CLIRuntime.run(
-            arguments: ["omniwmctl", "subscribe", "focus", "--format", "ndjson"],
+            arguments: ["galenectl", "subscribe", "focus", "--format", "ndjson"],
             environment: server.environment
         )
 
@@ -94,7 +94,7 @@ final class CLIRuntimeReconnectTests: XCTestCase {
         let server = ScriptedIPCServer(steps: [.refuse])
 
         let exitCode = await CLIRuntime.run(
-            arguments: ["omniwmctl", "subscribe", "focus", "--reconnect", "--format", "ndjson"],
+            arguments: ["galenectl", "subscribe", "focus", "--reconnect", "--format", "ndjson"],
             environment: server.environment
         )
 
@@ -114,7 +114,7 @@ final class CLIRuntimeReconnectTests: XCTestCase {
 
         let task = Task {
             await CLIRuntime.run(
-                arguments: ["omniwmctl", "subscribe", "focus", "--reconnect", "--format", "ndjson"],
+                arguments: ["galenectl", "subscribe", "focus", "--reconnect", "--format", "ndjson"],
                 environment: server.environment
             )
         }

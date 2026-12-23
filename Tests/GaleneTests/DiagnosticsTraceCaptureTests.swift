@@ -58,9 +58,9 @@ final class DiagnosticsTraceCaptureTests: XCTestCase {
         let directory = try makeDiagnosticsDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
 
-        let staleTrace = directory.appendingPathComponent("omniwm-trace-1-2.log", isDirectory: false)
+        let staleTrace = directory.appendingPathComponent("galene-trace-1-2.log", isDirectory: false)
         let unrelated = directory.appendingPathComponent("unrelated.dat", isDirectory: false)
-        let crashLog = directory.appendingPathComponent("omniwm-crash-1.log", isDirectory: false)
+        let crashLog = directory.appendingPathComponent("galene-crash-1.log", isDirectory: false)
         try Data("stale".utf8).write(to: staleTrace)
         try Data("stale".utf8).write(to: unrelated)
         try Data("boom".utf8).write(to: crashLog)
@@ -144,7 +144,7 @@ final class DiagnosticsTraceCaptureTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: partial), partialData)
         XCTAssertFalse(
             try FileManager.default.contentsOfDirectory(atPath: directory.path)
-                .contains { $0.hasPrefix(".omniwm-trace-") && $0.hasSuffix(".tmp") }
+                .contains { $0.hasPrefix(".galene-trace-") && $0.hasSuffix(".tmp") }
         )
 
         gate.release()
@@ -158,7 +158,7 @@ final class DiagnosticsTraceCaptureTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: artifact.url.path))
         XCTAssertFalse(
             try FileManager.default.contentsOfDirectory(atPath: directory.path)
-                .contains { $0.hasPrefix(".omniwm-trace-") && $0.hasSuffix(".tmp") }
+                .contains { $0.hasPrefix(".galene-trace-") && $0.hasSuffix(".tmp") }
         )
     }
 
@@ -337,9 +337,9 @@ final class DiagnosticsTraceCaptureTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: directory) }
         let controller = WMController(settings: makeSettingsStore(), diagnosticsDirectory: directory)
 
-        let staleReport = directory.appendingPathComponent("omniwm-diagnostics-stale.log", isDirectory: false)
-        let partial = directory.appendingPathComponent("omniwm-trace-1.partial.log", isDirectory: false)
-        let trace = directory.appendingPathComponent("omniwm-trace-1-2.log", isDirectory: false)
+        let staleReport = directory.appendingPathComponent("galene-diagnostics-stale.log", isDirectory: false)
+        let partial = directory.appendingPathComponent("galene-trace-1.partial.log", isDirectory: false)
+        let trace = directory.appendingPathComponent("galene-trace-1-2.log", isDirectory: false)
         try Data("stale-report".utf8).write(to: staleReport)
         try Data("partial".utf8).write(to: partial)
         try Data("trace".utf8).write(to: trace)
@@ -445,7 +445,7 @@ final class DiagnosticsTraceCaptureTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: partial.path))
         XCTAssertFalse(
             try FileManager.default.contentsOfDirectory(atPath: directory.path)
-                .contains { $0.hasPrefix(".omniwm-trace-") && $0.hasSuffix(".tmp") }
+                .contains { $0.hasPrefix(".galene-trace-") && $0.hasSuffix(".tmp") }
         )
         XCTAssertFalse(recorder.isStoragePrepared)
         XCTAssertFalse(recorder.isSpareStoragePrepared)
@@ -625,7 +625,7 @@ final class DiagnosticsTraceCaptureTests: XCTestCase {
     private func traceLogs(in directory: URL) -> [String] {
         ((try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? [])
             .map(\.lastPathComponent)
-            .filter { $0.hasPrefix("omniwm-trace-") }
+            .filter { $0.hasPrefix("galene-trace-") }
             .sorted()
     }
 

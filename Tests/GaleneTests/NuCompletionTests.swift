@@ -11,9 +11,9 @@ final class NuCompletionTests: XCTestCase {
     func testGenerationIsDeterministicAndDelegatesSelectionToTheNativeCommand() {
         let script = CLICompletionGenerator.script(for: .nu)
         XCTAssertFalse(script.contains("#{{"))
-        XCTAssertTrue(script.contains("^omniwmctl __complete nu ...$place.command | lines"))
-        XCTAssertTrue(script.contains("@complete \"nu-complete omniwmctl\""))
-        XCTAssertTrue(script.contains("export extern omniwmctl [...args: string]"))
+        XCTAssertTrue(script.contains("^galenectl __complete nu ...$place.command | lines"))
+        XCTAssertTrue(script.contains("@complete \"nu-complete galenectl\""))
+        XCTAssertTrue(script.contains("export extern galenectl [...args: string]"))
         XCTAssertEqual(script, CLICompletionGenerator.script(for: .nu))
     }
 
@@ -38,68 +38,68 @@ final class NuCompletionTests: XCTestCase {
 
     func testModuleImportsOnlyTheExternalCommand() throws {
         let output = try NuCompletionTestSupport.run(
-            "scope commands | where name =~ 'omniwmctl' | get name | to json"
+            "scope commands | where name =~ 'galenectl' | get name | to json"
         )
-        XCTAssertEqual(try JSONDecoder().decode([String].self, from: output), ["omniwmctl"])
+        XCTAssertEqual(try JSONDecoder().decode([String].self, from: output), ["galenectl"])
     }
 
     func testImportedCommandPreservesSpecialCharacters() throws {
         let value = "A \"quote\", a \\ path,\n\t\r\u{0001} and $'literal' 🙂"
-        let output = try NuCompletionTestSupport.run("omniwmctl \(NuCompletionTestSupport.literal(value))")
+        let output = try NuCompletionTestSupport.run("galenectl \(NuCompletionTestSupport.literal(value))")
         XCTAssertEqual(output, Data((value + "\0").utf8))
     }
 
     func testTopLevelAndActionFamiliesUseCatalogChoices() throws {
         let cases: [(String, [String])] = [
-            ("omniwmctl ", CLICompletionCatalog.topLevelCommands),
-            ("omniwmctl query ", CLICompletionCatalog.queryNames),
-            ("omniwmctl command ", CLICompletionCatalog.commandFirstWords),
-            ("omniwmctl rule ", CLICompletionCatalog.ruleActionNames),
-            ("omniwmctl capture ", CLICompletionCatalog.captureActionNames),
-            ("omniwmctl workspace ", CLICompletionCatalog.workspaceActionNames),
-            ("omniwmctl window ", CLICompletionCatalog.windowActionNames),
-            ("omniwmctl completion ", CLIShell.allCases.map(\.rawValue)),
-            ("omniwmctl que", ["query"])
+            ("galenectl ", CLICompletionCatalog.topLevelCommands),
+            ("galenectl query ", CLICompletionCatalog.queryNames),
+            ("galenectl command ", CLICompletionCatalog.commandFirstWords),
+            ("galenectl rule ", CLICompletionCatalog.ruleActionNames),
+            ("galenectl capture ", CLICompletionCatalog.captureActionNames),
+            ("galenectl workspace ", CLICompletionCatalog.workspaceActionNames),
+            ("galenectl window ", CLICompletionCatalog.windowActionNames),
+            ("galenectl completion ", CLIShell.allCases.map(\.rawValue)),
+            ("galenectl que", ["query"])
         ]
         try assertCompletions(cases)
     }
 
     func testWindowMarkActionAndListFlagCompletions() throws {
         try assertCompletions([
-            ("omniwmctl window mark ", CLICompletionCatalog.windowMarkActionNames),
-            ("omniwmctl window mark list ", CLICompletionCatalog.windowMarkListFlags),
-            ("omniwmctl window mark set saved ", [])
+            ("galenectl window mark ", CLICompletionCatalog.windowMarkActionNames),
+            ("galenectl window mark list ", CLICompletionCatalog.windowMarkListFlags),
+            ("galenectl window mark set saved ", [])
         ])
     }
 
     func testWindowGatherReachFlagAndValueCompletions() throws {
         let cases: [(String, [String])] = [
-            ("omniwmctl window gather ", ["--from"]),
-            ("omniwmctl window gather ow_a ", ["--from"]),
-            ("omniwmctl window gather --from ", CLICompletionCatalog.windowGatherReaches),
-            ("omniwmctl window gather --from mo", ["monitor"]),
-            ("omniwmctl window gather --from all ow_a ", [])
+            ("galenectl window gather ", ["--from"]),
+            ("galenectl window gather ow_a ", ["--from"]),
+            ("galenectl window gather --from ", CLICompletionCatalog.windowGatherReaches),
+            ("galenectl window gather --from mo", ["monitor"]),
+            ("galenectl window gather --from all ow_a ", [])
         ]
         try assertCompletions(cases)
     }
 
     func testNestedCommandsAndLiteralArguments() throws {
         let cases: [(String, [String])] = [
-            ("omniwmctl command focus ", ["left", "right", "up", "down", "previous", "down-or-left", "up-or-right"]),
-            ("omniwmctl command scratchpad ", ["assign", "toggle"]),
-            ("omniwmctl command scratchpad assign ", IPCScratchpadSlots.range.map(String.init)),
-            ("omniwmctl command scratchpad toggle ", IPCScratchpadSlots.range.map(String.init)),
-            ("omniwmctl command move-to-monitor ", ["left", "right", "up", "down"]),
-            ("omniwmctl command resize ", ["horizontal", "vertical"]),
-            ("omniwmctl command resize horizontal ", ["grow", "shrink"]),
-            ("omniwmctl capture start ", ["trace", "performance"]),
-            ("omniwmctl command resize vertical sh", ["shrink"])
+            ("galenectl command focus ", ["left", "right", "up", "down", "previous", "down-or-left", "up-or-right"]),
+            ("galenectl command scratchpad ", ["assign", "toggle"]),
+            ("galenectl command scratchpad assign ", IPCScratchpadSlots.range.map(String.init)),
+            ("galenectl command scratchpad toggle ", IPCScratchpadSlots.range.map(String.init)),
+            ("galenectl command move-to-monitor ", ["left", "right", "up", "down"]),
+            ("galenectl command resize ", ["horizontal", "vertical"]),
+            ("galenectl command resize horizontal ", ["grow", "shrink"]),
+            ("galenectl capture start ", ["trace", "performance"]),
+            ("galenectl command resize vertical sh", ["shrink"])
         ]
         let layout = try XCTUnwrap(IPCAutomationManifest.commandDescriptors.first {
             $0.arguments.first?.kind == .layout
         })
         try assertCompletions(cases + [(
-            "omniwmctl command \(layout.commandWords.joined(separator: " ")) ",
+            "galenectl command \(layout.commandWords.joined(separator: " ")) ",
             ["default", "niri", "dwindle"]
         )])
     }
@@ -107,39 +107,39 @@ final class NuCompletionTests: XCTestCase {
     func testQuerySpecificFlagsAndFields() throws {
         let remaining = IPCAutomationManifest.windowFieldCatalog.filter { $0 != "id" }.map { "id,\($0)" }
         try assertCompletions([
-            ("omniwmctl query windows ", CLICompletionCatalog.queryFlagsByName["windows"] ?? []),
-            ("omniwmctl query displays --fields ", IPCAutomationManifest.displayFieldCatalog),
-            ("omniwmctl query workspaces --fields display-n", ["display-name"]),
-            ("omniwmctl query windows --fields id,ti", ["id,title"]),
-            ("omniwmctl query windows --fields id,", remaining)
+            ("galenectl query windows ", CLICompletionCatalog.queryFlagsByName["windows"] ?? []),
+            ("galenectl query displays --fields ", IPCAutomationManifest.displayFieldCatalog),
+            ("galenectl query workspaces --fields display-n", ["display-name"]),
+            ("galenectl query windows --fields id,ti", ["id,title"]),
+            ("galenectl query windows --fields id,", remaining)
         ])
     }
 
     func testRulesAndSubscriptionChoices() throws {
         let channels = IPCSubscriptionChannel.allCases.filter { $0 != .focus }.map { "focus,\($0.rawValue)" }
         try assertCompletions([
-            ("omniwmctl rule add ", CLICompletionCatalog.ruleDefinitionFlags),
-            ("omniwmctl rule apply ", CLICompletionCatalog.ruleApplyFlags),
-            ("omniwmctl subscribe ", CLICompletionCatalog.subscribeTokens),
-            ("omniwmctl watch ", CLICompletionCatalog.watchTokens),
-            ("omniwmctl subscribe focus,work", ["focus,workspace-bar"]),
-            ("omniwmctl watch focus,", channels)
+            ("galenectl rule add ", CLICompletionCatalog.ruleDefinitionFlags),
+            ("galenectl rule apply ", CLICompletionCatalog.ruleApplyFlags),
+            ("galenectl subscribe ", CLICompletionCatalog.subscribeTokens),
+            ("galenectl watch ", CLICompletionCatalog.watchTokens),
+            ("galenectl subscribe focus,work", ["focus,workspace-bar"]),
+            ("galenectl watch focus,", channels)
         ])
     }
 
     func testGlobalAndValueTakingFlagsPreserveArgumentPositions() throws {
         let cases: [(String, [String])] = [
-            ("omniwmctl --json command resize horizontal ", ["grow", "shrink"]),
-            ("omniwmctl command --format json resize horizontal ", ["grow", "shrink"]),
-            ("omniwmctl command resize horizontal --format text ", ["grow", "shrink"]),
-            ("omniwmctl query windows --format ", ["json", "ndjson", "table", "tsv", "text"]),
-            ("omniwmctl --for", ["--format"]),
-            ("omniwmctl query windows --app ", []),
-            ("omniwmctl rule add --title-substring ", []),
-            ("omniwmctl rule add --layout ", ["auto", "tile", "float"]),
-            ("omniwmctl rule add --layout fl", ["float"]),
-            ("omniwmctl rule apply --pid ", []),
-            ("omniwmctl query windows --app 'Visual Studio Code' --fields ti", ["title"])
+            ("galenectl --json command resize horizontal ", ["grow", "shrink"]),
+            ("galenectl command --format json resize horizontal ", ["grow", "shrink"]),
+            ("galenectl command resize horizontal --format text ", ["grow", "shrink"]),
+            ("galenectl query windows --format ", ["json", "ndjson", "table", "tsv", "text"]),
+            ("galenectl --for", ["--format"]),
+            ("galenectl query windows --app ", []),
+            ("galenectl rule add --title-substring ", []),
+            ("galenectl rule add --layout ", ["auto", "tile", "float"]),
+            ("galenectl rule add --layout fl", ["float"]),
+            ("galenectl rule apply --pid ", []),
+            ("galenectl query windows --app 'Visual Studio Code' --fields ti", ["title"])
         ]
         try assertCompletions(cases)
     }
@@ -147,11 +147,11 @@ final class NuCompletionTests: XCTestCase {
     func testQuotedWorkspaceTargetsCountAsOneArgument() throws {
         try assertCompletions([
             (
-                "omniwmctl workspace move-to-monitor 'Design Space' ",
+                "galenectl workspace move-to-monitor 'Design Space' ",
                 ["left", "right", "up", "down", "--force"]
             ),
             (
-                "omniwmctl workspace move-to-monitor \"Design Space\" --force --format json ",
+                "galenectl workspace move-to-monitor \"Design Space\" --force --format json ",
                 ["left", "right", "up", "down"]
             )
         ])
@@ -159,27 +159,27 @@ final class NuCompletionTests: XCTestCase {
 
     func testFreeArgumentsAndWatchChildrenDoNotGetGaleneCompletions() throws {
         try assertCompletions([
-            "omniwmctl window focus ",
-            "omniwmctl workspace focus-name ",
-            "omniwmctl command focus-column 3 ",
-            "omniwmctl watch focus --exec ",
-            "omniwmctl watch focus --exec nu --format ",
-            "omniwmctl watch focus --exec nu --json "
+            "galenectl window focus ",
+            "galenectl workspace focus-name ",
+            "galenectl command focus-column 3 ",
+            "galenectl watch focus --exec ",
+            "galenectl watch focus --exec nu --format ",
+            "galenectl watch focus --exec nu --json "
         ].map { ($0, []) })
     }
 
     func testImportedCommandPreservesExternalArguments() throws {
         let cases: [(String, [String])] = [
             (
-                "omniwmctl workspace rename 'Design Space' '' --format json",
+                "galenectl workspace rename 'Design Space' '' --format json",
                 ["workspace", "rename", "Design Space", "", "--format", "json"]
             ),
             (
-                "omniwmctl watch focus --exec nu -c 'print \"a b\"' --format json",
+                "galenectl watch focus --exec nu -c 'print \"a b\"' --format json",
                 ["watch", "focus", "--exec", "nu", "-c", "print \"a b\"", "--format", "json"]
             ),
             (
-                "omniwmctl command set-window-primary-span '-10%' --json",
+                "galenectl command set-window-primary-span '-10%' --json",
                 ["command", "set-window-primary-span", "-10%", "--json"]
             )
         ]
@@ -209,7 +209,7 @@ final class NuCompletionTests: XCTestCase {
                 XCTFail("Completion generation must not wait for a connection")
             }
         )
-        let result = await CLIRuntime.run(arguments: ["omniwmctl", "completion", "nu"], environment: environment)
+        let result = await CLIRuntime.run(arguments: ["galenectl", "completion", "nu"], environment: environment)
         XCTAssertEqual(result, CLIExitCode.success.rawValue)
     }
 

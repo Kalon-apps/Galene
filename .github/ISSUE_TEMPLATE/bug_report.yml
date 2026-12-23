@@ -62,10 +62,10 @@ body:
     validations:
       required: false
   - type: input
-    id: omniwm-version
+    id: galene-version
     attributes:
       label: Galene version
-      description: Shown by `omniwmctl version`.
+      description: Shown by `galenectl version`.
     validations:
       required: true
   - type: input
@@ -97,7 +97,7 @@ body:
     attributes:
       label: Diagnostics log (strongly recommended)
       description: |
-        The single most useful thing you can attach. In Galene: open **Settings → Troubleshooting** and click **Start Recording**, reproduce the bug, then click **Stop & Save Recording**. Drag the resulting `omniwm-trace-*.log` file into this box to upload it.
+        The single most useful thing you can attach. In Galene: open **Settings → Troubleshooting** and click **Start Recording**, reproduce the bug, then click **Stop & Save Recording**. Drag the resulting `galene-trace-*.log` file into this box to upload it.
     validations:
       required: false
   - type: textarea

@@ -1048,7 +1048,7 @@ final class DiagnosticsTraceRecorderTests: XCTestCase {
         XCTAssertTrue(body.contains("end-sentinel"))
         XCTAssertFalse(
             try FileManager.default.contentsOfDirectory(atPath: directory.path)
-                .contains { $0.hasPrefix(".omniwm-trace-") && $0.hasSuffix(".tmp") }
+                .contains { $0.hasPrefix(".galene-trace-") && $0.hasSuffix(".tmp") }
         )
     }
 

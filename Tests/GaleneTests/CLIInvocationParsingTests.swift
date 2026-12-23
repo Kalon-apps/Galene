@@ -24,7 +24,7 @@ final class CLIInvocationParsingTests: XCTestCase {
         ]
         for testCase in cases {
             for formatArguments in [[], ["--format", "json"]] {
-                let parsed = try CLIParser.parse(arguments: ["omniwmctl"] + formatArguments + testCase.arguments)
+                let parsed = try CLIParser.parse(arguments: ["galenectl"] + formatArguments + testCase.arguments)
 
                 XCTAssertEqual(parsed.request.kind, testCase.kind)
                 XCTAssertEqual(parsed.request.version, GaleneIPCProtocol.version)
@@ -39,13 +39,13 @@ final class CLIInvocationParsingTests: XCTestCase {
 
     func testLocalInvocationsKeepTextOutputWithExplicitJSONFlag() throws {
         for help in ["help", "--help", "-h"] {
-            let parsed = try CLIParser.parse(arguments: ["omniwmctl", "--format", "json", help])
+            let parsed = try CLIParser.parse(arguments: ["galenectl", "--format", "json", help])
             XCTAssertEqual(parsed.invocation, .local(.help))
             XCTAssertEqual(parsed.outputFormat, .text)
             XCTAssertFalse(parsed.expectsEventStream)
         }
         for shell in CLIShell.allCases {
-            let parsed = try CLIParser.parse(arguments: ["omniwmctl", "completion", shell.rawValue, "--json"])
+            let parsed = try CLIParser.parse(arguments: ["galenectl", "completion", shell.rawValue, "--json"])
             XCTAssertEqual(parsed.invocation, .local(.completion(shell)))
             XCTAssertEqual(parsed.outputFormat, .text)
             XCTAssertFalse(parsed.expectsEventStream)
@@ -61,7 +61,7 @@ final class CLIInvocationParsingTests: XCTestCase {
             ["unknown"],
             []
         ] {
-            XCTAssertThrowsError(try CLIParser.parse(arguments: ["omniwmctl"] + arguments)) { error in
+            XCTAssertThrowsError(try CLIParser.parse(arguments: ["galenectl"] + arguments)) { error in
                 XCTAssertEqual(error as? CLIParseError, .usage(CLIParser.usageText))
             }
         }
@@ -79,12 +79,12 @@ final class CLIInvocationParsingTests: XCTestCase {
             (["next", "all-workspaces"], .init(.windowSwitcher(direction: .next, scope: .allWorkspaces)))
         ]
         for (words, expected) in accepted {
-            let parsed = try CLIParser.parse(arguments: ["omniwmctl", "command", "window-switcher"] + words)
+            let parsed = try CLIParser.parse(arguments: ["galenectl", "command", "window-switcher"] + words)
             XCTAssertEqual(parsed.request.payload, .command(expected), words.joined(separator: " "))
         }
         for words in [[], ["forward"], ["all-workspaces"], ["next", "bogus"], ["next", "all-workspaces", "extra"]] {
             XCTAssertNil(IPCCommandRequest(commandWords: ["window-switcher"] + words), words.joined(separator: " "))
-            XCTAssertThrowsError(try CLIParser.parse(arguments: ["omniwmctl", "command", "window-switcher"] + words)) {
+            XCTAssertThrowsError(try CLIParser.parse(arguments: ["galenectl", "command", "window-switcher"] + words)) {
                 XCTAssertEqual($0 as? CLIParseError, .usage(CLIParser.usageText))
             }
         }
@@ -94,11 +94,11 @@ final class CLIInvocationParsingTests: XCTestCase {
         let commands = ["switch-workspace", "focus-column", "focus-window-in-column"]
         for command in commands {
             for value in ["1", "+1", String(Int.max)] {
-                XCTAssertNoThrow(try CLIParser.parse(arguments: ["omniwmctl", "command", command, value]))
+                XCTAssertNoThrow(try CLIParser.parse(arguments: ["galenectl", "command", command, value]))
             }
             for value in ["0", "-1", "1.0", " 1", "1 ", String(Int.max) + "0"] {
                 XCTAssertThrowsError(try CLIParser.parse(arguments: [
-                    "omniwmctl",
+                    "galenectl",
                     "command",
                     command,
                     value
@@ -119,7 +119,7 @@ final class CLIInvocationParsingTests: XCTestCase {
             (["--pid", String(Int32.max)], .pid(Int32.max))
         ]
         for testCase in cases {
-            let parsed = try CLIParser.parse(arguments: ["omniwmctl", "rule", "apply"] + testCase.arguments)
+            let parsed = try CLIParser.parse(arguments: ["galenectl", "rule", "apply"] + testCase.arguments)
             guard case let .rule(request) = parsed.request.payload else {
                 return XCTFail("Expected a rule request")
             }
@@ -136,7 +136,7 @@ final class CLIInvocationParsingTests: XCTestCase {
             ["window-id"], ["--unknown"]
         ]
         for arguments in cases {
-            XCTAssertThrowsError(try CLIParser.parse(arguments: ["omniwmctl", "rule", "apply"] + arguments)) { error in
+            XCTAssertThrowsError(try CLIParser.parse(arguments: ["galenectl", "rule", "apply"] + arguments)) { error in
                 XCTAssertEqual(error as? CLIParseError, .usage(CLIParser.usageText))
             }
         }
@@ -144,18 +144,18 @@ final class CLIInvocationParsingTests: XCTestCase {
 
     func testRuleAddCarriesBorderPlacementAndRejectsUnknownValues() throws {
         let add = try CLIParser.parse(
-            arguments: ["omniwmctl", "rule", "add", "--bundle-id", "com.example.App", "--border-placement", "below"]
+            arguments: ["galenectl", "rule", "add", "--bundle-id", "com.example.App", "--border-placement", "below"]
         )
         guard case let .rule(request) = add.request.payload else { return XCTFail("Expected a rule request") }
         XCTAssertEqual(request, .add(rule: IPCRuleDefinition(bundleId: "com.example.App", borderPlacement: .below)))
         XCTAssertThrowsError(try CLIParser.parse(
-            arguments: ["omniwmctl", "rule", "add", "--bundle-id", "com.example.App", "--border-placement", "middle"]
+            arguments: ["galenectl", "rule", "add", "--bundle-id", "com.example.App", "--border-placement", "middle"]
         ))
     }
 
     func testRuleAddCarriesTheDimmingExemptionAsAValuelessFlag() throws {
         let add = try CLIParser.parse(
-            arguments: ["omniwmctl", "rule", "add", "--bundle-id", "com.example.App", "--exempt-from-inactive-dimming"]
+            arguments: ["galenectl", "rule", "add", "--bundle-id", "com.example.App", "--exempt-from-inactive-dimming"]
         )
         guard case let .rule(request) = add.request.payload else { return XCTFail("Expected a rule request") }
         XCTAssertEqual(
@@ -163,7 +163,7 @@ final class CLIInvocationParsingTests: XCTestCase {
             .add(rule: IPCRuleDefinition(bundleId: "com.example.App", exemptFromInactiveDimming: true))
         )
         XCTAssertThrowsError(try CLIParser.parse(arguments: [
-            "omniwmctl", "rule", "add", "--bundle-id", "com.example.App", "--exempt-from-inactive-dimming", "true"
+            "galenectl", "rule", "add", "--bundle-id", "com.example.App", "--exempt-from-inactive-dimming", "true"
         ]))
     }
 
@@ -171,10 +171,10 @@ final class CLIInvocationParsingTests: XCTestCase {
         let id = "B9B137A2-9406-4D68-BD0E-8ED465450413"
         let expected = IPCRuleDefinition(bundleId: "com.example.App", scratchpad: 2)
         let add = try CLIParser.parse(
-            arguments: ["omniwmctl", "rule", "add", "--bundle-id", "com.example.App", "--scratchpad", "2"]
+            arguments: ["galenectl", "rule", "add", "--bundle-id", "com.example.App", "--scratchpad", "2"]
         )
         let replace = try CLIParser.parse(
-            arguments: ["omniwmctl", "rule", "replace", id, "--bundle-id", "com.example.App", "--scratchpad", "2"]
+            arguments: ["galenectl", "rule", "replace", id, "--bundle-id", "com.example.App", "--scratchpad", "2"]
         )
 
         guard case let .rule(addRequest) = add.request.payload,
@@ -198,14 +198,14 @@ final class CLIInvocationParsingTests: XCTestCase {
             (["replace", id], .replace(id: id, rule: definition))
         ]
         for (action, expected) in cases {
-            let invocation = ["omniwmctl", "rule"] + action + flags
+            let invocation = ["galenectl", "rule"] + action + flags
             let parsed = try CLIParser.parse(arguments: invocation)
             XCTAssertEqual(parsed.request.payload, .rule(expected))
             XCTAssertThrowsError(try CLIParser.parse(arguments: invocation + [option]))
         }
 
         XCTAssertThrowsError(try CLIParser.parse(arguments: [
-            "omniwmctl", "rule", "add", "--bundle-id", "com.example.App", "--layout", "tile", option
+            "galenectl", "rule", "add", "--bundle-id", "com.example.App", "--layout", "tile", option
         ]))
     }
 
@@ -224,7 +224,7 @@ final class CLIInvocationParsingTests: XCTestCase {
         ]
         for prefix in prefixes {
             for arguments in cases {
-                let invocation = ["omniwmctl"] + prefix + ["--bundle-id", "com.example.App"] + arguments
+                let invocation = ["galenectl"] + prefix + ["--bundle-id", "com.example.App"] + arguments
                 XCTAssertThrowsError(
                     try CLIParser.parse(arguments: invocation),
                     arguments.joined(separator: " ")

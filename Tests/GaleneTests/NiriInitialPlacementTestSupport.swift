@@ -167,7 +167,7 @@ final class NiriInitialPlacementFixture {
             role: kAXWindowRole as String, subrole: subrole,
             title: "Window \(windowId)", hasCloseButton: true, hasFullscreenButton: true,
             fullscreenButtonEnabled: true, hasZoomButton: true, hasMinimizeButton: true,
-            appPolicy: .regular, bundleId: bundleId ?? "org.omniwm.fixture.\(windowId)",
+            appPolicy: .regular, bundleId: bundleId ?? "dev.galene.fixture.\(windowId)",
             attributeFetchSucceeded: true
         )
         let axRef = WindowAdmissionTestSupport.axRef(for: token)

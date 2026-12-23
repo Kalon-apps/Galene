@@ -116,7 +116,7 @@ extension SkyLight {
     }
 
     func onScreenWindowRanksFrontToBack() -> [UInt32: Int] {
-        guard let windows = omniwm_copy_on_screen_window_ids() else { return [:] }
+        guard let windows = galene_copy_on_screen_window_ids() else { return [:] }
         let count = CFArrayGetCount(windows)
         var ranks: [UInt32: Int] = [:]
         ranks.reserveCapacity(count)

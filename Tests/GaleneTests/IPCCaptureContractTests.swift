@@ -42,7 +42,7 @@ final class IPCCaptureContractTests: XCTestCase {
             startedAt: "2026-08-25T15:04:05Z",
             lastArtifact: IPCCaptureArtifact(
                 profile: .trace,
-                path: "/tmp/omniwm-trace.json",
+                path: "/tmp/galene-trace.json",
                 startedAt: "2026-08-25T14:00:00Z",
                 endedAt: "2026-08-25T14:01:00Z"
             ),

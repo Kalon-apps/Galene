@@ -8,7 +8,7 @@ extension SurfaceReconciler {
     static func liveOverlaysBelow(
         _ target: CGWindowID, ring: CGWindowID?, rail: CGWindowID?
     ) -> (ring: Bool, rail: Bool)? {
-        guard let windows = omniwm_copy_window_ids_below(target) else { return nil }
+        guard let windows = galene_copy_window_ids_below(target) else { return nil }
         var below = (ring: false, rail: false)
         for index in 0 ..< CFArrayGetCount(windows) {
             guard let id = UInt32(exactly: UInt(bitPattern: CFArrayGetValueAtIndex(windows, index))) else { continue }

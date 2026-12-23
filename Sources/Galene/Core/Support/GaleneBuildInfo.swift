@@ -14,7 +14,7 @@ enum GaleneBuildInfo {
     }
 
     static var gitHash: String {
-        Bundle.main.infoDictionary?["OMNIWMGitHash"] as? String ?? "SNAPSHOT"
+        Bundle.main.infoDictionary?["GALENEGitHash"] as? String ?? "SNAPSHOT"
     }
 
     static var configuration: String {

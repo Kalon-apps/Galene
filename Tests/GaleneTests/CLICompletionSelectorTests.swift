@@ -9,16 +9,16 @@ import XCTest
 final class CLICompletionSelectorTests: XCTestCase {
     func testValueTakingFlagsAndQuotedArgumentsKeepTheCommandPosition() {
         assertSuggestions([
-            (["omniwmctl", "--json", "command", "resize", "horizontal", ""], ["grow", "shrink"]),
-            (["omniwmctl", "command", "--format", "json", "resize", "horizontal", "sh"], ["shrink"]),
-            (["omniwmctl", "query", "windows", "--app", "Visual Studio Code", "--fields", "ti"], ["title"]),
-            (["omniwmctl", "rule", "add", "--title-substring", ""], []),
-            (["omniwmctl", "rule", "add", "--layout", "fl"], ["float"])
+            (["galenectl", "--json", "command", "resize", "horizontal", ""], ["grow", "shrink"]),
+            (["galenectl", "command", "--format", "json", "resize", "horizontal", "sh"], ["shrink"]),
+            (["galenectl", "query", "windows", "--app", "Visual Studio Code", "--fields", "ti"], ["title"]),
+            (["galenectl", "rule", "add", "--title-substring", ""], []),
+            (["galenectl", "rule", "add", "--layout", "fl"], ["float"])
         ])
     }
 
     func testWorkspaceMovementCountsOnlyPositionalsAndExcludesUsedFlags() {
-        let movement = ["omniwmctl", "workspace", CLICompletionCatalog.workspaceMoveActionName, "Design Space"]
+        let movement = ["galenectl", "workspace", CLICompletionCatalog.workspaceMoveActionName, "Design Space"]
         let directions = CLICompletionCatalog.workspaceMoveDirections
         let flags = CLICompletionCatalog.workspaceMoveOptionalFlags
         assertSuggestions([
@@ -30,27 +30,27 @@ final class CLICompletionSelectorTests: XCTestCase {
     }
 
     func testFieldsAndChannelListsPreservePrefixesWithoutRepeatingSelections() {
-        let query = ["omniwmctl", "query", "windows", "--fields"]
+        let query = ["galenectl", "query", "windows", "--fields"]
         let remainingFields = IPCAutomationManifest.windowFieldCatalog.filter { $0 != "id" }.map { "id," + $0 }
         let channels = IPCSubscriptionChannel.allCases.filter { $0 != .focus }.map { "focus," + $0.rawValue }
         assertSuggestions([
             (query + ["id,ti"], ["id,title"]),
             (query + ["id,"], remainingFields),
-            (["omniwmctl", "subscribe", "focus,work"], ["focus,workspace-bar"]),
-            (["omniwmctl", "watch", "focus,"], channels)
+            (["galenectl", "subscribe", "focus,work"], ["focus,workspace-bar"]),
+            (["galenectl", "watch", "focus,"], channels)
         ])
     }
 
     func testGatherMarksAndNestedLiteralSlotsRemainSeparate() {
-        let gather = ["omniwmctl", "window", "gather"]
+        let gather = ["galenectl", "window", "gather"]
         assertSuggestions([
             (gather + ["ow_a", ""], [CLICompletionCatalog.windowGatherReachFlag]),
             (gather + [CLICompletionCatalog.windowGatherReachFlag, ""], CLICompletionCatalog.windowGatherReaches),
             (gather + [CLICompletionCatalog.windowGatherReachFlag, "all", "ow_a", ""], []),
-            (["omniwmctl", "window", "mark", "list", ""], CLICompletionCatalog.windowMarkListFlags),
-            (["omniwmctl", "window", "mark", "set", "saved", ""], []),
-            (["omniwmctl", "command", "scratchpad", "assign", ""], IPCScratchpadSlots.range.map(String.init)),
-            (["omniwmctl", "command", "resize", "vertical", ""], ["grow", "shrink"])
+            (["galenectl", "window", "mark", "list", ""], CLICompletionCatalog.windowMarkListFlags),
+            (["galenectl", "window", "mark", "set", "saved", ""], []),
+            (["galenectl", "command", "scratchpad", "assign", ""], IPCScratchpadSlots.range.map(String.init)),
+            (["galenectl", "command", "resize", "vertical", ""], ["grow", "shrink"])
         ])
     }
 
@@ -58,21 +58,21 @@ final class CLICompletionSelectorTests: XCTestCase {
         let formats = CLICompletionCatalog.flagValuesByName["--format"] ?? []
         let sortValues = CLICompletionCatalog.flagValuesByName["--sort"] ?? []
         assertSuggestions([
-            (["omniwmctl", "--for"], ["--format"]),
-            (["omniwmctl", "query", "windows", "--format", ""], formats),
-            (["omniwmctl", "query", "windows", "--sort", ""], sortValues),
-            (["omniwmctl", "--json", "query", "windows", "--j"], []),
-            (["omniwmctl", "completion", "n"], ["nu"])
+            (["galenectl", "--for"], ["--format"]),
+            (["galenectl", "query", "windows", "--format", ""], formats),
+            (["galenectl", "query", "windows", "--sort", ""], sortValues),
+            (["galenectl", "--json", "query", "windows", "--j"], []),
+            (["galenectl", "completion", "n"], ["nu"])
         ])
     }
 
     func testWatchChildrenAndFreeArgumentsReceiveNoCandidates() {
         for words in [
-            ["omniwmctl", "watch", "focus", "--exec", ""],
-            ["omniwmctl", "watch", "focus", "--exec", "nu", "--format", ""],
-            ["omniwmctl", "window", "focus", ""],
-            ["omniwmctl", "workspace", "focus-name", ""],
-            ["omniwmctl", "command", "focus-column", "3", ""]
+            ["galenectl", "watch", "focus", "--exec", ""],
+            ["galenectl", "watch", "focus", "--exec", "nu", "--format", ""],
+            ["galenectl", "window", "focus", ""],
+            ["galenectl", "workspace", "focus-name", ""],
+            ["galenectl", "command", "focus-column", "3", ""]
         ] {
             XCTAssertEqual(CLICompletionSelector.suggestions(words: words), [], words.joined(separator: " "))
         }
@@ -81,7 +81,7 @@ final class CLICompletionSelectorTests: XCTestCase {
     func testFishAppliesItsOwnCaseInsensitiveAndSubstringMatching() throws {
         for prefix in ["uery", "QUE", "que"] {
             XCTAssertEqual(
-                try CLICompletionTestSupport.complete(shell: .fish, words: ["omniwmctl", prefix]),
+                try CLICompletionTestSupport.complete(shell: .fish, words: ["galenectl", prefix]),
                 ["query"], prefix
             )
         }
@@ -90,24 +90,24 @@ final class CLICompletionSelectorTests: XCTestCase {
     func testUnfilteredSelectionPreservesCommaListsAndUsedFlags() {
         XCTAssertEqual(
             CLICompletionSelector.suggestions(
-                words: ["omniwmctl", "query", "windows", "--fields", "id,ti"], filterPrefix: false
+                words: ["galenectl", "query", "windows", "--fields", "id,ti"], filterPrefix: false
             ),
             ["id,title"]
         )
         XCTAssertEqual(
             CLICompletionSelector.suggestions(
-                words: ["omniwmctl", "subscribe", "focus,work"], filterPrefix: false
+                words: ["galenectl", "subscribe", "focus,work"], filterPrefix: false
             ),
             ["focus,workspace-bar"]
         )
         let flags = CLICompletionSelector.suggestions(
-            words: ["omniwmctl", "--json", "query", "windows", "--j"], filterPrefix: false
+            words: ["galenectl", "--json", "query", "windows", "--j"], filterPrefix: false
         )
         XCTAssertFalse(flags.contains("--json"))
         XCTAssertTrue(flags.contains("--format"))
         XCTAssertEqual(
             CLICompletionSelector.suggestions(
-                words: ["omniwmctl", "watch", "focus", "--exec", "QUE"], filterPrefix: false
+                words: ["galenectl", "watch", "focus", "--exec", "QUE"], filterPrefix: false
             ),
             []
         )

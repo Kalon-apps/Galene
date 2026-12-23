@@ -275,27 +275,27 @@ enum CLIParser {
 
         var lines = [
             "Usage:",
-            "  omniwmctl ping",
-            "  omniwmctl version",
-            "  omniwmctl help",
-            "  omniwmctl completion <\(CLIShell.allCases.map(\.rawValue).joined(separator: "|"))>"
+            "  galenectl ping",
+            "  galenectl version",
+            "  galenectl help",
+            "  galenectl completion <\(CLIShell.allCases.map(\.rawValue).joined(separator: "|"))>"
         ]
-        lines += commandLines.map { "  omniwmctl \($0)" }
-        lines += ruleLines.map { "  omniwmctl \($0)" }
-        lines += captureLines.map { "  omniwmctl \($0)" }
+        lines += commandLines.map { "  galenectl \($0)" }
+        lines += ruleLines.map { "  galenectl \($0)" }
+        lines += captureLines.map { "  galenectl \($0)" }
         lines += [
-            "  omniwmctl query <\(queryNames)> [selectors...] [--fields <csv>] [--format <json|ndjson|table|tsv|text>]",
-            "  omniwmctl query windows [selectors...] --sort <\(IPCQuerySort.allCases.map(\.rawValue).joined(separator: "|"))>"
+            "  galenectl query <\(queryNames)> [selectors...] [--fields <csv>] [--format <json|ndjson|table|tsv|text>]",
+            "  galenectl query windows [selectors...] --sort <\(IPCQuerySort.allCases.map(\.rawValue).joined(separator: "|"))>"
         ]
-        lines += workspaceLines.map { "  omniwmctl \($0)" }
-        lines += windowLines.map { "  omniwmctl \($0)" }
-        lines += windowMarkLines.map { "  omniwmctl \($0)" }
-        lines += windowGatherLines.map { "  omniwmctl \($0)" }
+        lines += workspaceLines.map { "  galenectl \($0)" }
+        lines += windowLines.map { "  galenectl \($0)" }
+        lines += windowMarkLines.map { "  galenectl \($0)" }
+        lines += windowGatherLines.map { "  galenectl \($0)" }
         lines += [
-            "  omniwmctl subscribe <\(subscriptionNames)> [--no-send-initial] [--reconnect] [--format json|ndjson]",
-            "  omniwmctl subscribe --all [--no-send-initial] [--reconnect] [--format json|ndjson]",
-            "  omniwmctl watch <\(subscriptionNames)> [--no-send-initial] [--reconnect] --exec <argv...>",
-            "  omniwmctl watch --all [--no-send-initial] [--reconnect] --exec <argv...>",
+            "  galenectl subscribe <\(subscriptionNames)> [--no-send-initial] [--reconnect] [--format json|ndjson]",
+            "  galenectl subscribe --all [--no-send-initial] [--reconnect] [--format json|ndjson]",
+            "  galenectl watch <\(subscriptionNames)> [--no-send-initial] [--reconnect] --exec <argv...>",
+            "  galenectl watch --all [--no-send-initial] [--reconnect] --exec <argv...>",
             "",
             "Formats:",
             "  --format json|ndjson|table|tsv|text",

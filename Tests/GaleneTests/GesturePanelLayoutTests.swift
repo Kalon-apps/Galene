@@ -68,7 +68,7 @@ final class GesturePanelLayoutTests: XCTestCase {
         let bitmap = try XCTUnwrap(hosting.bitmapImageRepForCachingDisplay(in: hosting.bounds))
         hosting.cacheDisplay(in: hosting.bounds, to: bitmap)
         XCTAssertGreaterThan(bitmap.pixelsWide, 0)
-        if let path = ProcessInfo.processInfo.environment["OMNIWM_GESTURE_PREVIEW_DIR"] {
+        if let path = ProcessInfo.processInfo.environment["GALENE_GESTURE_PREVIEW_DIR"] {
             let data = try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
             let directory = URL(fileURLWithPath: path, isDirectory: true)
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

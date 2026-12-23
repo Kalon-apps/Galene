@@ -1417,7 +1417,7 @@ final class WorkspaceMonitorMoveStateTests: XCTestCase {
     func testSettingsReapplyClearsOverrideAndReturnsWindowStateHome() throws {
         let fixture = makeFixture(assignments: [("1", 0), ("2", 1), ("3", 2)])
         let manager = fixture.manager
-        manager.persistedRestoreBundleIdProvider = { _ in "com.omniwm.workspace-move-test" }
+        manager.persistedRestoreBundleIdProvider = { _ in "dev.galene.workspace-move-test" }
         let workspaceId = try XCTUnwrap(manager.workspaceId(named: "1"))
         let token = addWindow(
             pid: 966_001,

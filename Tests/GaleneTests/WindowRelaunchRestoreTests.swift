@@ -366,7 +366,7 @@ final class WindowRelaunchRestoreTests: XCTestCase {
     }
 
     func testRelaunchRestoreBeatsTheInitialPlacementPolicy() async throws {
-        let bundleId = "org.omniwm.fixture.relaunched"
+        let bundleId = "dev.galene.fixture.relaunched"
         let fixture = try NiriInitialPlacementFixture()
         defer { fixture.stop() }
         fixture.controller.settings.workspaces.restoreReopenedAppWindows = true

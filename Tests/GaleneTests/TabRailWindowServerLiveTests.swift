@@ -6,7 +6,7 @@ import AppKit
 import QuartzCore
 import XCTest
 
-#if OMNIWM_LIVE_CHECKS
+#if GALENE_LIVE_CHECKS
 
     @MainActor
     final class TabRailWindowServerLiveTests: XCTestCase {

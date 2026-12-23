@@ -2,8 +2,8 @@
 import Foundation
 import PackageDescription
 
-let liveChecks = ProcessInfo.processInfo.environment["OMNIWM_LIVE_CHECKS"] != nil
-let usesXCTestStandIn = ProcessInfo.processInfo.environment["OMNIWM_XCTEST_STAND_IN"] != nil && !FileManager.default.fileExists(
+let liveChecks = ProcessInfo.processInfo.environment["GALENE_LIVE_CHECKS"] != nil
+let usesXCTestStandIn = ProcessInfo.processInfo.environment["GALENE_XCTEST_STAND_IN"] != nil && !FileManager.default.fileExists(
     atPath: "/var/db/xcode_select_link/Platforms/MacOSX.platform/Developer/Library/Frameworks/XCTest.framework"
 )
 
@@ -18,7 +18,7 @@ let package = Package(
             targets: ["GaleneApp"]
         ),
         .executable(
-            name: "omniwmctl",
+            name: "galenectl",
             targets: ["GaleneCtl"]
         )
     ],
@@ -75,7 +75,7 @@ let package = Package(
                 .unsafeFlags(["-O2"], .when(configuration: .debug)),
                 .treatAllWarnings(as: .error),
                 .treatWarning("unused-command-line-argument", as: .warning)
-            ] + (liveChecks ? [.define("OMNIWM_LIVE_CHECKS")] : [])
+            ] + (liveChecks ? [.define("GALENE_LIVE_CHECKS")] : [])
         ),
         .target(
             name: "Galene",
@@ -144,11 +144,11 @@ let testResources: [Resource] = [.copy("Fixtures")]
 let testSettings: [SwiftSetting] = [
     .swiftLanguageMode(.v6),
     .treatAllWarnings(as: .error)
-] + (liveChecks ? [.define("OMNIWM_LIVE_CHECKS")] : [])
+] + (liveChecks ? [.define("GALENE_LIVE_CHECKS")] : [])
 
 if usesXCTestStandIn {
     // Only the test runner of Xcode can link the code of a program, so the stand-in builds the CLI as a library.
-    package.products.removeAll { $0.name == "omniwmctl" }
+    package.products.removeAll { $0.name == "galenectl" }
     package.targets.removeAll { $0.name == "GaleneCtl" }
     package.targets += [
         .target(
@@ -167,7 +167,7 @@ if usesXCTestStandIn {
             swiftSettings: testSettings
         ),
         .executableTarget(
-            name: "omniwm-tests",
+            name: "galene-tests",
             dependencies: ["GaleneTests", "XCTest"],
             path: "Tests/XCTestStandIn/Runner",
             swiftSettings: testSettings

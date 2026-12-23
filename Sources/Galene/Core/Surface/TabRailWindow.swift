@@ -34,7 +34,7 @@ class TabRailWindow: NSPanel {
         railView = TabRailView(frame: .zero, motionPolicy: motionPolicy, appInfoCache: appInfoCache)
         hoverCard = TabRailHoverCardWindow()
 
-        omniwm_window_manager_begin_coordinator_capture()
+        galene_window_manager_begin_coordinator_capture()
         super.init(
             contentRect: .zero,
             styleMask: [.borderless, .nonactivatingPanel],
@@ -54,7 +54,7 @@ class TabRailWindow: NSPanel {
         titlebarAppearsTransparent = true
         isMovableByWindowBackground = false
         isReleasedWhenClosed = false
-        omniwm_window_manager_end_coordinator_capture()
+        galene_window_manager_end_coordinator_capture()
 
         railView.onSelect = { [weak self] visualIndex in
             guard let self, let currentInfo else { return }

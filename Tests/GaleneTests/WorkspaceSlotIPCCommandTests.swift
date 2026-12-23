@@ -67,14 +67,14 @@ final class WorkspaceSlotIPCCommandTests: XCTestCase {
         )
         for command in ["switch-workspace", "move-to-workspace"] {
             XCTAssertTrue(
-                CLICompletionSelector.suggestions(words: ["omniwmctl", "command", command, ""])
+                CLICompletionSelector.suggestions(words: ["galenectl", "command", command, ""])
                     .contains("slot")
             )
         }
     }
 
     private func commandPayload(_ words: [String]) throws -> IPCCommandRequest {
-        let parsed = try CLIParser.parse(arguments: ["omniwmctl", "command"] + words)
+        let parsed = try CLIParser.parse(arguments: ["galenectl", "command"] + words)
         guard case let .command(request) = parsed.request.payload else {
             throw CLIParseError.usage("expected a command payload")
         }

@@ -280,7 +280,7 @@ final class WindowServerSubscriptionTests: XCTestCase {
         _ = WindowAdmissionTestSupport.track(tracked, in: workspaceId, controller: controller)
         _ = controller.workspaceManager.setManagedReplacementMetadata(
             ManagedReplacementMetadata(
-                bundleId: "com.omniwm.tests.stale-title",
+                bundleId: "dev.galene.tests.stale-title",
                 workspaceId: workspaceId,
                 mode: .tiling,
                 role: nil,

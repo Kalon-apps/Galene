@@ -264,7 +264,7 @@ final class SurfaceReconcileScopeTests: XCTestCase {
         manager.setHiddenState(hiddenState(.workspaceInactive), for: token)
         XCTAssertTrue(manager.setManagedReplacementMetadata(
             ManagedReplacementMetadata(
-                bundleId: "com.omniwm.tests.parked-title",
+                bundleId: "dev.galene.tests.parked-title",
                 workspaceId: workspaceId, mode: .tiling, role: nil, subrole: nil,
                 title: oldTitle, windowLevel: nil, parentWindowId: nil, frame: nil
             ),

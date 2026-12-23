@@ -53,7 +53,7 @@ final class EventInterpreterCallbackGenerationTests: XCTestCase {
         let frame = CGRect(x: 0, y: 0, width: 800, height: 600)
         _ = controller.workspaceManager.setManagedReplacementMetadata(
             ManagedReplacementMetadata(
-                bundleId: "com.omniwm.tests.title",
+                bundleId: "dev.galene.tests.title",
                 workspaceId: workspaceId,
                 mode: .tiling,
                 role: nil,
@@ -190,7 +190,7 @@ final class EventInterpreterCallbackGenerationTests: XCTestCase {
         let pid: pid_t = 701_007
         let windowId = 801_007
         let currentGeneration: UInt64 = 62
-        let bundleId = "com.omniwm.tests.titlegate"
+        let bundleId = "dev.galene.tests.titlegate"
         let controller = WindowAdmissionTestSupport.controller()
         let handler = controller.axEventHandler
         defer {

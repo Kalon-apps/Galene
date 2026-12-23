@@ -5,20 +5,20 @@ enum CLICompletionGenerator {
     static func script(for shell: CLIShell) -> String {
         switch shell {
         case .bash:
-            #"complete -C 'omniwmctl __complete bash' omniwmctl"#
+            #"complete -C 'galenectl __complete bash' galenectl"#
         case .zsh:
             #"""
-            #compdef omniwmctl
-            _omniwmctl() { local -a matches; matches=(${(f)"$(omniwmctl __complete zsh "$CURRENT" "${words[@]}")"}); (( $#matches )) && compadd -- $matches }
-            if [[ $funcstack[1] == _omniwmctl ]]; then _omniwmctl "$@"; else compdef _omniwmctl omniwmctl; fi
+            #compdef galenectl
+            _galenectl() { local -a matches; matches=(${(f)"$(galenectl __complete zsh "$CURRENT" "${words[@]}")"}); (( $#matches )) && compadd -- $matches }
+            if [[ $funcstack[1] == _galenectl ]]; then _galenectl "$@"; else compdef _galenectl galenectl; fi
             """#
         case .fish:
-            #"complete -c omniwmctl -f -a '(omniwmctl __complete fish -- (commandline -xpc) "$(commandline -ct)")'"#
+            #"complete -c galenectl -f -a '(galenectl __complete fish -- (commandline -xpc) "$(commandline -ct)")'"#
         case .nu:
             """
-            def "nu-complete omniwmctl" [place: record] { ^omniwmctl __complete nu ...$place.command | lines }
-            @complete "nu-complete omniwmctl"
-            export extern omniwmctl [...args: string]
+            def "nu-complete galenectl" [place: record] { ^galenectl __complete nu ...$place.command | lines }
+            @complete "nu-complete galenectl"
+            export extern galenectl [...args: string]
             """
         }
     }

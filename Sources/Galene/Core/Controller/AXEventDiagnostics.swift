@@ -34,9 +34,9 @@ struct AXEventDiagnostics {
     private static let createFocusTraceLimit = 128
     private static let managedReplacementTraceLimit = 128
     private static let createFocusTraceLoggingEnabled =
-        ProcessInfo.processInfo.environment["OMNIWM_DEBUG_NIRI_CREATE_FOCUS"] == "1"
+        ProcessInfo.processInfo.environment["GALENE_DEBUG_NIRI_CREATE_FOCUS"] == "1"
     private static let managedReplacementTraceLoggingEnabled =
-        ProcessInfo.processInfo.environment["OMNIWM_DEBUG_MANAGED_REPLACEMENT"] == "1"
+        ProcessInfo.processInfo.environment["GALENE_DEBUG_MANAGED_REPLACEMENT"] == "1"
     private var createFocusTrace =
         RingBuffer<NiriCreateFocusTraceEvent>(capacity: Self.createFocusTraceLimit)
     private var managedReplacementTrace =

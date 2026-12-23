@@ -20,21 +20,21 @@ typedef struct CACornerRadii {
 @property(nonatomic) float rimOpacity NS_SWIFT_MAIN_ACTOR;
 @end
 
-BOOL omniwm_layer_border_available(void);
+BOOL galene_layer_border_available(void);
 
-NSObject *_Nullable omniwm_layer_context_create(uint32_t connection, CALayer *layer) NS_SWIFT_MAIN_ACTOR;
-void omniwm_layer_context_set_color_space(NSObject *context, _Nullable CGColorSpaceRef colorSpace) NS_SWIFT_MAIN_ACTOR;
-void omniwm_layer_context_invalidate(NSObject *context) NS_SWIFT_MAIN_ACTOR;
+NSObject *_Nullable galene_layer_context_create(uint32_t connection, CALayer *layer) NS_SWIFT_MAIN_ACTOR;
+void galene_layer_context_set_color_space(NSObject *context, _Nullable CGColorSpaceRef colorSpace) NS_SWIFT_MAIN_ACTOR;
+void galene_layer_context_invalidate(NSObject *context) NS_SWIFT_MAIN_ACTOR;
 
-void omniwm_window_manager_begin_coordinator_capture(void) NS_SWIFT_MAIN_ACTOR;
-void omniwm_window_manager_end_coordinator_capture(void) NS_SWIFT_MAIN_ACTOR;
-BOOL omniwm_window_manager_order(NSWindow *window, NSWindowOrderingMode place, uint32_t otherWindowID) NS_SWIFT_MAIN_ACTOR;
+void galene_window_manager_begin_coordinator_capture(void) NS_SWIFT_MAIN_ACTOR;
+void galene_window_manager_end_coordinator_capture(void) NS_SWIFT_MAIN_ACTOR;
+BOOL galene_window_manager_order(NSWindow *window, NSWindowOrderingMode place, uint32_t otherWindowID) NS_SWIFT_MAIN_ACTOR;
 
-static inline CFArrayRef _Nullable omniwm_copy_on_screen_window_ids(void) CF_RETURNS_RETAINED {
+static inline CFArrayRef _Nullable galene_copy_on_screen_window_ids(void) CF_RETURNS_RETAINED {
     return CGWindowListCreate(kCGWindowListOptionOnScreenOnly, kCGNullWindowID);
 }
 
-static inline CFArrayRef _Nullable omniwm_copy_window_ids_below(uint32_t window) CF_RETURNS_RETAINED {
+static inline CFArrayRef _Nullable galene_copy_window_ids_below(uint32_t window) CF_RETURNS_RETAINED {
     return CGWindowListCreate(kCGWindowListOptionOnScreenBelowWindow, window);
 }
 

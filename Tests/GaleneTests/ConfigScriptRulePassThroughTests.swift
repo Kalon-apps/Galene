@@ -135,7 +135,7 @@ final class ConfigScriptRulePassThroughTests: XCTestCase {
         let title = "Project"
         let router = IPCRuleRouter(controller: controller, sessionToken: "")
         let invocation = try CLIParser.parse(arguments: [
-            "omniwmctl", "rule", "replace", matching.id.uuidString, "--bundle-id", bundle, "--title-substring", title
+            "galenectl", "rule", "replace", matching.id.uuidString, "--bundle-id", bundle, "--title-substring", title
         ])
         guard case let .rule(request) = invocation.request.payload else { return XCTFail("Expected a rule request") }
         let report = try await router.handle(request).get()

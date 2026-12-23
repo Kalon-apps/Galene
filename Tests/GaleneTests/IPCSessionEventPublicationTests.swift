@@ -57,7 +57,7 @@ final class IPCSessionEventPublicationTests: XCTestCase {
         let stream = await bridge.stream(for: .activeWorkspace)
         var iterator = stream.makeAsyncIterator()
         let publishingChanges = Mutex(0)
-        let observers = [Notification.Name.omniwmFocusedWorkspaceChanged, .omniwmFocusedMonitorChanged].map { name in
+        let observers = [Notification.Name.galeneFocusedWorkspaceChanged, .galeneFocusedMonitorChanged].map { name in
             NotificationCenter.default.addObserver(forName: name, object: fixture.controller, queue: nil) { _ in
                 publishingChanges.withLock { $0 += 1 }
             }

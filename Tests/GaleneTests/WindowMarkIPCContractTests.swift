@@ -66,7 +66,7 @@ final class WindowMarkIPCContractTests: XCTestCase {
             XCTAssertEqual(try parseWindowMark(testCase.arguments), testCase.request)
         }
 
-        let parsed = try CLIParser.parse(arguments: ["omniwmctl", "window", "mark", "list", "--json"])
+        let parsed = try CLIParser.parse(arguments: ["galenectl", "window", "mark", "list", "--json"])
         XCTAssertEqual(parsed.outputFormat, .json)
         guard case .windowMark(.list) = parsed.request.payload else {
             throw TestFailure.unexpectedPayload
@@ -84,7 +84,7 @@ final class WindowMarkIPCContractTests: XCTestCase {
         ]
 
         for invocation in invocations {
-            XCTAssertThrowsError(try CLIParser.parse(arguments: ["omniwmctl"] + invocation)) { error in
+            XCTAssertThrowsError(try CLIParser.parse(arguments: ["galenectl"] + invocation)) { error in
                 XCTAssertEqual(error as? CLIParseError, .usage(CLIParser.usageText))
             }
         }
@@ -101,15 +101,15 @@ final class WindowMarkIPCContractTests: XCTestCase {
                 "window mark remove <name>"
             ]
         )
-        XCTAssertTrue(CLIParser.usageText.contains("omniwmctl window mark list [--json]"))
+        XCTAssertTrue(CLIParser.usageText.contains("galenectl window mark list [--json]"))
 
-        XCTAssertTrue(CLICompletionSelector.suggestions(words: ["omniwmctl", "window", ""]).contains("mark"))
+        XCTAssertTrue(CLICompletionSelector.suggestions(words: ["galenectl", "window", ""]).contains("mark"))
         XCTAssertEqual(
-            Set(CLICompletionSelector.suggestions(words: ["omniwmctl", "window", "mark", ""])),
+            Set(CLICompletionSelector.suggestions(words: ["galenectl", "window", "mark", ""])),
             Set(IPCAutomationManifest.windowMarkActionDescriptors.map(\.name.rawValue))
         )
         XCTAssertEqual(
-            CLICompletionSelector.suggestions(words: ["omniwmctl", "window", "mark", "list", ""]),
+            CLICompletionSelector.suggestions(words: ["galenectl", "window", "mark", "list", ""]),
             ["--json"]
         )
     }
@@ -156,7 +156,7 @@ final class WindowMarkIPCContractTests: XCTestCase {
     }
 
     private func parseWindowMark(_ arguments: [String]) throws -> IPCWindowMarkRequest {
-        let parsed = try CLIParser.parse(arguments: ["omniwmctl"] + arguments)
+        let parsed = try CLIParser.parse(arguments: ["galenectl"] + arguments)
         guard case let .windowMark(request) = parsed.request.payload else {
             throw TestFailure.unexpectedPayload
         }

@@ -747,7 +747,7 @@ final class WindowCloseFocusRecoveryTests: XCTestCase {
         let remoteToken = WindowToken(pid: pid, windowId: 951_104)
         let closingAppKitFrame = CGRect(x: 700, y: 0, width: 700, height: 800)
         let closingMetadata = ManagedReplacementMetadata(
-            bundleId: "com.omniwm.tests.close-focus",
+            bundleId: "dev.galene.tests.close-focus",
             workspaceId: localWorkspaceId,
             mode: .tiling,
             role: kAXWindowRole as String,

@@ -15,7 +15,7 @@ final class ConfigScriptNativeExtrasTests: XCTestCase {
         controller.currentMouseLocation = {
             CGPoint(x: screenBounds.maxX + screenBounds.width, y: screenBounds.minY - screenBounds.height)
         }
-        let bundle = "org.omniwm.tests.missing.\(UUID().uuidString)"
+        let bundle = "dev.galene.tests.missing.\(UUID().uuidString)"
         let program = "/usr/bin/true"
         let message = "Native notice"
         let declarations: [(String, HotkeyCommand)] = [

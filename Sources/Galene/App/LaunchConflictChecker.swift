@@ -18,6 +18,7 @@ enum ConflictingWindowManager: CaseIterable, Equatable {
     case glide
     case komorebi
     case nehir
+    case omniWM
     case paneru
     case parket
     case rift
@@ -42,6 +43,8 @@ enum ConflictingWindowManager: CaseIterable, Equatable {
             "komorebi"
         case .nehir:
             "Nehir"
+        case .omniWM:
+            "OmniWM"
         case .paneru:
             "Paneru"
         case .parket:
@@ -62,7 +65,7 @@ enum ConflictingWindowManager: CaseIterable, Equatable {
     var bundleIdentifiers: [String] {
         switch self {
         case .galene:
-            ["com.barut.OmniWM"]
+            ["dev.galene.Galene"]
         case .aeroSpace:
             ["bobko.aerospace", "bobko.aerospace.debug"]
         case .amethyst:
@@ -75,6 +78,8 @@ enum ConflictingWindowManager: CaseIterable, Equatable {
             []
         case .nehir:
             ["dev.guria.nehir"]
+        case .omniWM:
+            ["com.barut.OmniWM", "com.barut.OmniWM.dev"]
         case .paneru:
             ["com.github.karinushka.paneru"]
         case .parket:
@@ -108,6 +113,8 @@ enum ConflictingWindowManager: CaseIterable, Equatable {
             ["komorebi"]
         case .nehir:
             ["Nehir"]
+        case .omniWM:
+            ["OmniWM"]
         case .paneru:
             ["paneru"]
         case .parket:

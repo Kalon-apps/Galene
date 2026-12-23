@@ -34,7 +34,7 @@ final class CLIWatchChildTests: XCTestCase {
 
     func testExecutablePathPreservesEmptyEntriesAndSearchOrder() throws {
         let fileManager = FileManager.default
-        let executableName = "omniwm-watch-path-\(UUID().uuidString)"
+        let executableName = "galene-watch-path-\(UUID().uuidString)"
         let currentExecutableURL = URL(fileURLWithPath: fileManager.currentDirectoryPath)
             .appendingPathComponent(executableName)
         let directoryURL = fileManager.temporaryDirectory

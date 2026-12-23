@@ -25,18 +25,18 @@ final class ConfigScriptFocusReceiver: NSObject {
             center.addObserver(
                 self,
                 selector: #selector(workspace),
-                name: .omniwmFocusedWorkspaceChanged,
+                name: .galeneFocusedWorkspaceChanged,
                 object: controller
             )
         }
         if kinds.contains(.windowActive) {
-            center.addObserver(self, selector: #selector(window), name: .omniwmFocusChanged, object: controller)
+            center.addObserver(self, selector: #selector(window), name: .galeneFocusChanged, object: controller)
         }
         if kinds.contains(.monitorFocused) {
             center.addObserver(
                 self,
                 selector: #selector(monitor),
-                name: .omniwmFocusedMonitorChanged,
+                name: .galeneFocusedMonitorChanged,
                 object: controller
             )
         }

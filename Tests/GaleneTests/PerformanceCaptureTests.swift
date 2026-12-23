@@ -52,7 +52,7 @@ final class PerformanceCaptureTests: XCTestCase {
             .appendingPathComponent("GalenePerformanceCapture-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
-        let previousArtifact = directory.appendingPathComponent("omniwm-performance-previous.log")
+        let previousArtifact = directory.appendingPathComponent("galene-performance-previous.log")
         try Data("previous".utf8).write(to: previousArtifact)
         let recorder = CountingRuntimeTraceRecorder()
         let resources = PerformanceResourceProvider(
@@ -114,7 +114,7 @@ final class PerformanceCaptureTests: XCTestCase {
             "recent performance captures are retained so before/after comparison stays possible"
         )
         XCTAssertEqual(artifact.profile, .performance)
-        XCTAssertTrue(artifact.url.lastPathComponent.hasPrefix("omniwm-performance-"))
+        XCTAssertTrue(artifact.url.lastPathComponent.hasPrefix("galene-performance-"))
         XCTAssertNil(coordinator.status.profile)
         XCTAssertEqual(recorder.beginCount.load(ordering: .relaxed), 0)
         XCTAssertEqual(recorder.endCount.load(ordering: .relaxed), 0)
@@ -171,7 +171,7 @@ final class PerformanceCaptureTests: XCTestCase {
             try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directory.path)
             try? FileManager.default.removeItem(at: directory)
         }
-        let previousArtifact = directory.appendingPathComponent("omniwm-performance-previous.log")
+        let previousArtifact = directory.appendingPathComponent("galene-performance-previous.log")
         try Data("previous".utf8).write(to: previousArtifact)
         let coordinator = RuntimeTraceCaptureCoordinator(
             diagnosticsDirectory: directory,
@@ -407,7 +407,7 @@ final class PerformanceCaptureTests: XCTestCase {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let settings = makeSettingsStore()
-        let privateIdentifier = "com.omniwm.private-performance-sentinel"
+        let privateIdentifier = "dev.galene.private-performance-sentinel"
         settings.workspaceBar.excludedBundleIDs = [privateIdentifier]
         let controller = WMController(settings: settings, diagnosticsDirectory: directory)
 

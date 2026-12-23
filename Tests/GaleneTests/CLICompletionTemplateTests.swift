@@ -36,7 +36,7 @@ final class CLICompletionTemplateTests: XCTestCase {
         ]
         for shell in [CLIShell.zsh, .bash, .fish] {
             for fixture in cases {
-                let words = ["omniwmctl"] + fixture.words
+                let words = ["galenectl"] + fixture.words
                 let output = try CLICompletionTestSupport.complete(shell: shell, words: words)
                 XCTAssertEqual(Set(output), Set(fixture.expected), "\(shell): \(words)")
             }
@@ -44,24 +44,24 @@ final class CLICompletionTemplateTests: XCTestCase {
     }
 
     func testBashCursorAndQuotedTokensReachTheSameNativeSlots() throws {
-        let prefix = "omniwmctl workspace move-to-monitor 'Design Space' "
+        let prefix = "galenectl workspace move-to-monitor 'Design Space' "
         let line = prefix + "right --force"
         let words = try CLICompletionInput.words(
             arguments: ["bash"],
             environment: ["COMP_LINE": line, "COMP_POINT": String(prefix.utf8.count)]
         )
-        XCTAssertEqual(words, ["omniwmctl", "workspace", "move-to-monitor", "Design Space", ""])
+        XCTAssertEqual(words, ["galenectl", "workspace", "move-to-monitor", "Design Space", ""])
         XCTAssertEqual(
             Set(CLICompletionSelector.suggestions(words: words)),
             Set(CLICompletionCatalog.workspaceMoveDirections + CLICompletionCatalog.workspaceMoveOptionalFlags)
         )
         XCTAssertEqual(
-            CLICompletionInput.bashWords("echo ignored; omniwmctl command resize horizontal "),
-            ["omniwmctl", "command", "resize", "horizontal", ""]
+            CLICompletionInput.bashWords("echo ignored; galenectl command resize horizontal "),
+            ["galenectl", "command", "resize", "horizontal", ""]
         )
         XCTAssertEqual(
-            CLICompletionInput.bashWords(#"omniwmctl workspace rename "a\b" '' "#),
-            ["omniwmctl", "workspace", "rename", #"a\b"#, "", ""]
+            CLICompletionInput.bashWords(#"galenectl workspace rename "a\b" '' "#),
+            ["galenectl", "workspace", "rename", #"a\b"#, "", ""]
         )
     }
 
@@ -79,9 +79,9 @@ final class CLICompletionTemplateTests: XCTestCase {
             },
             sleep: { _ in XCTFail("Completion selection must not wait for IPC") }
         )
-        let words = ["omniwmctl", "query", "windows", "--fields", "id,ti"]
+        let words = ["galenectl", "query", "windows", "--fields", "id,ti"]
         let result = await CLIRuntime.run(
-            arguments: ["omniwmctl", "__complete", "zsh", String(words.count)] + words,
+            arguments: ["galenectl", "__complete", "zsh", String(words.count)] + words,
             environment: environment
         )
         XCTAssertEqual(result, CLIExitCode.success.rawValue)

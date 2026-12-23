@@ -2487,7 +2487,7 @@ final class WindowCornerRadiiTests: XCTestCase {
 
     @MainActor
     func testNativeCornerABIMatchesAndRoundTripsDistinctEllipticalRadii() {
-        guard omniwm_layer_border_available() else {
+        guard galene_layer_border_available() else {
             XCTFail("Native corner method ABI must match before invoking it")
             return
         }

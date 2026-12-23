@@ -57,7 +57,7 @@ import socket
 import subprocess
 import sys
 
-fixture_root = Path(os.environ.get("OMNIWM_TEST_SHELL_FIXTURE_ROOT", sys.argv[2]))
+fixture_root = Path(os.environ.get("GALENE_TEST_SHELL_FIXTURE_ROOT", sys.argv[2]))
 fixture_root.mkdir(exist_ok=True)
 (fixture_root / "copied-shell").mkdir()
 with socket.create_connection(("127.0.0.1", int(sys.argv[1]))) as connection:

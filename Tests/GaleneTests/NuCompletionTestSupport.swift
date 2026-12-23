@@ -27,12 +27,12 @@ enum NuCompletionTestSupport {
         let module = directory.appendingPathComponent("completions.nu")
         try CLICompletionGenerator.script(for: .nu).write(to: module, atomically: true, encoding: .utf8)
         let completionExecutable = TestProducts.directory
-            .appendingPathComponent("omniwmctl")
+            .appendingPathComponent("galenectl")
         guard FileManager.default.isExecutableFile(atPath: completionExecutable.path) else {
             throw Failure.missingCompletionExecutable(completionExecutable.path)
         }
         let command = "'" + completionExecutable.path.replacingOccurrences(of: "'", with: "'\\''") + "'"
-        let fixture = directory.appendingPathComponent("omniwmctl")
+        let fixture = directory.appendingPathComponent("galenectl")
         try """
         #!/bin/sh
         if [ "$1" = __complete ]; then exec \(command) "$@"; fi
@@ -45,7 +45,7 @@ enum NuCompletionTestSupport {
         let output = Pipe()
         let errors = Pipe()
         process.executableURL = URL(fileURLWithPath: executable)
-        process.arguments = ["-n", "-c", "use \(literal(module.path)) omniwmctl; \(body)"]
+        process.arguments = ["-n", "-c", "use \(literal(module.path)) galenectl; \(body)"]
         process.currentDirectoryURL = directory
         process.environment = ProcessInfo.processInfo.environment.merging(["PATH": "\(directory.path):\(path)"]) {
             _, replacement in replacement
