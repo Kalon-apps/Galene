@@ -2,6 +2,7 @@
 // Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 
 import AppKit
+import Synchronization
 
 /// The sandbox of the test processes has no connection to the window server, so AppKit reports no screen at all.
 /// Tests that only convert coordinates get this one instead. It has no display number, because no display answers to one,
@@ -30,14 +31,33 @@ final class StandInScreen: NSScreen {
         isAskedByAppKit ? nil : shared
     }
 
+    private enum Caller {
+        case standIn
+        case appKit
+        case other
+    }
+
+    private static let callers = Mutex<[UInt: Caller]>([:])
+
     private static var isAskedByAppKit: Bool {
-        for address in Thread.callStackReturnAddresses {
+        Thread.callStackReturnAddresses.lazy.map { caller(at: $0.uintValue) }.first { $0 != .standIn } == .appKit
+    }
+
+    /// Finding the symbol of an address takes milliseconds in a program of this size, which tests of animations notice.
+    private static func caller(at address: UInt) -> Caller {
+        callers.withLock { callers in
+            if let known = callers[address] { return known }
             var info = Dl_info()
-            guard dladdr(UnsafeRawPointer(bitPattern: address.uintValue), &info) != 0 else { return false }
-            if let symbol = info.dli_sname, String(cString: symbol).contains("StandInScreen") { continue }
-            return String(cString: info.dli_fname).hasSuffix("/AppKit")
+            let found: Caller = if dladdr(UnsafeRawPointer(bitPattern: address), &info) == 0 {
+                .other
+            } else if let symbol = info.dli_sname, String(cString: symbol).contains("StandInScreen") {
+                .standIn
+            } else {
+                String(cString: info.dli_fname).hasSuffix("/AppKit") ? .appKit : .other
+            }
+            callers[address] = found
+            return found
         }
-        return false
     }
 
     override var frame: NSRect {
