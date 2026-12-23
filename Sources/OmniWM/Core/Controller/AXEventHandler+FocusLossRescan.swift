@@ -16,7 +16,7 @@ struct FocusLossRescans {
 
 extension AXEventHandler {
     static var focusLossRescanDeadline: Duration {
-        stabilizationRetryDelay * (createdWindowRetryLimit + 1)
+        createdWindowRetryDelays.reduce(.milliseconds(100), +)
     }
 
     var previouslyFocusedManagedToken: WindowToken? {

@@ -224,7 +224,7 @@ extension AXEventHandler {
 
     func canProcessCreatedWindow(windowId: UInt32, retryExecution: AdmissionRetryExecution?) -> Bool {
         guard let controller else { return false }
-        if controller.isDiscoveryInProgress {
+        if controller.isDiscoveryInProgress, !canAdmitDuringDiscovery(windowId, controller: controller) {
             if let retryExecution {
                 suspendCreatedWindowLookupExecution(retryExecution)
             }
@@ -235,6 +235,19 @@ extension AXEventHandler {
             rejectOwnedCreate(windowId)
             return false
         }
+        return true
+    }
+
+    /// A window nobody knew before need not wait for the scan of a single app to end. Windows that
+    /// replace another one still wait, because the scan decides which of the two stays.
+    func canAdmitDuringDiscovery(_ windowId: UInt32, controller: WMController) -> Bool {
+        guard controller.layoutRefreshController.isScanningSingleApps,
+              !isCreatedWindowDeferred(windowId),
+              deferredReplacementProtectionsByWindowId[windowId] == nil,
+              controller.workspaceManager.entry(forWindowId: Int(windowId)) == nil
+        else { return false }
+        guard let state = admissionRetryStateByWindowId[windowId] else { return true }
+        guard case .create = state.trigger else { return false }
         return true
     }
 

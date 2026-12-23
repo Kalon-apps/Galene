@@ -437,7 +437,7 @@ extension AXEventHandler {
             preparedSubscriptionRetainCount: schedule.preparedSubscriptionRetainCount,
             task: nil
         )
-        state.task = makeAdmissionRetryTask(windowId: windowId, generation: generation)
+        state.task = makeAdmissionRetryTask(windowId: windowId, attempt: attempt, generation: generation)
         admissionRetryStateByWindowId[windowId] = state
         recordAdmissionRetryScheduled(
             schedule,
@@ -449,10 +449,12 @@ extension AXEventHandler {
 
     private func makeAdmissionRetryTask(
         windowId: UInt32,
+        attempt: Int,
         generation: UInt64
     ) -> Task<Void, Never> {
         Task { @MainActor [weak self] in
-            try? await Task.sleep(for: Self.stabilizationRetryDelay)
+            let delays = Self.createdWindowRetryDelays
+            try? await Task.sleep(for: delays[min(max(attempt, 1), delays.count) - 1])
             guard !Task.isCancelled,
                   let self,
                   let state = self.admissionRetryStateByWindowId[windowId],

@@ -33,6 +33,23 @@ extension LayoutRefreshController {
         )
     }
 
+    /// Gives a new window its place at once, even while a scan is waiting for an app to answer.
+    func placeNewWindow(in workspaceId: WorkspaceDescriptor.ID) {
+        guard isScanningSingleApps else {
+            requestRelayout(reason: .axWindowCreated, affectedWorkspaceIds: [workspaceId])
+            return
+        }
+        let scanHasExecutedPlan = layoutState.didExecuteEffectPlan
+        defer { layoutState.didExecuteEffectPlan = scanHasExecutedPlan }
+        let placed = executeScheduledRelayout(
+            refresh: ScheduledRefresh(
+                kind: .relayout, reason: .axWindowCreated, affectedWorkspaceIds: [workspaceId]
+            ),
+            generation: layoutState.refreshGeneration
+        )
+        if !placed { requestRelayout(reason: .axWindowCreated, affectedWorkspaceIds: [workspaceId]) }
+    }
+
     func requestImmediateRelayout(
         reason: RefreshReason,
         affectedWorkspaceIds: Set<WorkspaceDescriptor.ID> = [],

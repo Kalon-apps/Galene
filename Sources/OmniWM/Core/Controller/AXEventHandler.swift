@@ -6,8 +6,10 @@ import Foundation
 
 @MainActor
 final class AXEventHandler {
-    static let stabilizationRetryDelay: Duration = .milliseconds(100)
-    static let createdWindowRetryLimit = 5
+    /// The wait before each new look at a window that is not ready yet: short at first, because most are
+    /// ready within a few milliseconds, then longer for slow apps.
+    static let createdWindowRetryDelays: [Duration] = [10, 20, 40, 80, 160, 320].map { .milliseconds($0) }
+    static let createdWindowRetryLimit = createdWindowRetryDelays.count
     static let activationRetryLimit = 5
     private static let windowCloseFocusRecoveryDuration: TimeInterval = 0.6
     static let sameAppCloseProbeDelay: Duration = .milliseconds(80)

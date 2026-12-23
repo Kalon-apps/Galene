@@ -117,7 +117,7 @@ extension AXEventHandler {
         state.task = nil
         state.executionPhase = .waiting
         admissionRetryStateByWindowId[windowId] = state
-        if controller.isDiscoveryInProgress {
+        if controller.isDiscoveryInProgress, !canAdmitDuringDiscovery(windowId, controller: controller) {
             deferCreateDuringDiscovery(windowId)
             return
         }
