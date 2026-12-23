@@ -42,7 +42,6 @@ extension WMController {
         setFocusFollowsMouse(settings.focus.followsMouse)
         setMoveMouseToFocusedWindow(settings.focus.moveMouseToFocusedWindow)
 
-
         _ = syncMouseWarpPolicy()
 
         if startServices {
