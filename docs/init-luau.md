@@ -193,7 +193,7 @@ Each `ctx.apps` row has `bundleId`, an optional cached `name`, and optional `win
 Each `ctx.rules` row has the [window rule fields](#window-rules), its `id`, one-based `position`, and native `specificity`. A rule with `passThrough` includes its list of shortcuts. `isValid`, `invalidRegexMessage` and the ordered `validationMessages` report the saved rule's validation. The rows update when Settings loads or the saved rules change in Settings or through the CLI. Rules from `init.luau` are outside this list.
 
 `ctx.workspaceBar` matches `galenectl query workspace-bar` without icons or frames. Its `interactionDisplay` is the `id` of the display Galene acts on, and `displays` lists each display in the same order as the CLI.
-- **A display** has `id`, `name`, `enabled`, `showLabels`, `backgroundOpacity`, `barHeight`, `workspaces` and `scratchpads`. Its `visible` is always `false`, because this fork draws no bar.
+- **A display** has `id`, `name`, `enabled`, `showLabels`, `backgroundOpacity`, `barHeight`, `workspaces` and `scratchpads`. Its `visible` is always `false`, because Galene draws no bar.
 - **A workspace** has `id`, `rawName`, `displayName`, an optional `number`, `focused`, and its app pills in `windows`: tiled windows first, then floating ones. **A scratchpad** has `index`, an optional `label`, `visible` and its app pills in `windows`.
 - **An app pill** has the `id` of its first window, an optional `bundleId` and `name`, `focused`, `windowCount`, and `windows`, each `{ id, title?, focused }`. Pills are grouped by app.
 
@@ -239,7 +239,7 @@ With `details`, a monitor row also has these fields.
 | `innerGap`, `outerGaps` | The resolved gaps: between windows, and `{ left, right, top, bottom }` at the display's edges. |
 | `fullscreenUsesOuterGaps` | Whether Galene's own fullscreen keeps the outer gaps. |
 | `menuBarHeight` | The space above the visible frame. |
-| `barFrames` | Always empty: this fork draws no bar. |
+| `barFrames` | Always empty: Galene draws no bar. |
 | `reservedInsets` | `{ left, right, top, bottom }`, always `0`. |
 
 A frame is `{ x, y, width, height }` in points, in the coordinates `galenectl query` uses: from the bottom-left corner of the main display, with `y` growing upward. A window's `frame` is where Galene last placed or saw it, not a fresh reading from macOS. It's absent while the window isn't on screen: on a workspace that isn't shown, minimized, hidden, on another macOS Space or in native fullscreen.
