@@ -6,14 +6,14 @@ import QuartzCore
 /// The cover on the screen: one window over the normal ones, below bars and menus, that lets every click through.
 @MainActor
 final class OpeningStagePanel: NSPanel, OpeningStageSurface {
-    private let root = CALayer()
-    private var tiles: [WindowToken: CALayer] = [:]
+    private let layers: OpeningStageLayers
     private let registry: OwnedWindowRegistry
 
     init(
         scene: OpeningStage.Scene, pictures: OpeningStage.Pictures, scale: CGFloat, registry: OwnedWindowRegistry
     ) {
         self.registry = registry
+        layers = OpeningStageLayers(scene: scene, pictures: pictures, scale: scale)
         super.init(
             contentRect: scene.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false
         )
@@ -27,22 +27,10 @@ final class OpeningStagePanel: NSPanel, OpeningStageSurface {
         isReleasedWhenClosed = false
         animationBehavior = .none
 
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        root.frame = CGRect(origin: .zero, size: scene.frame.size)
-        root.masksToBounds = true
-        let view = NSView(frame: root.frame)
+        let view = NSView(frame: layers.root.frame)
         view.wantsLayer = true
-        view.layer = root
+        view.layer = layers.root
         contentView = view
-        root.addSublayer(layer(pictures.backdrop, frame: root.frame, scale: scale, gravity: .resizeAspectFill))
-        for tile in scene.tiles {
-            guard let picture = pictures.tiles[tile.token] else { continue }
-            let layer = layer(picture, frame: local(tile.frame), scale: scale, gravity: .resize)
-            tiles[tile.token] = layer
-            root.addSublayer(layer)
-        }
-        CATransaction.commit()
 
         registry.register(
             self, surfaceId: "opening-stage-\(scene.displayId)",
@@ -68,58 +56,33 @@ final class OpeningStagePanel: NSPanel, OpeningStageSurface {
         frameRect
     }
 
+    func add(_ token: WindowToken, _ picture: CGImage?, at frame: CGRect, appears: Bool) {
+        layers.add(token, picture, at: frame, appears: appears)
+        CATransaction.flush()
+    }
+
     func glide(
-        _ moves: [WindowToken: OpeningStage.Move], arrivals: [WindowToken: OpeningStage.Arrival], leaving: Set<WindowToken>,
-        duration: TimeInterval, completion: @escaping @MainActor () -> Void
+        _ moves: [WindowToken: OpeningStage.Move], leaving: Set<WindowToken>, places: [CGRect], duration: TimeInterval,
+        completion: @escaping @MainActor () -> Void
     ) {
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        CATransaction.setAnimationDuration(duration)
-        CATransaction.setCompletionBlock { MainActor.assumeIsolated(completion) }
-        let small = CATransform3DMakeScale(OpeningStage.startScale, OpeningStage.startScale, 1)
-        for (token, move) in moves {
-            guard let layer = tiles[token] else { continue }
-            glide(layer, to: move.to, duration)
-        }
-        for token in leaving {
-            guard let layer = tiles[token] else { continue }
-            animate(layer, "transform", to: small, spring: duration)
-            animate(layer, "opacity", to: Float(0), spring: duration)
-        }
-        for (token, arrival) in arrivals {
-            let start = arrival.from.map { $0.intersects(frame) } == true ? arrival.from : nil
-            let layer = CALayer()
-            layer.frame = local(start ?? arrival.to)
-            layer.contentsGravity = .resize
-            layer.contents = arrival.picture
-            root.addSublayer(layer)
-            tiles[token] = layer
-            if start != nil {
-                glide(layer, to: arrival.to, duration)
-            } else {
-                animate(layer, "transform", from: small, to: CATransform3DIdentity, spring: duration)
-                animate(layer, "opacity", from: Float(0), to: Float(1), spring: duration)
-            }
-        }
-        CATransaction.commit()
+        layers.glide(moves, leaving: leaving, places: places, duration: duration, completion: completion)
     }
 
     func redraw(_ token: WindowToken, as picture: CGImage) {
-        guard let layer = tiles[token] else { return }
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        CATransaction.setAnimationDuration(OpeningStage.fade)
-        animate(layer, "contents", to: picture)
-        CATransaction.commit()
+        layers.redraw(token, as: picture)
     }
 
     func remove(fade: TimeInterval) {
         guard fade > 0 else { return takeAway() }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        CATransaction.setAnimationDuration(fade)
         CATransaction.setCompletionBlock { MainActor.assumeIsolated { self.takeAway() } }
-        animate(root, "opacity", to: Float(0))
+        let animation = CABasicAnimation(keyPath: "opacity")
+        animation.fromValue = Float(1)
+        animation.toValue = Float(0)
+        animation.duration = fade
+        layers.root.opacity = 0
+        layers.root.add(animation, forKey: "opacity")
         CATransaction.commit()
     }
 
@@ -128,46 +91,6 @@ final class OpeningStagePanel: NSPanel, OpeningStageSurface {
         registry.unregister(self)
         orderOut(nil)
         close()
-        root.sublayers = nil
-        tiles.removeAll()
-    }
-
-    private func local(_ rect: CGRect) -> CGRect {
-        rect.offsetBy(dx: -frame.minX, dy: -frame.minY)
-    }
-
-    private func layer(_ image: CGImage, frame: CGRect, scale: CGFloat, gravity: CALayerContentsGravity) -> CALayer {
-        let layer = CALayer()
-        layer.frame = frame
-        layer.contentsScale = scale
-        layer.contentsGravity = gravity
-        layer.contents = image
-        return layer
-    }
-
-    private func glide(_ layer: CALayer, to frame: CGRect, _ duration: TimeInterval) {
-        let place = local(frame)
-        animate(layer, "position", to: CGPoint(x: place.midX, y: place.midY), spring: duration)
-        animate(layer, "bounds", to: CGRect(origin: .zero, size: place.size), spring: duration)
-    }
-
-    /// Starts from what is on the screen, so a glide can be overtaken by the next one.
-    private func animate(
-        _ layer: CALayer, _ key: String, from: Any? = nil, to: Any, spring duration: TimeInterval? = nil
-    ) {
-        let animation: CABasicAnimation
-        if let duration {
-            let spring = CASpringAnimation(keyPath: key), speed = OpeningStage.springSpeed * OpeningStage.glide / duration
-            spring.stiffness = speed * speed
-            spring.damping = 2 * speed // As much as it takes not to swing.
-            spring.duration = duration
-            animation = spring
-        } else {
-            animation = CABasicAnimation(keyPath: key)
-        }
-        animation.fromValue = from ?? (layer.presentation() ?? layer).value(forKeyPath: key)
-        animation.toValue = to
-        layer.setValue(to, forKeyPath: key)
-        layer.add(animation, forKey: key)
+        layers.clear()
     }
 }

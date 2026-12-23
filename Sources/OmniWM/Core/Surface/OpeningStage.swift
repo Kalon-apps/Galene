@@ -24,6 +24,8 @@ final class OpeningStage {
         var backdrop: [UInt32] = []
         /// Back to front.
         var tiles: [Tile]
+        /// Windows just outside the screen, of which only the shadow is seen.
+        var parked: [CGRect] = []
     }
 
     struct Pictures {
@@ -59,6 +61,8 @@ final class OpeningStage {
         case covering(windowId: Int)
         /// The user asked this window to close.
         case closing(windowId: Int)
+        /// It is gone; the layout is about to say who takes its place.
+        case closed(WindowToken)
         case moving
     }
 
@@ -86,15 +90,20 @@ final class OpeningStage {
     static let settleStep: Duration = .milliseconds(10)
     /// An app needs a moment to draw itself in its new size.
     static let drawTime: Duration = .milliseconds(30)
-    /// How soon a spring that does not swing reaches its end: it starts gently, as in Niri.
-    static let springSpeed: Double = 24
-    /// By then it is there to the last pixel.
-    static let glide: TimeInterval = 8 / springSpeed
+    /// A spring that does not swing has 0.03 % of its way left after this many of its own time units.
+    static let springEnd: Double = 10.5
+    /// As stiff as the one Niri moves its windows with.
+    static let glide: TimeInterval = springEnd / 800.squareRoot()
+    static let redrawFade: TimeInterval = 0.1
+    /// A window that grows waits this long for its picture in the new size, so that there is something to show.
+    static let longestHold: Duration = .milliseconds(70)
+    /// How long the layout may take after a window has closed.
+    static let layoutTime: Duration = .milliseconds(50)
     /// An app that has not closed its window by then is asking something.
     static let longestClosing: Duration = .milliseconds(150)
     static let fade: TimeInterval = 0.08
-    /// A new window starts at this part of its size, as in Hyprland.
-    static let startScale: CGFloat = 0.87
+    /// A window that nobody replaces shrinks to this part of its size while it fades, as in Hyprland.
+    static let endScale: CGFloat = 0.87
 
     private let system: System
     private(set) var phase = Phase.idle
@@ -104,6 +113,9 @@ final class OpeningStage {
     private var preparing: Task<Void, Never>?
     private var settling: Task<Void, Never>?
     private var limit: Task<Void, Never>?
+    private var holding: Task<Void, Never>?
+    /// A glide that waits for pictures.
+    private var held: (() -> Void)?
     /// A glide that was overtaken by the next one also reports its end.
     private var turn = 0
     private var hasGlided = false
@@ -133,15 +145,17 @@ final class OpeningStage {
         }
     }
 
-    /// The window exists but has no place yet. `current` is the workspace as it is now, without it.
-    func cover(windowId: Int, current: Scene) {
-        guard surface == nil else { return }
-        guard show(current) else { return }
-        phase = .covering(windowId: windowId)
+    /// The window exists but has no place yet: it stays in the picture where its app has put it.
+    /// `current` is the workspace as it is now, without it.
+    func cover(_ window: WindowToken, at frame: CGRect, current: Scene) {
+        guard surface == nil, show(current) else { return }
+        surface?.add(window, system.arrivals([window: frame])[window]?.picture, at: frame, appears: false)
+        scene?.tiles.append(Tile(token: window, frame: frame))
+        phase = .covering(windowId: window.windowId)
         end(after: Self.longestCover)
     }
 
-    /// The user closes this window: it fades away instead of vanishing. `current` still shows it.
+    /// The user closes this window: the others move over it, instead of a hole where it was. `current` still shows it.
     func close(windowId: Int, current: Scene) {
         guard surface == nil, current.tiles.contains(where: { $0.token.windowId == windowId }), show(current)
         else { return }
@@ -152,8 +166,13 @@ final class OpeningStage {
     /// The window is really gone. The others follow as soon as the layout knows their places.
     func closed(_ token: WindowToken, speed: Double?) {
         guard phase == .closing(windowId: token.windowId) else { return }
-        move(.init(frames: [:], leaving: [token], speed: speed)) { nil }
-        scene?.tiles.removeAll { $0.token == token }
+        phase = .closed(token)
+        limit?.cancel()
+        limit = Task { [weak self, system] in
+            guard (try? await system.sleep(Self.layoutTime)) != nil, !Task.isCancelled else { return }
+            // It was the last one: nobody takes its place.
+            self?.move(.init(frames: [:], speed: speed)) { nil }
+        }
     }
 
     /// The layout knows every place. `current` is the workspace before anything moves, asked for only
@@ -164,31 +183,61 @@ final class OpeningStage {
             guard let current = current(), Self.isWorthCovering(change, in: current), show(current) else { return false }
         }
         guard let surface, var scene else { return false }
-        let known = Set(scene.tiles.map(\.token))
+        startHeld()
+        var leaving = change.leaving.intersection(scene.tiles.map(\.token))
+        if case let .closed(token) = phase { leaving.insert(token) }
+        scene.tiles.removeAll { leaving.contains($0.token) }
+
         var moves: [WindowToken: Move] = [:]
         for (index, tile) in scene.tiles.enumerated() {
             guard let frame = change.frames[tile.token], Self.differs(frame, tile.frame) else { continue }
             moves[tile.token] = Move(from: tile.frame, to: frame)
             scene.tiles[index].frame = frame
         }
-        let arrivals = change.frames.filter { !known.contains($0.key) }
-        scene.tiles += arrivals.map { Tile(token: $0.key, frame: $0.value) }
+        let known = Set(scene.tiles.map(\.token))
+        let new = change.frames.filter { !known.contains($0.key) }
+        if change.speed != nil, !new.isEmpty {
+            for (token, arrival) in system.arrivals(new) {
+                let start = arrival.from.flatMap { scene.frame.intersects($0) ? $0 : nil }
+                surface.add(token, arrival.picture, at: start ?? arrival.to, appears: start == nil)
+                if let start { moves[token] = Move(from: start, to: arrival.to) }
+            }
+        }
+        scene.tiles += new.map { Tile(token: $0.key, frame: $0.value) }
         self.scene = scene
         phase = .moving
         turn += 1
         hasSettled = false
         hasGlided = change.speed == nil
-        if let speed = change.speed {
-            let duration = Self.glide / max(speed, 0.01)
-            surface.glide(moves, arrivals: system.arrivals(arrivals), leaving: change.leaving.intersection(known), duration: duration) {
-                [weak self, turn] in self?.glideEnded(turn)
-            }
-            end(after: Self.longestCover + .seconds(duration))
-        } else {
+        let resized = moves.filter { $0.value.from.size != $0.value.to.size }
+        settle(change, redrawn: Set(new.keys).union(resized.keys))
+        guard let speed = change.speed else {
             end(after: Self.longestCover)
+            return true
         }
-        settle(change, redrawn: Set(arrivals.keys).union(moves.filter { $0.value.from.size != $0.value.to.size }.keys))
+        let duration = Self.glide / max(speed, 0.01)
+        end(after: Self.longestCover + .seconds(duration))
+        let places = scene.tiles.map(\.frame)
+        held = { [weak self, turn] in
+            surface.glide(moves, leaving: leaving, places: places, duration: duration) { self?.glideEnded(turn) }
+        }
+        if resized.values.contains(where: { $0.to.width > $0.from.width || $0.to.height > $0.from.height }) {
+            holding = Task { [weak self, system] in
+                guard (try? await system.sleep(Self.longestHold)) != nil, !Task.isCancelled else { return }
+                self?.startHeld()
+            }
+        } else {
+            startHeld()
+        }
         return true
+    }
+
+    private func startHeld() {
+        holding?.cancel()
+        holding = nil
+        let start = held
+        held = nil
+        start?()
     }
 
     /// Something else happened: the window is no tile, or the user went elsewhere.
@@ -251,6 +300,7 @@ final class OpeningStage {
                     guard let image = await image.value, !Task.isCancelled else { continue }
                     self?.surface?.redraw(token, as: image)
                 }
+                if !Task.isCancelled { self?.startHeld() }
             }
             guard !Task.isCancelled, let self else { return }
             hasSettled = true
@@ -275,8 +325,8 @@ final class OpeningStage {
     }
 
     private func reset() {
-        for task in [preparing, settling, limit] { task?.cancel() }
-        (preparing, settling, limit) = (nil, nil, nil)
+        for task in [preparing, settling, limit, holding] { task?.cancel() }
+        (preparing, settling, limit, holding, held) = (nil, nil, nil, nil, nil)
         (pictures, scene) = (nil, nil)
         phase = .idle
     }
@@ -292,9 +342,11 @@ final class OpeningStage {
 
 @MainActor
 protocol OpeningStageSurface: AnyObject {
+    /// A window that is new in the picture. Without a picture it waits for `redraw`.
+    func add(_ token: WindowToken, _ picture: CGImage?, at frame: CGRect, appears: Bool)
     func glide(
-        _ moves: [WindowToken: OpeningStage.Move], arrivals: [WindowToken: OpeningStage.Arrival], leaving: Set<WindowToken>,
-        duration: TimeInterval, completion: @escaping @MainActor () -> Void
+        _ moves: [WindowToken: OpeningStage.Move], leaving: Set<WindowToken>, places: [CGRect], duration: TimeInterval,
+        completion: @escaping @MainActor () -> Void
     )
     /// The window has drawn itself in its new size.
     func redraw(_ token: WindowToken, as picture: CGImage)

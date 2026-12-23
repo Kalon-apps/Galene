@@ -90,7 +90,10 @@ extension LayoutRefreshController {
               NSRunningApplication(processIdentifier: pid_t(window.pid))?.activationPolicy == .regular,
               let scene = currentOpeningScene(leavingOut: Int(window.id))
         else { return }
-        openingStage.cover(windowId: Int(window.id), current: scene)
+        openingStage.cover(
+            WindowToken(pid: pid_t(window.pid), windowId: Int(window.id)),
+            at: ScreenCoordinateSpace.toAppKit(rect: window.frame), current: scene
+        )
     }
 
     /// Called after a new window became known: only tiles of the covered workspace are animated.

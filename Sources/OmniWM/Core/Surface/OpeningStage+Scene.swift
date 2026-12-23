@@ -5,6 +5,8 @@ import AppKit
 extension OpeningStage.Scene {
     /// More windows than this take too long to picture.
     static let mostTiles = 12
+    /// How far the shadow of a window can be seen.
+    static let shadowReach: CGFloat = 24
 
     /// Everything the cover has to show, back to front, read from macOS itself (`windows` is its list,
     /// front to back). Windows without a tile and the icons on the desktop belong to it too: a cover
@@ -16,7 +18,7 @@ extension OpeningStage.Scene {
     ) {
         let wallpaper = Int(CGWindowLevelForKey(.desktopWindow)) - 1
         var backdrop: [UInt32] = []
-        var tiles: [OpeningStage.Tile] = []
+        var tiles: [OpeningStage.Tile] = [], parked: [CGRect] = []
         for window in windows.reversed() {
             guard let id = window[kCGWindowNumber as String] as? Int, id != newWindow,
                   let pid = window[kCGWindowOwnerPID as String] as? pid_t, pid != ownPid,
@@ -30,7 +32,10 @@ extension OpeningStage.Scene {
             let place = toAppKit(rect)
             let shown = place.intersection(frame)
             // Windows of other workspaces are parked with a sliver at the edge of the screen.
-            guard !shown.isNull, shown.width > 4, shown.height > 4 else { continue }
+            guard !shown.isNull, shown.width > 4, shown.height > 4 else {
+                if layer == 0, place.insetBy(dx: -Self.shadowReach, dy: -Self.shadowReach).intersects(frame) { parked.append(place) }
+                continue
+            }
             if layer <= Int(CGWindowLevelForKey(.desktopIconWindow)) {
                 backdrop.append(UInt32(id))
             } else {
@@ -38,7 +43,7 @@ extension OpeningStage.Scene {
             }
         }
         guard tiles.count <= Self.mostTiles else { return nil }
-        self.init(workspaceId: workspaceId, displayId: displayId, frame: frame, backdrop: backdrop, tiles: tiles)
+        self.init(workspaceId: workspaceId, displayId: displayId, frame: frame, backdrop: backdrop, tiles: tiles, parked: parked)
     }
 
     /// The windows that can be cut out of one picture of them all: whole on this screen, with nothing in front.

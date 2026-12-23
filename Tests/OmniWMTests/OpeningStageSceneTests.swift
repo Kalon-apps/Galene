@@ -64,6 +64,15 @@ final class OpeningStageSceneTests: XCTestCase {
         XCTAssertEqual(shown([window(1, frame: parked), window(2, frame: halfVisible)]), [2])
     }
 
+    func testOnlyTheShadowsOfWindowsParkedNearbyAreShown() {
+        let parked = CGRect(x: 1499, y: 100, width: 600, height: 400), far = CGRect(x: 1600, y: 100, width: 600, height: 400)
+        let scene = OpeningStage.Scene(
+            workspaceId: WorkspaceDescriptor.ID(), displayId: 1, frame: screen,
+            windows: [window(1), window(2, frame: parked), window(3, frame: far)], leavingOut: nil, ownPid: 99, toAppKit: { $0 }
+        )
+        XCTAssertEqual(scene?.parked, [parked])
+    }
+
     func testTooManyWindowsMeanNoCover() {
         let most = OpeningStage.Scene.mostTiles
         XCTAssertEqual(shown((1 ... most).map { window($0) })?.count, most)
