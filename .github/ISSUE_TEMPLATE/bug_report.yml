@@ -1,12 +1,12 @@
 name: Bug Report
-description: Report a bug in OmniWM
+description: Report a bug in this fork of OmniWM
 title: "[Bug]: "
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Please first search the existing [open and closed issues](https://github.com/OmniNull/OmniWM/issues?q=is%3Aissue) to avoid duplicates, and make sure you're on the latest OmniWM version.
+        Please search the existing issues first, and check that you use the latest version.
   - type: dropdown
     id: issue-type
     attributes:
@@ -116,8 +116,3 @@ body:
           required: true
         - label: I'm on a recent OmniWM version and the issue still occurs.
           required: true
-  - type: markdown
-    attributes:
-      value: |
-        ---
-        OmniWM is free and open source. If you find it useful, starring the repo helps others discover it — entirely optional and unrelated to how your issue is handled.
