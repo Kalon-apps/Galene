@@ -22,10 +22,8 @@ extension KeyedDecodingContainer where Key == IPCCommandCodingKeys {
     func commandArguments(for name: IPCCommandName) throws -> [IPCCommandArgumentValue] {
         switch try firstArgumentKind(for: name) {
         case nil: return []
-        case .appID: return try [.appID(decode(IPCAppIDArguments.self, forKey: .arguments).appId)]
         case .direction: return try [.direction(decode(IPCDirectionArguments.self, forKey: .arguments).direction)]
         case .layout: return try [.layout(decode(IPCLayoutArguments.self, forKey: .arguments).layout)]
-        case .paletteMode: return try [.paletteMode(decode(IPCPaletteModeArguments.self, forKey: .arguments).mode)]
         case .switcherDirection:
             let values = try decode(IPCWindowSwitcherArguments.self, forKey: .arguments)
             var arguments: [IPCCommandArgumentValue] = [.switcherDirection(values.direction)]
@@ -89,20 +87,12 @@ struct IPCCommandArgumentWriter {
         try container.encode(name, forKey: .name)
     }
 
-    mutating func encode(appID value: String) throws {
-        try container.encode(IPCAppIDArguments(appId: value), forKey: .arguments)
-    }
-
     mutating func encode(direction value: IPCDirection) throws {
         try container.encode(IPCDirectionArguments(direction: value), forKey: .arguments)
     }
 
     mutating func encode(layout value: IPCWorkspaceLayout) throws {
         try container.encode(IPCLayoutArguments(layout: value), forKey: .arguments)
-    }
-
-    mutating func encode(paletteMode value: IPCCommandPaletteMode) throws {
-        try container.encode(IPCPaletteModeArguments(mode: value), forKey: .arguments)
     }
 
     mutating func encode(
@@ -161,10 +151,6 @@ struct IPCCommandArgumentWriter {
     }
 }
 
-private struct IPCAppIDArguments: Codable, Equatable, Sendable {
-    let appId: String
-}
-
 private struct IPCDirectionArguments: Codable, Equatable, Sendable {
     let direction: IPCDirection
 }
@@ -196,10 +182,6 @@ private struct IPCWorkspaceOnMonitorArguments: Codable, Equatable, Sendable {
 
 private struct IPCLayoutArguments: Codable, Equatable, Sendable {
     let layout: IPCWorkspaceLayout
-}
-
-private struct IPCPaletteModeArguments: Codable, Equatable, Sendable {
-    let mode: IPCCommandPaletteMode
 }
 
 private struct IPCWindowSwitcherArguments: Codable, Equatable, Sendable {

@@ -76,10 +76,6 @@ extension IPCJSONWriter {
         }
     }
 
-    mutating func value(_ value: borrowing IPCCommandPaletteMode) throws {
-        try self.value(value.rawValue)
-    }
-
     mutating func argument(_ name: StaticString, _ value: borrowing String, _ first: inout Bool) throws {
         self.key("arguments", &first)
         begin(123)
@@ -121,9 +117,6 @@ extension IPCJSONWriter {
         begin(123)
         var first = true
         switch value.command {
-        case let .shellAppOpen(appID),
-             let .shellAppNewWindow(appID):
-            try argument("appId", appID, &first)
         case let .focus(command):
             try arguments(command, &first)
         case let .windowMovement(command):
@@ -144,22 +137,18 @@ extension IPCJSONWriter {
             try arguments(command, &first)
         case let .swapWorkspaceWithMonitor(argument):
             try self.argument("direction", argument, &first)
-        case let .openCommandPaletteMode(argument):
-            try self.argument("mode", argument.rawValue, &first)
         case let .windowSwitcher(direction, scope):
             try windowSwitcherArguments(direction, scope, &first)
         case .monitorFocus,
-             .openCommandPalette,
              .raiseAllFloatingWindows,
              .toggleFloatingFocus,
              .rescueOffscreenWindows,
              .fullscreen,
-             .presentation,
-             .media,
+             .toggleOverview,
              .keyboardMode,
              .windowState,
-             .openMenuAnywhere,
-             .openSettings:
+             .openSettings,
+             .quit:
             break
         }
         self.key("name", &first)

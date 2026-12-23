@@ -10,8 +10,6 @@ public enum IPCCommand: Equatable, Sendable {
     case sizing(IPCSizingCommand)
     case swapWorkspaceWithMonitor(direction: IPCDirection)
     case dwindle(IPCDwindleCommand)
-    case openCommandPalette
-    case openCommandPaletteMode(mode: IPCCommandPaletteMode)
     case windowSwitcher(direction: IPCWindowSwitcherDirection, scope: IPCWindowSwitcherScope?)
     case raiseAllFloatingWindows
     case toggleFloatingFocus
@@ -19,15 +17,12 @@ public enum IPCCommand: Equatable, Sendable {
     case workspaceLayout(IPCWorkspaceLayoutCommand)
     case inactiveDimming(IPCInactiveDimmingCommand)
     case fullscreen(IPCFullscreenCommand)
-    case presentation(IPCPresentationCommand)
-    case media(IPCMediaCommand)
+    case toggleOverview
     case keyboardMode(IPCKeyboardModeCommand)
     case windowState(IPCWindowStateCommand)
     case scratchpad(IPCScratchpadCommand)
-    case openMenuAnywhere
     case openSettings
-    case shellAppOpen(appID: String)
-    case shellAppNewWindow(appID: String)
+    case quit
 
     public var name: IPCCommandName {
         switch self {
@@ -47,10 +42,6 @@ public enum IPCCommand: Equatable, Sendable {
             .swapWorkspaceWithMonitor
         case let .dwindle(command):
             .dwindle(command.name)
-        case .openCommandPalette:
-            .openCommandPalette
-        case .openCommandPaletteMode:
-            .openCommandPaletteMode
         case .windowSwitcher:
             .windowSwitcher
         case .raiseAllFloatingWindows:
@@ -65,24 +56,18 @@ public enum IPCCommand: Equatable, Sendable {
             .inactiveDimming(command.name)
         case let .fullscreen(command):
             .fullscreen(command)
-        case let .presentation(command):
-            .presentation(command)
-        case let .media(command):
-            .media(command)
+        case .toggleOverview:
+            .toggleOverview
         case let .keyboardMode(command):
             .keyboardMode(command)
         case let .windowState(command):
             .windowState(command)
         case let .scratchpad(command):
             .scratchpad(command.name)
-        case .openMenuAnywhere:
-            .openMenuAnywhere
         case .openSettings:
             .openSettings
-        case .shellAppOpen:
-            .shellAppOpen
-        case .shellAppNewWindow:
-            .shellAppNewWindow
+        case .quit:
+            .quit
         }
     }
 
@@ -108,9 +93,6 @@ public enum IPCCommand: Equatable, Sendable {
             self = try .swapWorkspaceWithMonitor(direction: arguments.direction())
         case let .dwindle(name):
             self = try .dwindle(IPCDwindleCommand(name: name, arguments: arguments))
-        case .openCommandPalette: self = try arguments.requireNoArguments(.openCommandPalette)
-        case .openCommandPaletteMode:
-            self = try .openCommandPaletteMode(mode: arguments.paletteMode())
         case .windowSwitcher:
             self = try arguments.windowSwitcher()
         case .raiseAllFloatingWindows: self = try arguments.requireNoArguments(.raiseAllFloatingWindows)
@@ -122,22 +104,15 @@ public enum IPCCommand: Equatable, Sendable {
             self = try .inactiveDimming(IPCInactiveDimmingCommand(name: name, arguments: arguments))
         case let .fullscreen(name):
             self = try .fullscreen(arguments.requireNoArguments(name))
-        case let .presentation(name):
-            self = try .presentation(arguments.requireNoArguments(name))
-        case let .media(name):
-            self = try .media(arguments.requireNoArguments(name))
+        case .toggleOverview: self = try arguments.requireNoArguments(.toggleOverview)
         case let .keyboardMode(name):
             self = try .keyboardMode(arguments.requireNoArguments(name))
         case let .windowState(name):
             self = try .windowState(arguments.requireNoArguments(name))
         case let .scratchpad(name):
             self = try .scratchpad(IPCScratchpadCommand(name: name, arguments: arguments))
-        case .openMenuAnywhere: self = try arguments.requireNoArguments(.openMenuAnywhere)
         case .openSettings: self = try arguments.requireNoArguments(.openSettings)
-        case .shellAppOpen:
-            self = try .shellAppOpen(appID: arguments.appID())
-        case .shellAppNewWindow:
-            self = try .shellAppNewWindow(appID: arguments.appID())
+        case .quit: self = try arguments.requireNoArguments(.quit)
         }
     }
 }

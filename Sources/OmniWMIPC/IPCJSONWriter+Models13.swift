@@ -26,8 +26,6 @@ extension IPCJSONWriter {
             try self.value(payload)
         case let .dwindle(payload):
             try self.value(payload)
-        case let .shell(payload):
-            try self.value(payload)
         case let .subscribe(payload):
             try self.value(payload)
         }

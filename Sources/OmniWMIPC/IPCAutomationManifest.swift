@@ -43,8 +43,6 @@ public enum IPCQuerySelectorName: String, Codable, CaseIterable, Equatable, Hash
 extension IPCCommandArgumentKind {
     public var usagePlaceholder: String {
         switch self {
-        case .appID:
-            "<app-id>"
         case .direction:
             "<left|right|up|down>"
         case .workspaceNumber,
@@ -55,8 +53,6 @@ extension IPCCommandArgumentKind {
             "<number>"
         case .layout:
             "<default|niri|dwindle>"
-        case .paletteMode:
-            "<windows|menu|clipboard|commands|applications|files>"
         case .switcherDirection:
             "<next|previous>"
         case .switcherScope:
@@ -110,7 +106,6 @@ public struct IPCCommandArgumentDescriptor: Codable, Equatable, Sendable {
     public let kind: IPCCommandArgumentKind
     public let summary: String
 
-    static let appID = Self(kind: .appID, summary: "Hosted OmniShell app identifier.")
     static let direction = Self(
         kind: .direction,
         summary: "Direction argument."
@@ -142,10 +137,6 @@ public struct IPCCommandArgumentDescriptor: Codable, Equatable, Sendable {
     static let layout = Self(
         kind: .layout,
         summary: "Workspace layout selection."
-    )
-    static let paletteMode = Self(
-        kind: .paletteMode,
-        summary: "Command palette mode."
     )
     static let switcherDirection = Self(
         kind: .switcherDirection,

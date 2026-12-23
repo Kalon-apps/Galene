@@ -10,8 +10,6 @@ public enum IPCCommandName: RawRepresentable, CaseIterable, Hashable, Sendable {
     case sizing(IPCSizingCommandName)
     case swapWorkspaceWithMonitor
     case dwindle(IPCDwindleCommandName)
-    case openCommandPalette
-    case openCommandPaletteMode
     case windowSwitcher
     case raiseAllFloatingWindows
     case toggleFloatingFocus
@@ -19,15 +17,12 @@ public enum IPCCommandName: RawRepresentable, CaseIterable, Hashable, Sendable {
     case workspaceLayout(IPCWorkspaceLayoutCommandName)
     case inactiveDimming(IPCInactiveDimmingCommandName)
     case fullscreen(IPCFullscreenCommand)
-    case presentation(IPCPresentationCommand)
-    case media(IPCMediaCommand)
+    case toggleOverview
     case keyboardMode(IPCKeyboardModeCommand)
     case windowState(IPCWindowStateCommand)
     case scratchpad(IPCScratchpadCommandName)
-    case openMenuAnywhere
     case openSettings
-    case shellAppOpen
-    case shellAppNewWindow
+    case quit
 
     public var rawValue: String {
         switch self {
@@ -47,10 +42,6 @@ public enum IPCCommandName: RawRepresentable, CaseIterable, Hashable, Sendable {
             "swap-workspace-with-monitor"
         case let .dwindle(name):
             name.rawValue
-        case .openCommandPalette:
-            "open-command-palette"
-        case .openCommandPaletteMode:
-            "open-command-palette-mode"
         case .windowSwitcher:
             "window-switcher"
         case .raiseAllFloatingWindows:
@@ -65,24 +56,18 @@ public enum IPCCommandName: RawRepresentable, CaseIterable, Hashable, Sendable {
             name.rawValue
         case let .fullscreen(name):
             name.rawValue
-        case let .presentation(name):
-            name.rawValue
-        case let .media(name):
-            name.rawValue
+        case .toggleOverview:
+            "toggle-overview"
         case let .keyboardMode(name):
             name.rawValue
         case let .windowState(name):
             name.rawValue
         case let .scratchpad(name):
             name.rawValue
-        case .openMenuAnywhere:
-            "open-menu-anywhere"
         case .openSettings:
             "open-settings"
-        case .shellAppOpen:
-            "app-open"
-        case .shellAppNewWindow:
-            "app-new-window"
+        case .quit:
+            "quit"
         }
     }
 
@@ -90,10 +75,6 @@ public enum IPCCommandName: RawRepresentable, CaseIterable, Hashable, Sendable {
         switch rawValue {
         case "swap-workspace-with-monitor":
             self = .swapWorkspaceWithMonitor
-        case "open-command-palette":
-            self = .openCommandPalette
-        case "open-command-palette-mode":
-            self = .openCommandPaletteMode
         case "window-switcher":
             self = .windowSwitcher
         case "raise-all-floating-windows":
@@ -102,14 +83,12 @@ public enum IPCCommandName: RawRepresentable, CaseIterable, Hashable, Sendable {
             self = .toggleFloatingFocus
         case "rescue-offscreen-windows":
             self = .rescueOffscreenWindows
-        case "open-menu-anywhere":
-            self = .openMenuAnywhere
         case "open-settings":
             self = .openSettings
-        case "app-open":
-            self = .shellAppOpen
-        case "app-new-window":
-            self = .shellAppNewWindow
+        case "quit":
+            self = .quit
+        case "toggle-overview":
+            self = .toggleOverview
         default:
             var name = IPCFocusCommandName(rawValue: rawValue).map(Self.focus)
             name = name ?? IPCWindowMovementCommandName(rawValue: rawValue).map(Self.windowMovement)
@@ -121,8 +100,6 @@ public enum IPCCommandName: RawRepresentable, CaseIterable, Hashable, Sendable {
             name = name ?? IPCWorkspaceLayoutCommandName(rawValue: rawValue).map(Self.workspaceLayout)
             name = name ?? IPCInactiveDimmingCommandName(rawValue: rawValue).map(Self.inactiveDimming)
             name = name ?? IPCFullscreenCommand(rawValue: rawValue).map(Self.fullscreen)
-            name = name ?? IPCPresentationCommand(rawValue: rawValue).map(Self.presentation)
-            name = name ?? IPCMediaCommand(rawValue: rawValue).map(Self.media)
             name = name ?? IPCKeyboardModeCommand(rawValue: rawValue).map(Self.keyboardMode)
             name = name ?? IPCWindowStateCommand(rawValue: rawValue).map(Self.windowState)
             name = name ?? IPCScratchpadCommandName(rawValue: rawValue).map(Self.scratchpad)
@@ -141,8 +118,6 @@ public enum IPCCommandName: RawRepresentable, CaseIterable, Hashable, Sendable {
         names.append(contentsOf: IPCSizingCommandName.allCases.map(Self.sizing))
         names.append(.swapWorkspaceWithMonitor)
         names.append(contentsOf: IPCDwindleCommandName.allCases.map(Self.dwindle))
-        names.append(.openCommandPalette)
-        names.append(.openCommandPaletteMode)
         names.append(.windowSwitcher)
         names.append(.raiseAllFloatingWindows)
         names.append(.toggleFloatingFocus)
@@ -150,15 +125,12 @@ public enum IPCCommandName: RawRepresentable, CaseIterable, Hashable, Sendable {
         names.append(contentsOf: IPCWorkspaceLayoutCommandName.allCases.map(Self.workspaceLayout))
         names.append(contentsOf: IPCInactiveDimmingCommandName.allCases.map(Self.inactiveDimming))
         names.append(contentsOf: IPCFullscreenCommand.allCases.map(Self.fullscreen))
-        names.append(contentsOf: IPCPresentationCommand.allCases.map(Self.presentation))
-        names.append(contentsOf: IPCMediaCommand.allCases.map(Self.media))
+        names.append(.toggleOverview)
         names.append(contentsOf: IPCKeyboardModeCommand.allCases.map(Self.keyboardMode))
         names.append(contentsOf: IPCWindowStateCommand.allCases.map(Self.windowState))
         names.append(contentsOf: IPCScratchpadCommandName.allCases.map(Self.scratchpad))
-        names.append(.openMenuAnywhere)
         names.append(.openSettings)
-        names.append(.shellAppOpen)
-        names.append(.shellAppNewWindow)
+        names.append(.quit)
         return names
     }
 }

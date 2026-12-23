@@ -30,15 +30,6 @@ public enum IPCWindowSwitcherScope: String, Codable, CaseIterable, Equatable, Se
     case allWorkspaces = "all-workspaces"
 }
 
-public enum IPCCommandPaletteMode: String, Codable, CaseIterable, Equatable, Sendable {
-    case windows
-    case menu
-    case clipboard
-    case commands
-    case applications
-    case files
-}
-
 public enum IPCSwitchState: String, Codable, CaseIterable, Equatable, Sendable {
     case on
     case off
@@ -84,10 +75,8 @@ public struct IPCSizeChange: Codable, Equatable, Sendable {
 
 public enum IPCCommandArgumentValue: Equatable, Sendable {
     case direction(IPCDirection)
-    case appID(String)
     case integer(Int)
     case layout(IPCWorkspaceLayout)
-    case paletteMode(IPCCommandPaletteMode)
     case switcherDirection(IPCWindowSwitcherDirection)
     case switcherScope(IPCWindowSwitcherScope)
     case resizeAxis(IPCResizeAxis)
@@ -104,7 +93,6 @@ public enum IPCCommandRequestConstructionError: Error, Equatable, Sendable {
 }
 
 public enum IPCCommandArgumentKind: String, Codable, CaseIterable, Equatable, Sendable {
-    case appID = "app-id"
     case direction
     case workspaceNumber = "workspace-number"
     case columnIndex = "column-index"
@@ -112,7 +100,6 @@ public enum IPCCommandArgumentKind: String, Codable, CaseIterable, Equatable, Se
     case scratchpadIndex = "scratchpad-index"
     case visibleContainerCount = "visible-container-count"
     case layout
-    case paletteMode = "palette-mode"
     case switcherDirection = "switcher-direction"
     case switcherScope = "switcher-scope"
     case resizeAxis = "resize-axis"
@@ -126,7 +113,6 @@ public enum IPCCommandArgumentKind: String, Codable, CaseIterable, Equatable, Se
         switch self {
         case .direction: IPCDirection.allCases.map(\.rawValue)
         case .layout: IPCWorkspaceLayout.allCases.map(\.rawValue)
-        case .paletteMode: IPCCommandPaletteMode.allCases.map(\.rawValue)
         case .switcherDirection: IPCWindowSwitcherDirection.allCases.map(\.rawValue)
         case .switcherScope: IPCWindowSwitcherScope.allCases.map(\.rawValue)
         case .resizeAxis: IPCResizeAxis.allCases.map(\.rawValue)
@@ -135,8 +121,7 @@ public enum IPCCommandArgumentKind: String, Codable, CaseIterable, Equatable, Se
         case .visibleContainerCount: IPCVisibleContainerCounts.range.map(String.init)
         case .switchState: IPCSwitchState.allCases.map(\.rawValue)
         case .dimmingDirection: IPCInactiveDimmingDirection.allCases.map(\.rawValue)
-        case .appID,
-             .workspaceNumber,
+        case .workspaceNumber,
              .columnIndex,
              .windowIndex,
              .sizeChange,
