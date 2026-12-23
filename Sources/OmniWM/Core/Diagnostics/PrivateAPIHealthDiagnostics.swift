@@ -140,7 +140,7 @@ enum PrivateAPIHealthDiagnostics {
         tests.append(contentsOf: SystemAPIProbes.multitouchProbes())
         tests.append(await SystemAPIProbes.captureProbe())
         tests.append(contentsOf: SystemAPIProbes.monitorProbes())
-        tests.append(contentsOf: SystemAPIProbes.systemProbes())
+        tests.append(SystemAPIProbes.slpsFocusProbe())
         let visibleWindows = SkyLight.shared.queryAllVisibleWindows()
         let sample = visibleWindows.first(where: isEligibleForeignWindow)
         let foreignSample = visibleWindows.first {

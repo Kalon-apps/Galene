@@ -4,7 +4,6 @@
 import AppKit
 import ApplicationServices
 import Carbon
-import IOKit.pwr_mgt
 import ScreenCaptureKit
 
 @MainActor
@@ -134,30 +133,7 @@ enum SystemAPIProbes {
         return tests
     }
 
-    static func systemProbes() -> [PrivateAPISelfTest] {
-        var tests: [PrivateAPISelfTest] = []
-        var assertionID: IOPMAssertionID = 0
-        let createResult = IOPMAssertionCreateWithDescription(
-            kIOPMAssertPreventUserIdleDisplaySleep as CFString,
-            "OmniWM probe" as CFString,
-            nil, nil, nil, 1, nil,
-            &assertionID
-        )
-        if createResult == kIOReturnSuccess {
-            let released = IOPMAssertionRelease(assertionID) == kIOReturnSuccess
-            tests.append(PrivateAPISelfTest(
-                "IOPMAssertionCreateWithDescription",
-                released ? .works : .failed,
-                "create + release"
-            ))
-        } else {
-            tests.append(PrivateAPISelfTest("IOPMAssertionCreateWithDescription", .failed, "create=\(createResult)"))
-        }
-        tests.append(slpsFocusProbe())
-        return tests
-    }
-
-    private static func slpsFocusProbe() -> PrivateAPISelfTest {
+    static func slpsFocusProbe() -> PrivateAPISelfTest {
         guard let frontPid = NSWorkspace.shared.frontmostApplication?.processIdentifier else {
             return PrivateAPISelfTest("_SLPSSetFrontProcessWithOptions", .inconclusive, "no frontmost app")
         }
