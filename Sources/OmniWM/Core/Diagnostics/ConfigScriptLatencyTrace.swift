@@ -11,7 +11,6 @@
             case eventPublished
             case enqueued
             case callback
-            case nativeCommand
             case visible
         }
 

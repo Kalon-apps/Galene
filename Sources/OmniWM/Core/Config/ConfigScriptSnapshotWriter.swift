@@ -175,11 +175,6 @@ struct ConfigScriptSnapshotWriter {
         detailNumber(left) && detailNumber(right) && detailNumber(top) && detailNumber(bottom)
     }
 
-    mutating func detailRect(_ rect: CGRect) -> Bool {
-        detailNumber(rect.origin.x) && detailNumber(rect.origin.y) && detailNumber(rect.size.width)
-            && detailNumber(rect.size.height)
-    }
-
     mutating func column(_ number: UInt16) {
         reserve(ConfigScriptSnapshot.columnBytes)
         appendLE(number)

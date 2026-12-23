@@ -89,7 +89,7 @@ extension ConfigScriptWorkspaceRequest {
             return .address(WorkspaceTarget(resolvingInput: text))
         case OMNI_CONFIG_STRING where label == "id":
             guard let id = try UUID(uuidString: string(field.string_value)) else {
-                throw failure("a workspace id must be an ID from a Flex read or event")
+                throw failure("a workspace id must be an ID from a script read or event")
             }
             return .id(id.uuidString)
         default:

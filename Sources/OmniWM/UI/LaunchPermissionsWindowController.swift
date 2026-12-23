@@ -43,7 +43,7 @@ enum LaunchPermissionKind: CaseIterable, Identifiable {
         case .inputMonitoring:
             "Lets OmniWM receive global keyboard, mouse, and trackpad input. Window management cannot start without it."
         case .screenRecording:
-            "Enables Overview thumbnails, drag previews, and captured Hidden Bar glyphs. These visuals are unavailable without it; a restart may be required after granting access."
+            "Enables Overview thumbnails and drag previews. These visuals are unavailable without it; a restart may be required after granting access."
         }
     }
 

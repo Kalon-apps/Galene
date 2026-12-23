@@ -90,7 +90,7 @@ struct WorkspacesSettingsTab: View {
                 )
                 .settingsField(.generalWorkspaceAutoBackAndForth)
                 SettingsCaption(
-                    "A workspace shortcut or command palette entry for the workspace you are on returns to the previous workspace instead. omniwmctl is not affected."
+                    "A workspace shortcut for the workspace you are on returns to the previous workspace instead. omniwmctl is not affected."
                 )
             }
 

@@ -63,10 +63,6 @@ final class FocusPolicyEngine {
         self.nowProvider = nowProvider
     }
 
-    func hasLease(owner: FocusPolicyLeaseOwner) -> Bool {
-        leasesByOwner[owner] != nil
-    }
-
     func beginLease(
         owner: FocusPolicyLeaseOwner,
         reason: String,

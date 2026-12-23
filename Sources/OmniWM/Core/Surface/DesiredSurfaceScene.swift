@@ -83,7 +83,7 @@ struct DesiredSurfaceScene: Equatable {
     var bars: [WorkspaceBarProjection] = []
     var parkingEdgeMasks: [DesiredParkingEdgeMask] = []
     var niriColumns: [WorkspaceDescriptor.ID: NiriColumnSummary] = [:]
-    var niriColumnsAreFlexOnly = false
+    var niriColumnsAreScriptOnly = false
 
     static let empty = DesiredSurfaceScene()
 }

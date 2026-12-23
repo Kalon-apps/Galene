@@ -20,7 +20,7 @@ enum SurfaceDerivation {
     static func derive(world: borrowing WorldView, retainedBounds: inout SettledBorderBounds?) -> DesiredSurfaceScene {
         guard world.hasStartedServices else { return .empty }
         let niriColumnsForIPC = world.publishesNiriColumnsToIPC
-        let niriColumnsAreFlexOnly = !niriColumnsForIPC && world.observesScriptLayout
+        let niriColumnsAreScriptOnly = !niriColumnsForIPC && world.observesScriptLayout
         return DesiredSurfaceScene(
             border: deriveBorder(world: world, retainedBounds: &retainedBounds),
             tabRails: world.tabRailInfos(),
@@ -28,9 +28,9 @@ enum SurfaceDerivation {
             placeholders: world.nativeFullscreenPlaceholders(),
             bars: world.workspaceBarProjections(),
             parkingEdgeMasks: world.parkingEdgeMasks(),
-            niriColumns: niriColumnsForIPC || niriColumnsAreFlexOnly
+            niriColumns: niriColumnsForIPC || niriColumnsAreScriptOnly
                 ? world.niriColumnSummaries(usesLiveBackingScale: niriColumnsForIPC) : [:],
-            niriColumnsAreFlexOnly: niriColumnsAreFlexOnly
+            niriColumnsAreScriptOnly: niriColumnsAreScriptOnly
         )
     }
 

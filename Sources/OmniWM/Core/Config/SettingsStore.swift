@@ -244,17 +244,6 @@ extension SettingsStore {
         }
     }
 
-    func commitSettingsDraft(_ draft: SettingsExport, verifyUnchanged: Bool = false) throws {
-        let changesSettings = draft != toExport()
-        guard changesSettings || verifyUnchanged else { return }
-        try persistence.saveImmediately(draft, staged: true)
-        guard changesSettings else { return }
-        transitionConfigNotice(to: nil)
-        applyExport(draft)
-        persistence.recordAppliedExport(toExport())
-        onConfirmedSettingsEdit?()
-    }
-
     func flushNow() {
         if autosaveEnabled {
             persistence.flushNow()

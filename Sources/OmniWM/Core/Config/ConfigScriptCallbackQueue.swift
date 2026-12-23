@@ -101,13 +101,6 @@ final class ConfigScriptCallbackQueue {
         return queue.enqueue(function, reads: reads, controller: controller)
     }
 
-    static func enqueueResolved(
-        _ function: Int, reads: ConfigScriptReads, in queue: inout ConfigScriptCallbackQueue?, controller: WMController
-    ) -> ExternalCommandResult {
-        guard let queue, !queue.isRetired else { return .notFound }
-        return queue.enqueue(function, reads: reads, controller: controller)
-    }
-
     private func enqueue(
         _ function: Int, reads: ConfigScriptReads, controller: WMController
     ) -> ExternalCommandResult {

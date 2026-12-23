@@ -72,13 +72,13 @@ extension WMController {
         if desired.bars != previous.bars {
             return workspaceBarDataChannels
         }
-        let hasPreviousColumns = !previous.niriColumnsAreFlexOnly && !previous.niriColumns.isEmpty
-        let hasDesiredColumns = !desired.niriColumnsAreFlexOnly && !desired.niriColumns.isEmpty
+        let hasPreviousColumns = !previous.niriColumnsAreScriptOnly && !previous.niriColumns.isEmpty
+        let hasDesiredColumns = !desired.niriColumnsAreScriptOnly && !desired.niriColumns.isEmpty
         guard hasPreviousColumns || hasDesiredColumns else { return [] }
-        if previous.niriColumnsAreFlexOnly {
+        if previous.niriColumnsAreScriptOnly {
             return niriColumnDataChannels(from: [:], to: desired.niriColumns)
         }
-        if desired.niriColumnsAreFlexOnly {
+        if desired.niriColumnsAreScriptOnly {
             return niriColumnDataChannels(from: previous.niriColumns, to: [:])
         }
         return niriColumnDataChannels(from: previous.niriColumns, to: desired.niriColumns)

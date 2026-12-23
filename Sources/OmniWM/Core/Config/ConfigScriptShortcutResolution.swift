@@ -78,10 +78,6 @@ struct ConfigScriptValidatedShortcuts {
     private(set) var masked: Set<KeyBinding> = []
     private(set) var error: ConfigScriptError?
 
-    var validatedBindings: [ConfigScriptBinding] {
-        ordinary + named
-    }
-
     init(
         _ declarations: [ConfigScriptBinding], parsedWith mask: UInt32, hyperMask: UInt32,
         forceValidation: Bool = false

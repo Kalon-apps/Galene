@@ -23,7 +23,7 @@ enum ConfigScriptRuleApplyTarget: Equatable, Sendable {
                   decoded.token.pid > 0,
                   let windowId = UInt32(exactly: decoded.token.windowId), windowId > 0
             else {
-                throw ConfigScriptError(line: nil, message: "Expected a Flex window ID.")
+                throw ConfigScriptError(line: nil, message: "Expected a window ID from a script read or event.")
             }
             self = .window(decoded.token, session: decoded.session)
         case "pid":

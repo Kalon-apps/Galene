@@ -230,12 +230,6 @@ final class NiriSettings {
         MonitorSettingsStore.get(for: monitor, in: monitorOverrides)
     }
 
-    func visibleContainerCountUntracked(for monitor: Monitor) -> Int {
-        let override = MonitorSettingsStore.get(for: monitor, in: _monitorOverrides)
-        guard override?.fitToVisibleContainerCount ?? _fitToVisibleContainerCount else { return 0 }
-        return override?.visibleContainerCount ?? _visibleContainerCount
-    }
-
     func centerFocusedColumnUntracked(for monitor: Monitor) -> CenterFocusedColumn {
         MonitorSettingsStore.get(for: monitor, in: _monitorOverrides)?.centerFocusedColumn ?? _centerFocusedColumn
     }

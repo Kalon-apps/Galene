@@ -4,15 +4,6 @@
 import Foundation
 
 enum MonitorRanking {
-    static func roleOrder(ranking: [OutputId], sortedMonitors: [Monitor]) -> [Monitor] {
-        var ordered: [Monitor] = []
-        visitRoleCandidates(ranking: ranking, sortedMonitors: sortedMonitors) { monitor in
-            if !ordered.contains(where: { $0.id == monitor.id }) { ordered.append(monitor) }
-            return false
-        }
-        return ordered
-    }
-
     static func monitor(atRole index: Int, ranking: [OutputId], sortedMonitors: [Monitor]) -> Monitor? {
         var earlier = InlineArray<3, Monitor.ID?>(repeating: nil)
         guard earlier.indices.contains(index) else { return nil }

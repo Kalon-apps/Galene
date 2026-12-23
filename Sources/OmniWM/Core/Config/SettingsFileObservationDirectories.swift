@@ -49,12 +49,6 @@ enum SettingsFileObservationDirectories {
         return walk.directories(for: fileURL, linksOnly: false)
     }
 
-    static func linkParents(for fileURLs: some Sequence<URL>) -> Set<URL> {
-        Set(linkEntries(for: fileURLs).compactMap { parent, entries in
-            entries.contains { $0.kind != .other } ? parent : nil
-        })
-    }
-
     static func linkEntries(for fileURLs: some Sequence<URL>) -> [URL: Set<LinkEntry>] {
         var walk = DirectoryWalk()
         for fileURL in fileURLs {

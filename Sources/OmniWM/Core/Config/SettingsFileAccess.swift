@@ -159,25 +159,6 @@ enum SettingsFileAccess {
         }
     }
 
-    static func existingData(at targetURL: URL) throws -> Data? {
-        var fileStatus = stat()
-        let result = targetURL.withUnsafeFileSystemRepresentation { path -> CInt in
-            guard let path else { return -1 }
-            return Darwin.lstat(path, &fileStatus)
-        }
-
-        guard result == 0 else {
-            let code = errno
-            guard code == ENOENT else {
-                throw POSIXError(POSIXErrorCode(rawValue: code) ?? .EIO)
-            }
-            return nil
-        }
-
-        guard fileStatus.st_mode & S_IFMT == S_IFREG else { throw POSIXError(.EFTYPE) }
-        return try readContents(at: targetURL).data
-    }
-
     private static func writeExclusive(_ data: Data, to url: URL, synchronize: Bool = true) throws {
         let fileDescriptor = url.withUnsafeFileSystemRepresentation { path -> CInt in
             guard let path else { return -1 }
