@@ -51,7 +51,7 @@ final class WorkspaceBarDataSourceTests: XCTestCase {
 
         let projection = project(
             fixture,
-            excludedBundleIDs: ["COM.EXAMPLE.EXCLUDED"]
+            excludedBundleIDs: [" COM.EXAMPLE.EXCLUDED "]
         )
         let item = try XCTUnwrap(projection.items.first { $0.id == fixture.workspaceId })
 
