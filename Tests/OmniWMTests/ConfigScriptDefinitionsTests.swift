@@ -126,18 +126,6 @@ final class ConfigScriptDefinitionsTests: XCTestCase {
         overloads.append(
             "{ read dispatch: (kind: \"rule\", action: \"apply\", target: ConfigRuleApplyTarget?) -> () }"
         )
-        overloads.append(
-            "{ read dispatch: (kind: \"shell\", action: \"set\", key: string, value: string) -> () }"
-        )
-        overloads.append(
-            "{ read dispatch: (kind: \"shell\", action: \"unset\", key: string) -> () }"
-        )
-        overloads.append(
-            "{ read dispatch: (kind: \"shell\", action: \"toggle\", widgetOrDrawer: string) -> () }"
-        )
-        overloads.append(
-            "{ read dispatch: (kind: \"shell\", action: \"trigger\", widget: string, name: string, value: string?) -> () }"
-        )
         overloads.append("ConfigBatchDispatch")
         return overloads.joined(separator: "\n    & ")
     }
@@ -349,7 +337,7 @@ final class ConfigScriptDefinitionsTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: idsURL), ids, regenerationCommand)
         XCTAssertEqual(try Data(contentsOf: source), expected, regenerationCommand)
         XCTAssertEqual(try Data(contentsOf: membersURL), memberTable, regenerationCommand)
-        let products = Bundle(for: Self.self).bundleURL.deletingLastPathComponent()
+        let products = TestProducts.directory
         let bundle = try XCTUnwrap(Bundle(url: products.appendingPathComponent("OmniWM_OmniWM.bundle")))
         let resource = try XCTUnwrap(bundle.url(forResource: resourceName, withExtension: nil))
         XCTAssertEqual(try Data(contentsOf: resource), expected, regenerationCommand)
@@ -368,7 +356,6 @@ final class ConfigScriptDefinitionsTests: XCTestCase {
               case let .record(gaps) = root["gaps"]?.shape,
               case let .list(.record(hotkey)) = root["hotkeys"]?.shape,
               case let .alternatives(binding) = hotkey["binding"]?.shape,
-              case let .record(palette) = root["commandPalette"]?.shape,
               case let .record(niri) = root["niri"]?.shape,
               case let .alternatives(span) = niri["defaultContainerPrimarySpan"]?.shape
         else {
@@ -384,7 +371,6 @@ final class ConfigScriptDefinitionsTests: XCTestCase {
             guard case let .record(fields) = form else { return false }
             return fields["keyCode"]?.shape == .scalar("number")
         })
-        XCTAssertEqual(palette["searchedModes"]?.shape, .list(.names(CommandPaletteMode.allCases.map(\.rawValue))))
         XCTAssertTrue(span.contains(.scalar("number")))
         XCTAssertTrue(span.contains(.names(["auto"])))
         XCTAssertTrue(span.contains(.names(["app"])))
@@ -418,9 +404,6 @@ final class ConfigScriptDefinitionsTests: XCTestCase {
         XCTAssertTrue(focus.contains(#"(word2: "previous") -> ConfigAction"#))
         let directions = union(IPCDirection.allCases.map(\.rawValue))
         XCTAssertTrue(focus.contains("(direction: \(directions)) -> ConfigAction"))
-        let palette = try member("openCommandPalette")
-        XCTAssertTrue(palette.contains("(() -> ConfigAction)"))
-        XCTAssertTrue(palette.contains("& ((palette_mode: "))
         XCTAssertEqual(try member("rescueOffscreenWindows"), "rescueOffscreenWindows: () -> ConfigAction,")
         let keyOptions = "read modeKey: string?, read mode: string?, read label: string?, read repeatWhileHeld: boolean?, read onRelease: boolean?"
         XCTAssertTrue(definitions.contains("action: ConfigAction, options: { \(keyOptions), read reads: nil }?"))
@@ -456,9 +439,9 @@ final class ConfigScriptDefinitionsTests: XCTestCase {
 }
 
 private let lookupDefinitions = """
-export type ConfigRead = "workspaceWindows" | "windows" | "workspaces" | "monitors" | "placement" | "focusTarget" | "dwindle" | "marks" | "apps" | "rules" | "workspaceBar" | "shell" | "inactiveDimming" | "frames" | "columns" | "details"
+export type ConfigRead = "workspaceWindows" | "windows" | "workspaces" | "monitors" | "placement" | "focusTarget" | "dwindle" | "marks" | "apps" | "rules" | "workspaceBar" | "inactiveDimming" | "frames" | "columns" | "details"
 export type ConfigReadOptions = { reads: { ConfigRead } }
-export type ConfigCommandOptions = { read reads: { read [number]: ConfigRead }?, read fromWidgets: boolean? }
+export type ConfigCommandOptions = { read reads: { read [number]: ConfigRead }? }
 export type ConfigRect = { read x: number, read y: number, read width: number, read height: number }
 export type ConfigWindowRow = {
     read id: string, read bundleId: string?, read title: string?, read workspace: string,
@@ -537,13 +520,6 @@ export type ConfigBarDisplay = {
     read scratchpads: { read [number]: ConfigBarScratchpad }, read workspaces: { read [number]: ConfigBarWorkspace },
 }
 export type ConfigWorkspaceBar = { read interactionDisplay: string?, read displays: { read [number]: ConfigBarDisplay } }
-export type ConfigShellWidget = {
-    read name: string, read state: "loading" | "loaded" | "failed" | "fallback",
-    read placements: { read [number]: string }, read source: string, read error: string?,
-}
-export type ConfigShellReport = {
-    read profile: string, read widgets: { read [number]: ConfigShellWidget }, read problems: { read [number]: string },
-}
 export type ConfigInactiveDimming = {
     read enabled: boolean, read direction: "dark" | "light", read strength: number,
 }
@@ -559,12 +535,11 @@ export type ConfigLookups = {
     read apps: { read [number]: ConfigAppRow }?,
     read rules: { read [number]: ConfigRuleRow }?,
     read workspaceBar: ConfigWorkspaceBar?,
-    read shell: ConfigShellReport?,
     read inactiveDimming: ConfigInactiveDimming?,
     read truncated: {
         read workspaceWindows: boolean?, read windows: boolean?, read workspaces: boolean?, read monitors: boolean?,
         read placement: boolean?, read focusTarget: boolean?, read dwindle: boolean?, read marks: boolean?,
-        read apps: boolean?, read rules: boolean?, read workspaceBar: boolean?, read shell: boolean?,
+        read apps: boolean?, read rules: boolean?, read workspaceBar: boolean?,
         read inactiveDimming: boolean?,
         read details: {
             read workspaceWindows: boolean?, read windows: boolean?, read workspaces: boolean?, read monitors: boolean?,

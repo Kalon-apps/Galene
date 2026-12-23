@@ -38,7 +38,7 @@ enum CLICompletionTestSupport {
         process.executableURL = URL(fileURLWithPath: executable)
         process.arguments = arguments
         var environment = ProcessInfo.processInfo.environment
-        let products = Bundle(for: CLICompletionTemplateTests.self).bundleURL.deletingLastPathComponent().path
+        let products = TestProducts.directory.path
         environment["PATH"] = products + ":" + (environment["PATH"] ?? "")
         process.environment = environment
         process.standardOutput = output

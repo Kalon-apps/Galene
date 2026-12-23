@@ -584,8 +584,6 @@ export type ConfigCommands = {
     read alignColumn: ((word2: "center") -> ConfigAction)
         & ((word2: "left") -> ConfigAction)
         & ((word2: "right") -> ConfigAction),
-    read appNewWindow: (app_id: string) -> ConfigAction,
-    read appOpen: (app_id: string) -> ConfigAction,
     read balanceSizes: () -> ConfigAction,
     read beginPrefix: () -> ConfigAction,
     read centerVisibleColumns: () -> ConfigAction,
