@@ -231,9 +231,9 @@ final class OverviewCameraFixture {
         view.layerRenderer
     }
 
-    func finishAnimation() {
+    func finishAnimation(on monitor: Monitor? = nil) {
         overview.animator?.animationCompleted(
-            displayId: monitor.displayId, generation: overview.animator?.generation ?? 0
+            displayId: (monitor ?? self.monitor).displayId, generation: overview.animator?.generation ?? 0
         )
     }
 

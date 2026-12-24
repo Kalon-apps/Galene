@@ -35,6 +35,7 @@ final class OverviewFocusSession {
     var pendingPostCloseHandoffValidity: PostCloseHandoffValidity?
     private var postCloseHandoffGeneration: UInt64 = 0
     private var selectionAtHandover: WindowToken?
+    var chosenWorkspaceId: WorkspaceDescriptor.ID?
 
     init(
         wmController: WMController,
@@ -78,8 +79,9 @@ final class OverviewFocusSession {
         else { return nil }
         let selected = workspaceManager.selectedManagedToken
         if pendingDismissReason == .workspaceActivation {
-            guard let selected, let workspaceId = workspaceManager.workspace(for: selected),
-                  workspaceManager.visibleWorkspaceIds().contains(workspaceId)
+            guard let selected, let chosenWorkspaceId,
+                  workspaceManager.workspace(for: selected) == chosenWorkspaceId,
+                  workspaceManager.visibleWorkspaceIds().contains(chosenWorkspaceId)
             else { return nil }
             return workspaceManager.handle(for: selected).map(PostCloseHandoff.focusWindow)
         }

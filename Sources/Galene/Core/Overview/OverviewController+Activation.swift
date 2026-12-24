@@ -25,6 +25,7 @@ extension OverviewController {
             settledNiriFrames: true,
             revealingSelection: false
         )
+        focusSession.chosenWorkspaceId = workspaceId
         dismiss(reason: .workspaceActivation, animated: true)
     }
 

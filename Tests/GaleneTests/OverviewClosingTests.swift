@@ -261,6 +261,37 @@ final class OverviewClosingTests: XCTestCase {
         XCTAssertTrue(fixture.focused.elementsEqual([window], by: ===))
     }
 
+    func testAnEmptyWorkspaceChosenOnOneDisplayDoesNotSendTheKeyboardToTheOther() async throws {
+        let fixture = try OverviewCameraFixture(windowCounts: [2, 0], stills: false)
+        defer { fixture.end() }
+        let manager = fixture.controller.workspaceManager
+        let frame = CGRect(x: 1600, y: 0, width: 1600, height: 900)
+        let second = Monitor(
+            id: .init(displayId: 99_101), displayId: 99_101, frame: frame, visibleFrame: frame,
+            hasNotch: false, name: "Second"
+        )
+        manager.applyMonitorConfigurationChange([fixture.monitor, second])
+        let other = try XCTUnwrap(manager.createDynamicWorkspace(named: "9", on: second.id))
+        XCTAssertTrue(manager.setActiveWorkspace(other.id, on: second.id))
+        let token = manager.addWindow(
+            AXWindowRef(element: AXUIElementCreateApplication(4_900), windowId: 4_900),
+            pid: 4_900, windowId: 4_900, to: other.id
+        )
+        fixture.select(try XCTUnwrap(manager.handle(for: token)))
+        await fixture.openCompletely()
+        fixture.finishAnimation(on: second)
+        fixture.overview.activateWorkspace(fixture.workspaceIds[1])
+        guard case .closing = fixture.overview.state else { return XCTFail("The workspace was chosen") }
+        fixture.handOver()
+        fixture.frontmost = 1
+        fixture.finishAnimation()
+        fixture.finishAnimation(on: second)
+        XCTAssertFalse(fixture.overview.isOpen)
+        XCTAssertEqual(manager.selectedManagedToken, token)
+        fixture.handOver()
+        XCTAssertTrue(fixture.focused.isEmpty)
+    }
+
     func testAWindowFocusedWhileClosingKeepsTheKeyboard() async throws {
         let fixture = try await makeOpenFixture()
         defer { fixture.end() }
