@@ -68,8 +68,9 @@ extension AXEventHandler {
     private func showsUserPlacement(_ frame: CGRect, of entry: borrowing WindowState) -> Bool {
         guard let controller, entry.layoutReason == .standard,
               !controller.axManager.isAwaitingFrameWrite(entry.windowId),
-              let last = entry.floatingState?.lastFrame
+              let last = entry.floatingState?.lastFrame,
+              !last.approximatelyEqual(to: frame, tolerance: FrameTolerance.frameWrite)
         else { return false }
-        return !last.approximatelyEqual(to: frame, tolerance: FrameTolerance.frameWrite)
+        return secondsSincePointerDrag() < 1
     }
 }

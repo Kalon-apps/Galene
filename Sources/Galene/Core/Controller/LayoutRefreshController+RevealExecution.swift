@@ -64,14 +64,15 @@ extension LayoutRefreshController {
         monitor: Monitor,
         hiddenState: HiddenState,
         onSuccess: PostLayoutAction? = nil,
-        revealGroupId: UInt64? = nil
+        revealGroupId: UInt64? = nil,
+        terminalObserver: AXManager.FrameApplicationTerminalObserver? = nil
     ) -> Bool {
         guard let controller else { return false }
         let entry = controller.workspaceManager.entry(for: entry.token) ?? entry
         let reveal = HiddenRevealContext(
             entry: entry, monitor: monitor, hiddenState: hiddenState,
             onSuccess: onSuccess, revealGroupId: revealGroupId,
-            frameEntry: [(entry.pid, entry.windowId)]
+            frameEntry: [(entry.pid, entry.windowId)], terminalObserver: terminalObserver
         )
         switch restoreWindowFromHiddenState(entry, monitor: monitor, hiddenState: hiddenState) {
         case .none:
@@ -135,9 +136,10 @@ extension LayoutRefreshController {
         if !shouldUsePendingRevealTransaction(for: reveal.entry, hiddenState: reveal.hiddenState) {
             prepareImmediateReveal(reveal, controller: controller)
             controller.axManager.forceApplyNextFrame(for: reveal.entry.windowId)
-            controller.axManager.applyFramesParallel([
-                .init(pid: reveal.entry.pid, window: axRef, frame: frame)
-            ])
+            controller.axManager.applyFramesParallel(
+                [.init(pid: reveal.entry.pid, window: axRef, frame: frame)],
+                terminalObserver: reveal.terminalObserver
+            )
             completeImmediateReveal(reveal, controller: controller)
             return true
         }
@@ -160,6 +162,7 @@ extension LayoutRefreshController {
                     with: result,
                     transactionId: transactionId
                 )
+                reveal.terminalObserver?(result)
             }
         )
         return true
@@ -172,5 +175,6 @@ extension LayoutRefreshController {
         let onSuccess: PostLayoutAction?
         let revealGroupId: UInt64?
         let frameEntry: [(pid: pid_t, windowId: Int)]
+        let terminalObserver: AXManager.FrameApplicationTerminalObserver?
     }
 }

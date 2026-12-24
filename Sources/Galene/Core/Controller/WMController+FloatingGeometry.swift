@@ -214,17 +214,19 @@ extension WMController {
             )
             let isActive = shouldApplyFloatingFrameImmediately(for: entry.workspaceId)
             guard applyFloatingFrame ?? isActive else { return true }
+            var observer: AXManager.FrameApplicationTerminalObserver?
+            if toggledFrame != nil {
+                observer = { [weak self] result in
+                    self?.centerRefusedSize(result, of: token, before: currentFrame)
+                }
+            }
             if let hidden = entry.hiddenState, hidden.offscreenSide != nil {
                 guard isActive, let referenceMonitor, entry.layoutReason == .standard,
                       !workspaceManager.isWindowSuppressedByMacOS(entry) else { return true }
                 _ = layoutRefreshController.executeHiddenReveal(
-                    entry, monitor: referenceMonitor, hiddenState: hidden
+                    entry, monitor: referenceMonitor, hiddenState: hidden, terminalObserver: observer
                 )
             } else {
-                var observer: AXManager.FrameApplicationTerminalObserver?
-                if toggledFrame != nil {
-                    observer = { [weak self] result in self?.centerRefusedSize(result, of: token) }
-                }
                 applyFloatingWindowFrame(targetFrame, to: entry, terminalObserver: observer)
             }
         }
@@ -240,7 +242,7 @@ extension WMController {
         if let currentFrame, isNiriStrip(entry.workspaceId) {
             niriEngine?.noteStripGlide(for: token, from: currentFrame)
         }
-        if let currentFrame, entry.floatingState?.isUserPlaced != true {
+        if let currentFrame, !keepsRememberedPlace(of: entry) {
             workspaceManager.updateFloatingGeometry(
                 frame: currentFrame,
                 for: token,
@@ -260,6 +262,12 @@ extension WMController {
         }
         return true
     }
+
+    private func keepsRememberedPlace(of entry: WindowState) -> Bool {
+        guard entry.floatingState?.isUserPlaced == true else { return false }
+        return axManager.isAwaitingFrameWrite(entry.windowId)
+            || axManager.recentFrameWriteFailure(for: entry.windowId) != nil
+    }
 }
 
 extension WMController {
@@ -269,7 +277,7 @@ extension WMController {
         let area = insetWorkingFrame(for: monitor)
         let remembered = entry.floatingState?.isUserPlaced == true
             ? workspaceManager.resolvedFloatingFrame(for: entry.token, preferredMonitor: monitor) : nil
-        let limits = workspaceManager.cachedConstraints(for: entry.token, maxAge: .infinity) ?? .unconstrained
+        let limits = layoutRefreshController.destinationConstraints(for: entry.token, on: monitor)
         let wanted = remembered?.size ?? sizes.size(in: area.size)
         let size = limits.clamped(
             CGSize(width: min(wanted.width, area.width), height: min(wanted.height, area.height))
@@ -277,8 +285,8 @@ extension WMController {
         return (FloatingFrameGeometry.centered(size, at: (remembered ?? area).center, in: area), monitor)
     }
 
-    func centerRefusedSize(_ result: AXFrameApplyResult, of token: WindowToken) {
-        guard let observed = result.refusedFrame,
+    func centerRefusedSize(_ result: AXFrameApplyResult, of token: WindowToken, before: CGRect?) {
+        guard let observed = result.refusedFrame, observed != before,
               let entry = workspaceManager.entry(for: token), entry.mode == .floating,
               let last = entry.floatingState?.lastFrame,
               [result.targetFrame, observed].contains(where: {

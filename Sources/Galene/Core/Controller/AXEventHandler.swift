@@ -35,6 +35,10 @@ final class AXEventHandler {
     var identityAliasesByWindowId: [Int: WindowIdentityAliasHistory] = [:]
     var focusLossRescans = FocusLossRescans()
     var departures = WindowDepartures()
+    var secondsSincePointerDrag: @MainActor () -> TimeInterval = {
+        CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .leftMouseDragged)
+    }
+
     private var windowCloseFocusRecoveryContext: WindowCloseFocusRecoveryContext?
     private var recentMouseFocusIntent: RecentMouseFocusIntent?
     var recentUnmanagedPointerClickExpiresAt: Date?

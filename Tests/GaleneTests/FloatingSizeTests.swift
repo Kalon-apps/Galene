@@ -106,7 +106,56 @@ final class FloatingSizeTests: XCTestCase {
         XCTAssertEqual(fixture.floatingFrame(token)?.width, (fixture.area().width * 0.3).rounded())
     }
 
-    func testAnotherWayOfFloatingForgetsNothingButItsOwnTileSize() throws {
+    func testASizeNobodyDraggedToIsNotRemembered() throws {
+        let fixture = try makeFixture()
+        let token = fixture.addTile()
+        fixture.float(token)
+        let given = try XCTUnwrap(fixture.floatingFrame(token))
+        let display = fixture.base.monitors[0].frame
+        fixture.observe(token, at: display, sincePointerDrag: 5)
+        fixture.tile(token, observed: display)
+        fixture.float(token)
+        XCTAssertEqual(fixture.floatingFrame(token), given)
+    }
+
+    func testAFullScreenInBetweenDoesNotReplaceTheRememberedSize() throws {
+        let fixture = try makeFixture()
+        let token = fixture.addTile()
+        fixture.float(token)
+        let chosen = CGRect(x: 120, y: 90, width: 610, height: 470)
+        fixture.observe(token, at: chosen)
+        fixture.observe(token, at: fixture.base.monitors[0].frame, sincePointerDrag: 5)
+        fixture.tile(token, observed: chosen)
+        fixture.float(token)
+        XCTAssertEqual(fixture.floatingFrame(token), chosen)
+    }
+
+    func testAPlaceTheAppNeverTookKeepsTheRememberedOne() throws {
+        let fixture = try makeFixture()
+        let token = fixture.addTile()
+        fixture.float(token)
+        let chosen = CGRect(x: 120, y: 90, width: 610, height: 470)
+        fixture.observe(token, at: chosen)
+        fixture.tile(token, observed: chosen)
+        fixture.float(token)
+        while let write = WindowAdmissionTestSupport.frameRequest(
+            fixture.controller.axManager.frameLedger, pid: token.pid,
+            window: WindowAdmissionTestSupport.axRef(for: token), frame: chosen, isRetry: true
+        ) {
+            fixture.controller.axManager.handleFrameApplyResults([
+                WindowAdmissionTestSupport.verificationMismatchFrameResult(request: write, observed: tile)
+            ])
+        }
+        _ = fixture.controller.axManager.cancelPendingFrameRetry(for: token.windowId)
+        XCTAssertFalse(fixture.controller.axManager.isAwaitingFrameWrite(token.windowId))
+        XCTAssertNotNil(fixture.controller.axManager.recentFrameWriteFailure(for: token.windowId))
+        XCTAssertEqual(fixture.floatingFrame(token), chosen)
+        fixture.tile(token, observed: tile)
+        fixture.float(token)
+        XCTAssertEqual(fixture.floatingFrame(token), chosen)
+    }
+
+    func testFloatingAnotherWayInBetweenEndsTheRemembering() throws {
         let fixture = try makeFixture()
         let token = fixture.addTile()
         fixture.float(token)
@@ -153,8 +202,9 @@ final class FloatingSizeTests: XCTestCase {
         fixture.controller.updateMonitorGapSettings()
         let token = fixture.addTile()
         fixture.float(token)
-        fixture.observe(token, at: CGRect(x: -200, y: 0, width: 1800, height: 900))
-        fixture.tile(token, observed: tile)
+        let outside = CGRect(x: -200, y: 0, width: 1800, height: 900)
+        fixture.observe(token, at: outside)
+        fixture.tile(token, observed: outside)
         fixture.float(token)
         XCTAssertEqual(fixture.floatingFrame(token), fixture.area())
     }
@@ -189,7 +239,7 @@ final class FloatingSizeTests: XCTestCase {
             let asked = try XCTUnwrap(fixture.floatingFrame(token))
             let taken = CGSize(width: 1300, height: 860)
             let result = fixture.answer(token, asked: asked, observed: CGRect(origin: asked.origin, size: taken), reason)
-            fixture.controller.centerRefusedSize(result, of: token)
+            fixture.controller.centerRefusedSize(result, of: token, before: tile)
             let frame = try XCTUnwrap(fixture.floatingFrame(token))
             XCTAssertEqual(frame.size, taken)
             XCTAssertEqual(frame.midX, fixture.area().midX, accuracy: 1)
@@ -221,21 +271,40 @@ final class FloatingSizeTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(fixture.floatingFrame(token)).midX, fixture.area().midX, accuracy: 1)
     }
 
+    func testAWindowThatHasNotMovedYetIsNotTakenForARefusal() throws {
+        let fixture = try makeFixture()
+        let token = fixture.addTile()
+        fixture.float(token)
+        let asked = try XCTUnwrap(fixture.floatingFrame(token))
+        fixture.controller.centerRefusedSize(
+            fixture.answer(token, asked: asked, observed: tile, .verificationMismatch), of: token, before: tile
+        )
+        XCTAssertEqual(fixture.floatingFrame(token), asked)
+    }
+
+    func testTheSmallestSizeOfARuleIsRespected() throws {
+        let fixture = try makeFixture()
+        let token = fixture.addTile()
+        fixture.setMinimum(CGSize(width: 1200, height: 800), of: token)
+        fixture.float(token)
+        XCTAssertEqual(fixture.floatingFrame(token)?.size, CGSize(width: 1200, height: 800))
+    }
+
     func testARefusalThatComesTooLateChangesNothing() throws {
         let fixture = try makeFixture()
         let token = fixture.addTile()
         fixture.float(token)
         let asked = try XCTUnwrap(fixture.floatingFrame(token))
         let late = CGRect(origin: asked.origin, size: CGSize(width: 1300, height: 860))
-        fixture.controller.centerRefusedSize(fixture.answer(token, asked: asked, observed: late, .cancelled), of: token)
+        fixture.controller.centerRefusedSize(fixture.answer(token, asked: asked, observed: late, .cancelled), of: token, before: tile)
         XCTAssertEqual(fixture.floatingFrame(token), asked)
         let chosen = CGRect(x: 120, y: 90, width: 610, height: 470)
         fixture.observe(token, at: chosen)
         let refusal = fixture.answer(token, asked: asked, observed: late, .verificationMismatch)
-        fixture.controller.centerRefusedSize(refusal, of: token)
+        fixture.controller.centerRefusedSize(refusal, of: token, before: tile)
         XCTAssertEqual(fixture.floatingFrame(token), chosen)
         fixture.tile(token, observed: chosen)
-        fixture.controller.centerRefusedSize(refusal, of: token)
+        fixture.controller.centerRefusedSize(refusal, of: token, before: tile)
         XCTAssertNil(fixture.floatingFrame(token))
     }
 
@@ -313,6 +382,15 @@ final class FloatingSizeTests: XCTestCase {
             XCTAssertEqual(base.manager.entry(for: token)?.mode, .tiling)
         }
 
+        func setMinimum(_ size: CGSize, of token: WindowToken) {
+            guard let entry = base.manager.entry(for: token) else { return XCTFail("No window") }
+            _ = base.manager.addWindow(
+                WindowAdmissionTestSupport.axRef(for: token), pid: token.pid, windowId: token.windowId,
+                to: entry.workspaceId,
+                ruleEffects: ManagedWindowRuleEffects(minWidth: size.width, minHeight: size.height)
+            )
+        }
+
         func answer(
             _ token: WindowToken, asked: CGRect, observed: CGRect, _ reason: AXFrameWriteFailureReason?
         ) -> AXFrameApplyResult {
@@ -327,9 +405,10 @@ final class FloatingSizeTests: XCTestCase {
             )
         }
 
-        func observe(_ token: WindowToken, at frame: CGRect) {
+        func observe(_ token: WindowToken, at frame: CGRect, sincePointerDrag: TimeInterval = 0.1) {
             guard let entry = base.manager.entry(for: token) else { return XCTFail("No window") }
             controller.axManager.cancelPendingFrameJobs([(token.pid, token.windowId)], reason: "test")
+            controller.axEventHandler.secondsSincePointerDrag = { sincePointerDrag }
             controller.axEventHandler.updateFloatingWindowGeometryAndMonitorMembership(entry: entry, frame: frame)
         }
     }

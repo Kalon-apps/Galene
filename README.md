@@ -75,7 +75,7 @@ hotkeys = {
 
 ### Floating windows
 
-*Toggle Focused Window Floating* takes a window out of the tiles and back. A window made to float takes 60 % of the width and 70 % of the height of its display and is centered, so you see at once that it floats. Move or resize it and it comes back to that place the next time you make it float, until Galene is restarted.
+*Toggle Focused Window Floating* takes a window out of the tiles and back. A window made to float takes 60 % of the width and 70 % of the height of its display and is centered, so you see at once that it floats. Move or resize it and it comes back to that place the next time you make it float, until Galene is restarted or the window floats in another way, for example in a scratchpad.
 
 Change the size, or switch it off to keep the size of the tile, in Settings → Layouts → Floating, or in `settings.luau`:
 
