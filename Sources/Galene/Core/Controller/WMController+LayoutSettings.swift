@@ -49,6 +49,12 @@ extension WMController {
         publishDisplayChanged()
     }
 
+    func applyFullScreenSettings() {
+        updateHotkeyBindings(settings.hotkeyBindings)
+        workspaceManager.invalidateAllLayouts()
+        layoutRefreshController.requestRelayout(reason: .monitorSettingsChanged)
+    }
+
     func publishDisplayChanged() {
         guard let ipcApplicationBridge else { return }
         Task {

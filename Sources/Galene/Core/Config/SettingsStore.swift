@@ -54,6 +54,7 @@ final class SettingsStore {
     let windowSwitcher = WindowSwitcherSettings()
     let keyboardModes = KeyboardModeSettings()
     let floating = FloatingSettings()
+    let fullScreen = FullScreenSettings()
 
     var hotkeyBindings = SettingsStore.defaultExport.hotkeyBindings {
         didSet { scheduleSave() }
@@ -194,6 +195,7 @@ final class SettingsStore {
         windowSwitcher.onChange = { [weak self] in self?.scheduleSave() }
         keyboardModes.onChange = { [weak self] in self?.scheduleSave() }
         floating.onChange = { [weak self] in self?.scheduleSave() }
+        fullScreen.onChange = { [weak self] in self?.scheduleSave() }
         lastEffectiveTrackpadAvailability = effectiveTrackpadGesturesEnabled
 
         let outcome = persistence.loadOutcome()
@@ -326,6 +328,7 @@ extension SettingsStore {
         windowSwitcher.apply(export.windowSwitcher)
         keyboardModes.apply(export.keyboardModes)
         floating.apply(export.floating)
+        fullScreen.apply(export.fullScreen)
 
         hyperKeyModifiersStorage = export.hyperKeyModifiers
         KeySymbolMapper.setHyperKeyModifiers(export.hyperKeyModifiers)

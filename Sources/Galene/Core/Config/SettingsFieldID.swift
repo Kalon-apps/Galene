@@ -2,8 +2,8 @@
 // Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 
 enum SettingsFieldID: String, CaseIterable {
-    case appRules, appearance, borders, dwindle, floating, focus, gaps, general, gestures, hotkeys, keyboardModes
-    case monitorBorderOverrides, monitorDwindleOverrides, monitorGapOverrides, monitorNiriOverrides
+    case appRules, appearance, borders, dwindle, floating, focus, fullScreen, gaps, general, gestures, hotkeys
+    case keyboardModes, monitorBorderOverrides, monitorDwindleOverrides, monitorGapOverrides, monitorNiriOverrides
     case monitorOrientationOverrides, monitors, mouseWarp, niri, overview, routing, scratchpads, windowSwitcher
     case workspaceBar, workspaces
     case appearanceTabRailAppIcons = "appearance.tabRailAppIcons"
@@ -54,6 +54,9 @@ enum SettingsFieldID: String, CaseIterable {
     case focusMoveMouseToFocusedWindow = "focus.moveMouseToFocusedWindow"
     case focusParkingEdgeMasksEnabled = "focus.parkingEdgeMasksEnabled"
     case focusRaiseOnMouseFocus = "focus.raiseOnMouseFocus"
+    case fullScreenBringsAppsBack = "fullScreen.bringsAppsBack"
+    case fullScreenCoversNotchStrip = "fullScreen.coversNotchStrip"
+    case fullScreenReplacesNative = "fullScreen.replacesNative"
     case gapsFullscreenUsesOuterGaps = "gaps.fullscreenUsesOuterGaps"
     case gapsOuter = "gaps.outer"
     case gapsOuterBottom = "gaps.outer.bottom"

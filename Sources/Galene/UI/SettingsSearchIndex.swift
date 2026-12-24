@@ -80,6 +80,21 @@ extension SettingsSearchIndex {
         setting("Resize When Made Floating", section: .layouts, tab: "floating", anchor: "Resize When Made Floating"),
         setting("Floating Width", section: .layouts, tab: "floating", anchor: "Floating Width"),
         setting("Floating Height", section: .layouts, tab: "floating", anchor: "Floating Height"),
+        setting(
+            "Full Screen in Workspace", section: .layouts, tab: "fullScreen", anchor: "Full Screen in Workspace"
+        ),
+        setting(
+            "Use It for the Green Button and Control+Command+F", section: .layouts, tab: "fullScreen",
+            anchor: "Use It for the Green Button and Control+Command+F"
+        ),
+        setting(
+            "Bring Back Apps That Go Full Screen", section: .layouts, tab: "fullScreen",
+            anchor: "Bring Back Apps That Go Full Screen"
+        ),
+        setting(
+            "Cover the Strip Beside the Notch", section: .layouts, tab: "fullScreen",
+            anchor: "Cover the Strip Beside the Notch"
+        ),
         setting("Niri Layout", section: .layouts, tab: "niri", anchor: "Niri Layout"),
         setting("Visible Containers", section: .layouts, tab: "niri", anchor: "Visible Containers"),
         setting("Infinite Loop Navigation", section: .layouts, tab: "niri", anchor: "Infinite Loop Navigation"),
@@ -343,7 +358,7 @@ extension SettingsSearchIndex {
         switch section {
         case .general: ["startup", "login"]
         case .appearance: ["theme", "dark", "light", "animations", "corners", "borders", "glow"]
-        case .layouts: ["spacing", "gaps", "margins", "niri", "dwindle", "columns", "tiling", "float"]
+        case .layouts: ["spacing", "gaps", "margins", "niri", "dwindle", "columns", "tiling", "float", "full screen", "notch"]
         case .monitors: ["monitors", "displays", "screens", "routing"]
         case .appRules: ["app rules", "float", "tile", "bundle", "match"]
         case .windowSwitcher: ["alt-tab", "command-tab", "option-tab", "app switcher", "previews"]

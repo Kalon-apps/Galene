@@ -133,6 +133,11 @@ export type GaleneSettings = {
         parkingEdgeMasksEnabled: boolean?,
         raiseOnMouseFocus: boolean?,
     }?,
+    fullScreen: {
+        bringsAppsBack: boolean?,
+        coversNotchStrip: boolean?,
+        replacesNative: boolean?,
+    }?,
     gaps: {
         fullscreenUsesOuterGaps: boolean?,
         outer: {

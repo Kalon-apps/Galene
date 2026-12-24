@@ -147,6 +147,31 @@ final class SettingsFileModelTests: XCTestCase {
     }
 
     @MainActor
+    func testFullScreenSwitchesDefaultOnAndRoundTrip() throws {
+        let settings = makeSettingsStore()
+        XCTAssertEqual(
+            settings.toExport().fullScreen,
+            .init(replacesNative: true, bringsAppsBack: true, coversNotchStrip: true)
+        )
+        settings.fullScreen.replacesNative = false
+        settings.fullScreen.coversNotchStrip = false
+        let chosen = settings.toExport()
+        XCTAssertEqual(try SettingsLuauFixture.decode(try SettingsLuauDocument.initialSource(chosen)), chosen)
+
+        var fields = try SettingsLuauFixture.fields()
+        fields["fullScreen"] = .record(["bringsAppsBack": .boolean(false)])
+        settings.applyExport(try SettingsLuauDocument(SettingsLuauFixture.source(fields)).export)
+        XCTAssertEqual(
+            settings.toExport().fullScreen,
+            .init(replacesNative: true, bringsAppsBack: false, coversNotchStrip: true)
+        )
+
+        fields["fullScreen"] = nil
+        settings.applyExport(try SettingsLuauDocument(SettingsLuauFixture.source(fields)).export)
+        XCTAssertEqual(settings.toExport().fullScreen, SettingsExport.FullScreen())
+    }
+
+    @MainActor
     func testSecureInputExplanationDefaultsOnAndRoundTrips() throws {
         let settings = makeSettingsStore()
         XCTAssertTrue(settings.showSecureInputExplanation)
