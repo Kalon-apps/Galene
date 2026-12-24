@@ -10,7 +10,7 @@ final class OverviewAnimationCompletion: NSObject, CAAnimationDelegate {
     let displayId: CGDirectDisplayID
     let generation: UInt64
 
-    init(animator: OverviewAnimator, displayId: CGDirectDisplayID, generation: UInt64) {
+    init(animator: OverviewAnimator?, displayId: CGDirectDisplayID, generation: UInt64) {
         self.animator = animator
         self.displayId = displayId
         self.generation = generation

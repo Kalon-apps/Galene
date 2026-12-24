@@ -201,7 +201,7 @@ extension OverviewController {
         focusSession.pendingFocusTargetWindow = nil
         focusSession.pendingPostCloseHandoffValidity = nil
         state = motionPolicy.animationsEnabled ? .opening : .open
-        projection.settleRestFrames(targetWindow: nil)
+        projection.settleAnchors(targetWindow: nil)
         updateWindowDisplays()
     }
 
@@ -284,7 +284,7 @@ extension OverviewController {
         focusSession.pendingFocusTargetWindow = resolvedTargetWindow
         focusSession.pendingPostCloseHandoffValidity = focusSession.currentPostCloseHandoffValidity()
 
-        projection.settleRestFrames(targetWindow: resolvedTargetWindow)
+        projection.settleAnchors(targetWindow: resolvedTargetWindow)
         state = .closing(targetWindow: resolvedTargetWindow)
         updateWindowDisplays()
 

@@ -134,7 +134,7 @@ final class OverviewView: NSView {
     func cancelAnimation() {
         camera.reset()
         layout = layerRenderer.freezingReflow(in: layout)
-        layerRenderer.cancelAnimation()
+        layerRenderer.cancelAnimation(in: layout)
     }
 
     func presentProgress(_ progress: Double) {

@@ -13,6 +13,7 @@ final class OverviewWindowLayer {
     let root = CALayer()
     let thumbnail = CALayer()
     private let thumbnailClip = CALayer()
+    private let substituteIcon = CALayer()
     private let dimming = CALayer()
     let border = CALayer()
     private var focusEffects: BorderEffectLayers?
@@ -24,40 +25,40 @@ final class OverviewWindowLayer {
 
     private var focusEffectKey: FocusEffectKey?
     private var contentsScale: CGFloat = 1
-    private let info = CAGradientLayer()
+    let info = CAGradientLayer()
     private let icon = CALayer()
     private let title = OverviewRenderer.textLayer(size: 12, color: Colors.textWhite)
     private let appName = OverviewRenderer.textLayer(size: 10, color: Colors.textGray)
     private let closeButton = CALayer()
     private let closeMark = CAShapeLayer()
     private(set) var preview: OverviewPreviewFrame?
-    private var previewContentSize = CGSize.zero
+    private(set) var still: OverviewStill?
+    private var contentScale: CGFloat = 1
+    private var showsFocusBorder = false
     private var activeTransition: OverviewNativeTransition?
     private var emphasizedFullscreenCaption = ""
     private static let fullScreenCaption = "Full Screen"
 
     init() {
         root.backgroundColor = Colors.windowBackground
-        root.cornerRadius = Metrics.windowCornerRadius
+        root.shadowOpacity = Metrics.windowShadowOpacity
         root.addSublayer(thumbnailClip)
-        thumbnailClip.cornerRadius = Metrics.windowCornerRadius - 1
         thumbnailClip.masksToBounds = true
+        thumbnailClip.addSublayer(substituteIcon)
+        substituteIcon.contentsGravity = .resizeAspect
         thumbnailClip.addSublayer(thumbnail)
         thumbnail.contentsGravity = .resize
         root.addSublayer(dimming)
         dimming.backgroundColor = Colors.windowDimmed
-        dimming.cornerRadius = Metrics.windowCornerRadius
         root.addSublayer(info)
         info.colors = [CGColor(gray: 0, alpha: 0.64), CGColor(gray: 0, alpha: 0.32), CGColor(gray: 0, alpha: 0)]
         info.locations = [0, 0.5, 1]
         info.startPoint = CGPoint(x: 0.5, y: 0)
         info.endPoint = CGPoint(x: 0.5, y: 1)
-        info.cornerRadius = Metrics.windowCornerRadius
         info.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
         info.masksToBounds = true
         for layer in [icon, title, appName] { info.addSublayer(layer) }
         root.addSublayer(border)
-        border.cornerRadius = Metrics.windowCornerRadius
         root.addSublayer(closeButton)
         closeButton.cornerRadius = Metrics.closeButtonSize / 2
         closeButton.addSublayer(closeMark)
@@ -80,7 +81,12 @@ final class OverviewWindowLayer {
         if window.isNativeFullscreen {
             emphasizedFullscreenCaption = "\(window.appName) · Full Screen"
         }
-        if (icon.contents as AnyObject?) !== window.appIcon { icon.contents = window.appIcon }
+        if (icon.contents as AnyObject?) !== window.appIcon {
+            icon.contents = window.appIcon
+            substituteIcon.contents = window.appIcon
+        }
+        contentScale = window.contentScale
+        updateCorners(window.cornerRadius.map { $0 * window.contentScale } ?? Metrics.windowCornerRadius)
         let fontSize = min(13, max(10, window.overviewFrame.height * 0.055))
         if title.fontSize != fontSize {
             title.font = NSFont.systemFont(ofSize: fontSize)
@@ -95,15 +101,14 @@ final class OverviewWindowLayer {
         state: OverviewRenderState,
         transition: OverviewNativeTransition? = nil,
         replacing: Bool = false,
-        time: CFTimeInterval = CACurrentMediaTime(),
-        anchored: Bool = false
+        time: CFTimeInterval = CACurrentMediaTime()
     ) {
         let motion = transition.map { _ in motionLayers.map { OverviewLayerMotion($0) } } ?? []
         activeTransition = transition
         root.frame = frame
-        let coverage = anchored && preview != nil ? 1 : state.progress
-        root.opacity = Float(coverage * (window.matchesSearch ? 1 : 0.3))
-        thumbnailClip.frame = root.bounds.insetBy(dx: Metrics.thumbnailInset, dy: Metrics.thumbnailInset)
+        root.opacity = Float(window.matchesSearch ? 1 : Self.unmatchedOpacity(state))
+        updateShadow()
+        thumbnailClip.frame = root.bounds
         updateThumbnailGeometry()
         dimming.frame = root.bounds
         dimming.isHidden = window.matchesSearch
@@ -128,13 +133,15 @@ final class OverviewWindowLayer {
             isHovered: hovered,
             palette: state.palette
         )
+        showsFocusBorder = selected && state.palette.focusBorder != nil
+        border.opacity = showsFocusBorder ? 1 : Float(state.labelOpacity)
         if selected, var config = state.palette.focusBorder {
             config.width *= window.contentScale
             if config.glow != nil { config.glow?.radius *= window.contentScale }
             let geometry = config.resolvedGeometry(for: root.bounds, scale: contentsScale)
             border.frame = geometry.targetFrame.insetBy(dx: -geometry.width, dy: -geometry.width)
             border.borderWidth = geometry.width
-            border.cornerRadius = Metrics.windowCornerRadius + geometry.width
+            border.cornerRadius = root.cornerRadius + geometry.width
             let hasEffects = config.enabled && (config.gradient?.enabled == true || config.glow?.enabled == true)
             if hasEffects {
                 if focusEffects == nil {
@@ -148,7 +155,7 @@ final class OverviewWindowLayer {
                     focusEffects?.root.frame = geometry.surfaceFrame
                     focusEffects?.updateEffects(
                         geometry: geometry.localized(),
-                        cornerRadii: WindowCornerRadii(uniform: Metrics.windowCornerRadius),
+                        cornerRadii: WindowCornerRadii(uniform: root.cornerRadius),
                         config: config,
                         baseColor: state.palette.selectedBorder,
                         scale: contentsScale
@@ -162,7 +169,7 @@ final class OverviewWindowLayer {
         } else {
             border.frame = root.bounds
             border.borderWidth = selected ? Metrics.selectedBorderWidth : Metrics.windowBorderWidth
-            border.cornerRadius = Metrics.windowCornerRadius
+            border.cornerRadius = root.cornerRadius
             focusEffects?.root.isHidden = true
         }
         closeButton.isHidden = !hovered
@@ -179,19 +186,9 @@ final class OverviewWindowLayer {
         CATransaction.setDisableActions(true)
         CATransaction.setCompletionBlock { withExtendedLifetime(previous) {} }
         preview = frame
-        thumbnail.contents = frame?.surface
-        thumbnail.contentsRect = frame?.contentsRect ?? CGRect(x: 0, y: 0, width: 1, height: 1)
-        if let frame {
-            previewContentSize = CGSize(
-                width: CGFloat(frame.surface.width) * frame.contentsRect.width,
-                height: CGFloat(frame.surface.height) * frame.contentsRect.height
-            )
-        } else {
-            previewContentSize = .zero
-        }
-        updateThumbnailGeometry()
+        updateThumbnailContents()
         if let activeTransition { motion?.apply(activeTransition, at: CACurrentMediaTime(), replacing: false) }
-        if previous == nil, frame != nil, animated {
+        if previous == nil, still == nil, frame != nil, animated {
             let animation = CABasicAnimation(keyPath: "opacity")
             animation.fromValue = 0
             animation.toValue = 1
@@ -206,8 +203,12 @@ final class OverviewWindowLayer {
         thumbnail.removeAnimation(forKey: "overview.previewReveal")
     }
 
+    var labelLayers: [CALayer] {
+        [dimming, info, closeButton] + (showsFocusBorder ? [] : [border])
+    }
+
     private var motionLayers: [CALayer] {
-        var layers = [root, thumbnailClip, thumbnail, dimming, border, info, closeButton]
+        var layers = [root, thumbnailClip, thumbnail, substituteIcon, dimming, border, info, closeButton]
         if let focusEffects { layers.append(focusEffects.root) }
         return layers
     }
@@ -215,6 +216,7 @@ final class OverviewWindowLayer {
     func cancelAnimation() {
         activeTransition = nil
         for layer in motionLayers { OverviewLayerMotion.remove(from: layer) }
+        border.removeAnimation(forKey: OverviewLayerRenderer.fadeKey)
     }
 
     func hit(at point: CGPoint) -> Bool? {
@@ -239,11 +241,65 @@ final class OverviewWindowLayer {
             || root.animation(forKey: "overview.opacity") != nil
     }
 
+    func updateStill(_ still: OverviewStill?) {
+        guard self.still !== still else { return }
+        OverviewRenderer.withoutAnimation {
+            self.still = still
+            finishPreviewReveal()
+            updateThumbnailContents()
+        }
+    }
+
+    private func updateThumbnailContents() {
+        thumbnail.contents = still?.image ?? preview?.surface
+        thumbnail.contentsRect = still == nil
+            ? preview?.contentsRect ?? CGRect(x: 0, y: 0, width: 1, height: 1)
+            : CGRect(x: 0, y: 0, width: 1, height: 1)
+        let hasPicture = thumbnail.contents != nil
+        root.backgroundColor = hasPicture ? nil : Colors.windowBackground
+        substituteIcon.isHidden = hasPicture
+        updateThumbnailGeometry()
+    }
+
     private func updateThumbnailGeometry() {
-        thumbnail.frame = OverviewRenderGeometry.aspectFitRect(
-            contentSize: previewContentSize,
-            in: thumbnailClip.bounds
+        let tile = thumbnailClip.bounds
+        let iconSize = min(tile.width, tile.height, Metrics.substituteIconSize)
+        substituteIcon.frame = CGRect(
+            x: tile.midX - iconSize / 2, y: tile.midY - iconSize / 2, width: iconSize, height: iconSize
         )
+        if let still {
+            let size = CGSize(width: still.size.width * contentScale, height: still.size.height * contentScale)
+            thumbnail.frame = OverviewRenderGeometry.pictureFrame(size: size, in: tile)
+                ?? OverviewRenderGeometry.aspectFitRect(contentSize: size, in: tile)
+            return
+        }
+        let contentSize = preview.map {
+            CGSize(
+                width: CGFloat($0.surface.width) * $0.contentsRect.width,
+                height: CGFloat($0.surface.height) * $0.contentsRect.height
+            )
+        } ?? .zero
+        thumbnail.frame = OverviewRenderGeometry.aspectFitRect(contentSize: contentSize, in: tile)
+    }
+
+    private func updateCorners(_ radius: CGFloat) {
+        guard root.cornerRadius != radius else { return }
+        for layer in [root, thumbnailClip, dimming, info] { layer.cornerRadius = radius }
+    }
+
+    private func updateShadow() {
+        root.shadowRadius = Metrics.windowShadowRadius * contentScale
+        root.shadowOffset = CGSize(width: 0, height: -Metrics.windowShadowOffset * contentScale)
+        root.shadowPath = CGPath(
+            roundedRect: root.bounds,
+            cornerWidth: min(root.cornerRadius, root.bounds.width / 2),
+            cornerHeight: min(root.cornerRadius, root.bounds.height / 2),
+            transform: nil
+        )
+    }
+
+    private static func unmatchedOpacity(_ state: OverviewRenderState) -> Double {
+        state.animation == .zoom ? 1 - 0.7 * state.progress.clamped(to: 0 ... 1) : 0.3
     }
 
     private func updateCaption(_ window: OverviewWindowItem, emphasized: Bool) {

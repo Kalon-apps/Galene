@@ -1215,7 +1215,7 @@ final class OverviewStructuralCommandTests: XCTestCase {
             XCTAssertEqual(request.reason, .overviewMutation)
             XCTAssertEqual(request.affectedWorkspaceIds, [source, destination])
             XCTAssertEqual(manager.activeWorkspace(on: fixture.monitor.id)?.id, destination)
-            let restFrame = try XCTUnwrap(view.layout.window(for: target)?.interpolatedFrame(progress: 0))
+            let restFrame = try XCTUnwrap(shownFrame(of: target, in: view.layout))
             XCTAssertTrue(fixture.monitor.frame.intersects(restFrame))
             XCTAssertEqual(view.layout.anchorWorkspaceId, destination)
             XCTAssertFalse(manager.niriViewportState(for: destination).hasPendingOffsetAnimation)
@@ -1230,12 +1230,24 @@ final class OverviewStructuralCommandTests: XCTestCase {
                     for: destination,
                     screen: controller.insetWorkingFrame(for: fixture.monitor)
                 )
-            XCTAssertEqual(restFrame, frames?[target.id])
-            XCTAssertEqual(view.layout.window(for: target)?.interpolatedFrame(progress: 0), restFrame)
+            let real = try XCTUnwrap(frames?[target.id])
+            for (shown, actual) in [
+                (restFrame.minX, real.minX), (restFrame.minY, real.minY),
+                (restFrame.width, real.width), (restFrame.height, real.height)
+            ] {
+                XCTAssertEqual(shown, actual, accuracy: 0.001)
+            }
+            XCTAssertEqual(shownFrame(of: target, in: view.layout), restFrame)
             XCTAssertEqual(controller.intentLedger.newestFocusIntentId(), watermark)
             XCTAssertEqual(fixture.focusRecorder.callCount, 0)
             overview.completeCloseTransition(targetWindow: nil)
         }
+    }
+
+    private func shownFrame(of handle: WindowHandle, in layout: OverviewLayout) -> CGRect? {
+        guard let section = layout.anchorSection, let window = layout.window(for: handle) else { return nil }
+        return OverviewStageCamera(landing: section.visibleFrame, screen: section.viewportFrame)?
+            .transform(at: 0).project(rect: window.overviewFrame)
     }
 
     func testOverviewSelectionSettlesExistingReorderAndViewportMotion() async throws {

@@ -20,6 +20,8 @@ struct OverviewWindowLayoutData {
     let frame: CGRect
     var isNativeFullscreen = false
     var floatingPreviewFrame: CGRect?
+    var stackOrder = 0
+    var cornerRadius: CGFloat?
 }
 
 enum OverviewLayoutMetrics {

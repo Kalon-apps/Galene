@@ -29,10 +29,7 @@ enum OverviewThumbnailSizing {
         var positions: [WindowHandle: Int] = [:]
 
         for projection in projections {
-            let visibleContent = OverviewRenderGeometry.visibleContentRect(
-                bounds: projection.viewportFrame,
-                scrollOffset: projection.layout.scrollOffset
-            )
+            let visibleContent = projection.viewportFrame.offsetBy(dx: 0, dy: projection.layout.scrollOffset)
             let scale = max(projection.backingScaleFactor, 1)
             for section in projection.layout.workspaceSections {
                 for window in section.windows {

@@ -17,6 +17,16 @@ struct OverviewRenderState {
     let progress: Double
     let bounds: CGRect
     let palette: OverviewRenderPalette
+    var animation = OverviewAnimationStyle.zoom
+    var isCovering = true
+
+    var surfaceOpacity: Double {
+        isCovering ? animation.surfaceOpacity(at: progress) : 0
+    }
+
+    var labelOpacity: Double {
+        animation.labelOpacity(at: progress)
+    }
 
     init(
         searchQuery: String,

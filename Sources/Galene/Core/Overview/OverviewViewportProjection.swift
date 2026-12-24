@@ -102,10 +102,10 @@ final class OverviewViewportProjection {
         } else if !stripViewportOrigins.isEmpty, let selectedWindowHandle, let activeInteractionMonitorId {
             mutateLayout(for: activeInteractionMonitorId) { $0.revealTab(selectedWindowHandle) }
         }
-        settleRestFrames(targetWindow: nil)
+        settleAnchors(targetWindow: nil)
     }
 
-    func settleRestFrames(targetWindow: WindowHandle?) {
+    func settleAnchors(targetWindow: WindowHandle?) {
         guard let wmController else { return }
         let workspaceManager = wmController.workspaceManager
         let targetWorkspaceId = targetWindow.flatMap { workspaceManager.workspace(for: $0.id) }
@@ -114,7 +114,7 @@ final class OverviewViewportProjection {
             let anchorWorkspaceId = monitorId == targetMonitorId
                 ? targetWorkspaceId
                 : workspaceManager.activeWorkspace(on: monitorId)?.id
-            mutateLayout(for: monitorId) { $0.settleRestFrames(anchorWorkspaceId: anchorWorkspaceId) }
+            mutateLayout(for: monitorId) { $0.anchor(to: anchorWorkspaceId) }
         }
     }
 

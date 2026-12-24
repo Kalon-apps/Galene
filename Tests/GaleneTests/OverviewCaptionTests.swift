@@ -13,7 +13,7 @@ final class OverviewCaptionTests: XCTestCase {
         let layers = OverviewWindowLayer()
         layers.updateContent(item, contentsScale: 2)
         layers.updateGeometry(item, frame: item.overviewFrame, state: state())
-        let scrim = try XCTUnwrap(layers.root.sublayers?.compactMap { $0 as? CAGradientLayer }.first)
+        let scrim = layers.info
         let title = try textLayer("Document", in: scrim)
         let app = try textLayer("Editor", in: scrim)
         let colors = try XCTUnwrap(scrim.colors as? [CGColor])
@@ -39,7 +39,7 @@ final class OverviewCaptionTests: XCTestCase {
             let item = makeItem(height: height)
             layers.updateContent(item, contentsScale: 2)
             layers.updateGeometry(item, frame: item.overviewFrame, state: state())
-            let scrim = try XCTUnwrap(layers.root.sublayers?.compactMap { $0 as? CAGradientLayer }.first)
+            let scrim = layers.info
             let title = try textLayer("Document", in: scrim)
             let icon = try XCTUnwrap(scrim.sublayers?.first { !($0 is CATextLayer) })
             XCTAssertGreaterThanOrEqual(title.fontSize, 10)
@@ -57,7 +57,7 @@ final class OverviewCaptionTests: XCTestCase {
         let layers = OverviewWindowLayer()
         layers.updateContent(item, contentsScale: 2)
         layers.updateGeometry(item, frame: item.overviewFrame, state: state())
-        let scrim = try XCTUnwrap(layers.root.sublayers?.compactMap { $0 as? CAGradientLayer }.first)
+        let scrim = layers.info
         let status = try textLayer("Full Screen", in: scrim)
         XCTAssertFalse(status.isHidden)
         layers.updateEmphasis(item, state: state(hovered: item.handle))

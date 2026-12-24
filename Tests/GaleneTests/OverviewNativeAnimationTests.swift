@@ -40,54 +40,69 @@ final class OverviewNativeAnimationTests: XCTestCase {
         XCTAssertEqual(transition.duration, animation.settlingDuration)
     }
 
-    func testChromeExitSpringUsesHalfResponse() {
-        let transition = OverviewNativeTransition(generation: 1, startTime: 100, from: 1, to: 0, initialVelocity: -0.5)
-        XCTAssertEqual(transition.chromeExitResponse, 0.125)
-        XCTAssertNil(OverviewNativeTransition(generation: 1, startTime: 100, from: 0, to: 1).chromeExitResponse)
-
-        let animation = transition.makeAnimation(keyPath: "opacity", response: transition.chromeExitResponse)
-        XCTAssertEqual(animation.stiffness, 256 * Double.pi * Double.pi)
-        XCTAssertEqual(animation.damping, 32 * Double.pi)
-        XCTAssertEqual(animation.duration, animation.settlingDuration)
-        XCTAssertEqual(animation.duration, 0.2)
-        XCTAssertEqual(animation.beginTime, 100)
-        XCTAssertEqual(animation.initialVelocity, transition.makeAnimation(keyPath: "opacity").initialVelocity)
-    }
-
-    func testCloseHandsOffOnceOnePercentProgressRemainsWhileOpenSettlesFully() {
+    func testClosingEndsWhenThePictureIsWithinHalfAPointOfTheScreen() {
         let open = OverviewNativeTransition(generation: 1, startTime: 100, from: 0, to: 1)
         let close = OverviewNativeTransition(generation: 1, startTime: 100, from: 1, to: 0)
-        let handoff = OverviewNativeTransition.closeHandoffProgress
+        let closed = OverviewNativeTransition.closedProgress
         let step = OverviewNativeTransition.settleTimeResolution
         let closeSpring = close.makeAnimation(keyPath: "position")
-        let lastInstantBeforeHandoff = (100 + close.duration).nextDown
         XCTAssertEqual(open.duration, open.makeAnimation(keyPath: "position").settlingDuration)
         XCTAssertLessThan(close.duration, closeSpring.settlingDuration)
-        XCTAssertGreaterThan(close.value(at: 100 + close.duration - step), handoff)
-        XCTAssertLessThanOrEqual(close.value(at: lastInstantBeforeHandoff), handoff)
+        XCTAssertGreaterThan(close.value(at: 100 + close.duration - step), closed)
+        XCTAssertLessThanOrEqual(close.value(at: (100 + close.duration).nextDown), closed)
         XCTAssertEqual(closeSpring.duration, close.duration)
+        let screen = CGRect(x: 0, y: 0, width: 1728, height: 1117)
+        let landing = CGRect(x: 520, y: 300, width: 691, height: 447)
+        let shown = OverviewStageCamera(landing: landing, screen: screen)?.transform(at: closed).project(rect: landing)
+        XCTAssertLessThan(abs(shown?.minX ?? .infinity), 0.55)
+        XCTAssertLessThan(abs((shown?.maxX ?? .infinity) - screen.maxX), 0.55)
     }
 
-    func testCloseHandoffWaitsOutOvershootAndSkipsAlreadySettledCloses() {
-        let handoff = OverviewNativeTransition.closeHandoffProgress
+    func testClosingWaitsOutOvershootAndSkipsAlreadySettledCloses() {
+        let closed = OverviewNativeTransition.closedProgress
         let step = OverviewNativeTransition.settleTimeResolution
         let reversing = OverviewNativeTransition(generation: 1, startTime: 100, from: 0.3, to: 0, initialVelocity: 4)
-        XCTAssertGreaterThan(reversing.value(at: 100 + reversing.duration - step), handoff)
-        XCTAssertEqual(OverviewNativeTransition(generation: 1, startTime: 100, from: handoff / 2, to: 0).duration, 0)
+        XCTAssertGreaterThan(reversing.value(at: 100 + reversing.duration - step), closed)
+        XCTAssertEqual(OverviewNativeTransition(generation: 1, startTime: 100, from: closed / 2, to: 0).duration, 0)
     }
 
-    func testCloseRevealFadesOverlayFromRevealProgressUntilHandoff() throws {
-        let close = OverviewNativeTransition(generation: 1, startTime: 100, from: 1, to: 0)
-        let revealProgress = OverviewNativeTransition.closeRevealProgress
-        let step = OverviewNativeTransition.settleTimeResolution
-        XCTAssertNil(OverviewNativeTransition(generation: 1, startTime: 100, from: 0, to: 1).makeCloseReveal())
-        let reveal = try XCTUnwrap(close.makeCloseReveal())
-        XCTAssertEqual((reveal.values as? [NSNumber])?.map(\.floatValue), [1, 1, 0])
-        XCTAssertEqual(reveal.duration, close.duration)
-        XCTAssertFalse(reveal.isRemovedOnCompletion)
-        let revealStart = try XCTUnwrap(reveal.keyTimes?[1].doubleValue) * close.duration
-        XCTAssertGreaterThan(close.value(at: 100 + revealStart - step), revealProgress)
-        XCTAssertLessThanOrEqual(close.value(at: 100 + revealStart), revealProgress)
+    func testTheOverviewCoversTheScreenUntilTheLastMomentOfClosing() throws {
+        for (from, target) in [(0.0, 1.0), (0.4, 1), (1, 0), (0.6, 0)] {
+            let transition = OverviewNativeTransition(generation: 1, startTime: 100, from: from, to: target)
+            let fade = transition.makeSurfaceFade(.zoom)
+            let values = try XCTUnwrap(fade.values as? [Double])
+            let times = try XCTUnwrap(fade.keyTimes).map { $0.doubleValue * transition.duration }
+            for (time, value) in zip(times, values)
+                where target == 1 || time <= transition.duration - OverviewNativeTransition.closeRevealDuration
+            {
+                XCTAssertEqual(value, 1, "\(from) \(target) \(time)")
+            }
+            XCTAssertEqual(values.last, target)
+            XCTAssertFalse(fade.isRemovedOnCompletion)
+            XCTAssertEqual(fade.duration, transition.duration)
+        }
+    }
+
+    func testLabelsFollowTheProgressAndFadeOnlyNearTheOpenOverview() throws {
+        for (from, target) in [(0.0, 1.0), (1, 0)] {
+            let transition = OverviewNativeTransition(generation: 1, startTime: 100, from: from, to: target)
+            let fade = transition.makeLabelFade(.zoom)
+            let values = try XCTUnwrap(fade.values as? [Double])
+            for (time, value) in zip(try XCTUnwrap(fade.keyTimes), values) {
+                let progress = transition.value(at: 100 + time.doubleValue * transition.duration)
+                XCTAssertEqual(value, OverviewStageCamera.labelOpacity(at: progress))
+            }
+            XCTAssertEqual(values.last, target)
+        }
+    }
+
+    func testFadeOnlyChangesTheOpacityOfTheWholeOverview() throws {
+        let transition = OverviewNativeTransition(generation: 1, startTime: 100, from: 1, to: 0)
+        let surface = try XCTUnwrap(transition.makeSurfaceFade(.fade).values as? [Double])
+        XCTAssertEqual(surface.first, 1)
+        XCTAssertEqual(surface.last, 0)
+        XCTAssertEqual(surface, surface.sorted(by: >))
+        XCTAssertEqual(Set(try XCTUnwrap(transition.makeLabelFade(.fade).values as? [Double])), [1])
     }
 
     func testReleaseHandoffHasNoPositionOrVelocityDiscontinuity() {

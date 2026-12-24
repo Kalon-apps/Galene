@@ -2463,13 +2463,13 @@ final class OverviewBehaviorTests: XCTestCase {
         XCTAssertEqual(projection.layoutsByMonitor[otherMonitor.id]?.anchorWorkspaceId, otherWorkspace)
 
         fixture.controller.windowActionHandler.prepareOverviewSelection(handle: target, workspaceId: destination)
-        projection.settleRestFrames(targetWindow: target)
+        projection.settleAnchors(targetWindow: target)
 
         XCTAssertEqual(projection.layoutsByMonitor[firstMonitor.id]?.anchorWorkspaceId, destination)
         XCTAssertEqual(projection.layoutsByMonitor[otherMonitor.id]?.anchorWorkspaceId, otherWorkspace)
         XCTAssertEqual(manager.activeWorkspace(on: firstMonitor.id)?.id, destination)
         XCTAssertEqual(manager.activeWorkspace(on: otherMonitor.id)?.id, otherWorkspace)
-        projection.settleRestFrames(targetWindow: nil)
+        projection.settleAnchors(targetWindow: nil)
         XCTAssertEqual(projection.layoutsByMonitor[firstMonitor.id]?.anchorWorkspaceId, destination)
         XCTAssertEqual(projection.layoutsByMonitor[otherMonitor.id]?.anchorWorkspaceId, otherWorkspace)
         while let task = fixture.controller.layoutRefreshController.layoutState.activeRefreshTask { await task.value }

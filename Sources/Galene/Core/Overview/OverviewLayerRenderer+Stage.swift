@@ -1,0 +1,140 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
+
+import AppKit
+import QuartzCore
+
+extension OverviewLayerRenderer {
+    static let stageKey = "overview.stage"
+    static let fadeKey = "overview.fade"
+    static let cornerKey = "overview.corner"
+
+    var labelLayers: [CALayer] {
+        [workspaceChrome, overflowPills, dropTarget, selectionOutline, search]
+            + tabControlLayers.values + windowLayers.values.flatMap(\.labelLayers)
+    }
+
+    private var surfaceLayers: [CALayer] {
+        [root] + (glassLayer.map { [$0] } ?? [])
+    }
+
+    var displayedStage: SpatialCameraTransform {
+        stageCamera.transform(at: displayedProgress)
+    }
+
+    var displayedProgress: Double {
+        activeTransition?.value(at: CACurrentMediaTime()) ?? presentationProgress
+    }
+
+    func contentPoint(at point: CGPoint) -> CGPoint {
+        let local = displayedStage.unproject(point: point)
+        let displayed = OverviewLayerMotion.displayedFrame(of: content)
+        return CGPoint(x: local.x - displayed.minX, y: local.y - displayed.minY)
+    }
+
+    func viewFrame(ofContent frame: CGRect) -> CGRect {
+        let displayed = OverviewLayerMotion.displayedFrame(of: content)
+        return displayedStage.project(rect: frame.offsetBy(dx: displayed.minX, dy: displayed.minY))
+    }
+
+    func gripStage(for layout: OverviewLayout) {
+        let shown = OverviewLayerMotion.displayedFrame(of: content).origin
+        let grip = OverviewStageCamera.Grip(
+            progress: displayedProgress,
+            transform: displayedStage.movingContent(by: CGPoint(x: shown.x, y: shown.y + layout.scrollOffset))
+        )
+        stageCamera.grip = grip
+    }
+
+    func aimStage(at layout: OverviewLayout, state: OverviewRenderState) {
+        let grip = activeTransition == nil && (state.progress == 0 || state.progress == 1) ? nil : stageCamera.grip
+        let landing = state.animation == .zoom ? layout.anchorSection?.visibleFrame : nil
+        stageCamera = landing.flatMap {
+            OverviewStageCamera(landing: $0.offsetBy(dx: 0, dy: -layout.scrollOffset), screen: state.bounds)
+        } ?? .still
+        stageCamera.grip = stageCamera.rest == .identity ? nil : grip
+    }
+
+    func presentStage(_ layout: OverviewLayout, state: OverviewRenderState) {
+        stage.transform = stageCamera.transform(at: state.progress).caTransform3D
+        for layer in surfaceLayers { layer.opacity = Float(state.surfaceOpacity) }
+        for layer in labelLayers { layer.opacity = Float(state.labelOpacity) }
+        for (workspaceId, picture) in pictureLayers {
+            picture.cornerRadius = pictureCornerRadius(of: workspaceId, layout: layout, progress: state.progress)
+        }
+    }
+
+    func animateStage(_ transition: OverviewNativeTransition, layout: OverviewLayout, state: OverviewRenderState) {
+        let movement = transition.makeAnimation(keyPath: "transform")
+        movement.fromValue = NSValue(caTransform3D: stageCamera.transform(at: transition.from).caTransform3D)
+        movement.toValue = NSValue(caTransform3D: stageCamera.transform(at: transition.target).caTransform3D)
+        add(movement, forKey: Self.stageKey, to: stage)
+        for layer in labelLayers { add(transition.makeLabelFade(state.animation), forKey: Self.fadeKey, to: layer) }
+        for layer in surfaceLayers {
+            add(transition.makeSurfaceFade(state.animation), forKey: Self.fadeKey, to: layer)
+        }
+        guard state.animation == .zoom, let workspaceId = layout.anchorWorkspaceId,
+              let picture = pictureLayers[workspaceId] else { return }
+        let corner = transition.makeAnimation(keyPath: "cornerRadius")
+        corner.fromValue = pictureCornerRadius(of: workspaceId, layout: layout, progress: transition.from)
+        corner.toValue = pictureCornerRadius(of: workspaceId, layout: layout, progress: transition.target)
+        add(corner, forKey: Self.cornerKey, to: picture)
+    }
+
+    func hideSurface() {
+        OverviewRenderer.withoutAnimation {
+            for layer in surfaceLayers { layer.opacity = 0 }
+        }
+    }
+
+    func releaseStage() {
+        stage.removeAnimation(forKey: Self.stageKey)
+        for layer in labelLayers + surfaceLayers { layer.removeAnimation(forKey: Self.fadeKey) }
+        for picture in pictureLayers.values { picture.removeAnimation(forKey: Self.cornerKey) }
+    }
+
+    func visibleContentRect(for layout: OverviewLayout, state: OverviewRenderState) -> CGRect {
+        let progresses = activeTransition == nil ? [state.progress] : [0, 1]
+        let visible = progresses.reduce(CGRect.null) {
+            $0.union(stageCamera.transform(at: $1).unproject(rect: state.bounds))
+        }.offsetBy(dx: 0, dy: layout.scrollOffset)
+        guard reflowTransition != nil else { return visible }
+        let displayed = OverviewLayerMotion.displayedFrame(of: content)
+        return visible.union(state.bounds.offsetBy(dx: -displayed.minX, dy: -displayed.minY))
+    }
+
+    func reconcilePictures(_ layout: OverviewLayout) {
+        let sections = layout.workspaceSections.filter { !$0.visibleFrame.isEmpty }
+        let workspaceIds = Set(sections.map(\.workspaceId))
+        for id in pictureLayers.keys where !workspaceIds.contains(id) {
+            pictureLayers.removeValue(forKey: id)?.removeFromSuperlayer()
+        }
+        for section in sections {
+            let picture = pictureLayers[section.workspaceId] ?? CALayer()
+            if picture.superlayer == nil {
+                picture.masksToBounds = true
+                picture.cornerRadius = Metrics.ribbonCornerRadius
+                picture.contentsGravity = .resizeAspectFill
+                picture.backgroundColor = Colors.ribbonFallback
+                pictures.addSublayer(picture)
+                pictureLayers[section.workspaceId] = picture
+            }
+            picture.frame = section.visibleFrame
+            picture.contents = sharpWallpaper ?? ribbonLayers[section.workspaceId]?.wallpaper.contents
+        }
+    }
+
+    private func pictureCornerRadius(
+        of workspaceId: WorkspaceDescriptor.ID,
+        layout: OverviewLayout,
+        progress: Double
+    ) -> CGFloat {
+        guard workspaceId == layout.anchorWorkspaceId, stageCamera != .still else { return Metrics.ribbonCornerRadius }
+        return Metrics.ribbonCornerRadius * CGFloat(progress.clamped(to: 0 ... 1))
+    }
+
+    private func add(_ animation: CAAnimation, forKey key: String, to layer: CALayer) {
+        animation.beginTime = layer.convertTime(animation.beginTime, from: nil)
+        layer.add(animation, forKey: key)
+    }
+}

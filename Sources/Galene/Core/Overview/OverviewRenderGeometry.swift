@@ -7,61 +7,22 @@ import CoreText
 import Foundation
 
 enum OverviewRenderGeometry {
-    struct RestAnchor: Equatable {
-        let overviewBounds: CGRect
-        let restBounds: CGRect
-    }
-
-    static func restAnchor(for section: OverviewWorkspaceSection) -> RestAnchor? {
-        if section.visibleFrame.width > 0, section.visibleFrame.height > 0,
-           section.viewportFrame.width > 0, section.viewportFrame.height > 0
-        {
-            return RestAnchor(overviewBounds: section.visibleFrame, restBounds: section.viewportFrame)
-        }
-        let overviewBounds = section.windows.reduce(CGRect.null) { $0.union($1.overviewFrame) }
-        let restBounds = section.windows.reduce(CGRect.null) { $0.union($1.originalFrame) }
-        guard overviewBounds.width > 0, overviewBounds.height > 0,
-              restBounds.width > 0, restBounds.height > 0,
-              overviewBounds.width.isFinite, overviewBounds.height.isFinite,
-              restBounds.width.isFinite, restBounds.height.isFinite
-        else {
-            return nil
-        }
-        return RestAnchor(overviewBounds: overviewBounds, restBounds: restBounds)
-    }
-
-    static func restFrame(for overviewFrame: CGRect, anchor: RestAnchor) -> CGRect {
-        let scaleX = anchor.restBounds.width / anchor.overviewBounds.width
-        let scaleY = anchor.restBounds.height / anchor.overviewBounds.height
-        return CGRect(
-            x: anchor.restBounds.minX + (overviewFrame.minX - anchor.overviewBounds.minX) * scaleX,
-            y: anchor.restBounds.minY + (overviewFrame.minY - anchor.overviewBounds.minY) * scaleY,
-            width: overviewFrame.width * scaleX,
-            height: overviewFrame.height * scaleY
-        )
-    }
-
-    static func visibleContentRect(
-        bounds: CGRect,
-        scrollOffset: CGFloat,
-        progress: Double = 1,
-        transitioning: Bool = false
-    ) -> CGRect {
-        let visible = bounds.offsetBy(dx: 0, dy: scrollOffset * (transitioning ? 1 : CGFloat(progress)))
-        return transitioning ? bounds.union(visible) : visible
-    }
+    private static let pictureTolerance: CGFloat = 0.2
 
     static func shouldRender(frame: CGRect, visibleContentRect: CGRect) -> Bool {
         frame.intersects(visibleContentRect.insetBy(dx: -8, dy: -8))
     }
 
-    static func sectionCullingFrame(
-        _ section: OverviewWorkspaceSection,
-        progress: Double
-    ) -> CGRect {
-        section.windows.reduce(section.sectionFrame.union(section.labelFrame)) { frame, window in
-            frame.union(window.interpolatedFrame(progress: progress))
-        }
+    static func sectionCullingFrame(_ section: OverviewWorkspaceSection) -> CGRect {
+        section.windows.reduce(section.sectionFrame.union(section.labelFrame)) { $0.union($1.overviewFrame) }
+    }
+
+    static func pictureFrame(size: CGSize, in tile: CGRect) -> CGRect? {
+        guard size.width > 0, size.height > 0, tile.width > 0, tile.height > 0,
+              abs(size.width - tile.width) <= tile.width * pictureTolerance,
+              abs(size.height - tile.height) <= tile.height * pictureTolerance
+        else { return nil }
+        return CGRect(x: tile.minX, y: tile.maxY - size.height, width: size.width, height: size.height)
     }
 
     static func aspectFitRect(contentSize: CGSize, in bounds: CGRect) -> CGRect {

@@ -25,7 +25,7 @@ final class OverviewRibbonBehaviorTests: XCTestCase {
         XCTAssertLessThan(wallpaper.frame.width, section.ribbonFrame.width)
         XCTAssertEqual(section.visibleFrame.width, 425)
         XCTAssertEqual(section.contentScale, 0.425)
-        XCTAssertEqual(OverviewRenderGeometry.restAnchor(for: section)?.overviewBounds, section.visibleFrame)
+        XCTAssertEqual(renderer.pictureLayers[fixture.workspaceId]?.frame, section.visibleFrame)
         XCTAssertEqual(wallpaper.contentsGravity, .resizeAspectFill)
         XCTAssertTrue(wallpaper.masksToBounds)
         try assertBackgroundCoversVisibleContent(layout, renderer: renderer)

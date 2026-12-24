@@ -149,7 +149,7 @@ final class OverviewStructuralMotionTests: XCTestCase {
         XCTAssertTrue(hit.handle === fixture.handle)
         XCTAssertNil(fixture.renderer.tabControl(at: CGPoint(x: 400, y: point.y), layout: destination))
         let frozen = fixture.renderer.freezingReflow(in: destination)
-        fixture.renderer.cancelAnimation()
+        fixture.renderer.cancelAnimation(in: frozen)
         fixture.renderer.updatePresentation(frozen, state: fixture.state)
         XCTAssertEqual(fixture.renderer.tabControl(at: point, layout: frozen)?.frame, displayedFrame)
     }
@@ -188,7 +188,7 @@ final class OverviewStructuralMotionTests: XCTestCase {
                     )
                 }
                 destination = fixture.renderer.freezingReflow(in: destination)
-                fixture.renderer.cancelAnimation()
+                fixture.renderer.cancelAnimation(in: destination)
                 fixture.renderer.updatePresentation(destination, state: fixture.state)
             }
         }
@@ -202,7 +202,7 @@ final class OverviewStructuralMotionTests: XCTestCase {
         let layout = fixture.layout(x: 330, width: 250)
         fixture.renderer.updateLayout(layout, state: fixture.state, caretAnimated: false, update: .structural)
         let frozen = fixture.renderer.freezingReflow(in: layout)
-        fixture.renderer.cancelAnimation()
+        fixture.renderer.cancelAnimation(in: frozen)
         fixture.renderer.updatePresentation(frozen, state: fixture.state)
 
         XCTAssertEqual(card.root.frame, displayed)
@@ -210,7 +210,7 @@ final class OverviewStructuralMotionTests: XCTestCase {
         XCTAssertFalse(fixture.renderer.isReflowing)
         let interactive = fixture.state(progress: 0.5)
         fixture.renderer.updatePresentation(frozen, state: interactive)
-        XCTAssertEqual(card.root.frame, frozen.window(for: fixture.handle)?.interpolatedFrame(progress: 0.5))
+        XCTAssertEqual(card.root.frame, displayed)
     }
 
     @MainActor
@@ -233,7 +233,7 @@ final class OverviewStructuralMotionTests: XCTestCase {
         XCTAssertEqual(layout.ribbonSection(at: chromePoint)?.workspaceId, fixture.workspaceId)
         let frozen = fixture.renderer.freezingReflow(in: layout)
         XCTAssertEqual(frozen.scrollOffset, 0)
-        fixture.renderer.cancelAnimation()
+        fixture.renderer.cancelAnimation(in: frozen)
         fixture.renderer.updatePresentation(frozen, state: fixture.state)
         XCTAssertEqual(card.root.frame, start)
         XCTAssertEqual(fixture.renderer.content.frame.minY, 0)
@@ -440,7 +440,7 @@ final class OverviewStructuralMotionTests: XCTestCase {
         let destination = fixture.layout(x: 410, width: 240, tabbed: true, visibleFrame: base)
         fixture.renderer.updateLayout(destination, state: fixture.state, caretAnimated: false, update: .viewport)
         let frozen = fixture.renderer.freezingReflow(in: destination)
-        fixture.renderer.cancelAnimation()
+        fixture.renderer.cancelAnimation(in: frozen)
         fixture.renderer.updateLayout(frozen, state: fixture.state, caretAnimated: false)
         fixture.renderer.updatePresentation(frozen, state: fixture.state)
 
@@ -526,7 +526,7 @@ final class OverviewStructuralMotionTests: XCTestCase {
         for layer in fixture.renderer.ribbonMotionLayers { setDisplayedFrame(intermediateBackground, on: layer) }
 
         let frozen = fixture.renderer.freezingReflow(in: destination)
-        fixture.renderer.cancelAnimation()
+        fixture.renderer.cancelAnimation(in: frozen)
         fixture.renderer.updatePresentation(frozen, state: fixture.state)
 
         XCTAssertEqual(frozen.window(for: fixture.handle)?.overviewFrame, intermediateCard)

@@ -141,7 +141,7 @@ import XCTest
             )
             let bitmap = try Bitmap(image: image)
             let preview = OverviewRenderGeometry.aspectFitRect(
-                contentSize: CGSize(width: 320, height: 200), in: cardFrame.insetBy(dx: 1, dy: 1)
+                contentSize: CGSize(width: 320, height: 200), in: cardFrame
             )
             XCTAssertEqual(
                 bitmap.color(at: CGPoint(
@@ -180,108 +180,6 @@ import XCTest
             )))
             XCTAssertFalse(panel.isKeyWindow)
             XCTAssertFalse(panel.isMainWindow)
-        }
-
-        func testCompositorAnimatesCardGeometryAndHitTestingWithoutViewTicks() async throws {
-            guard CGPreflightScreenCaptureAccess()
-            else { throw MissingTestPrerequisite("Screen Recording permission is required") }
-            _ = NSApplication.shared
-            let screen = try XCTUnwrap(NSScreen.main)
-            let panel = NSPanel(
-                contentRect: CGRect(x: screen.frame.midX - 240, y: screen.frame.midY - 180, width: 480, height: 360),
-                styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false
-            )
-            panel.isReleasedWhenClosed = false
-            panel.isOpaque = false
-            panel.backgroundColor = .clear
-            panel.hasShadow = false
-            panel.ignoresMouseEvents = true
-            let view = OverviewView(frame: CGRect(x: 0, y: 0, width: 480, height: 360))
-            panel.contentView = view
-            let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-            let settings = SettingsStore(
-                persistence: SettingsFilePersistence(
-                    directory: directory.appendingPathComponent("config"),
-                    startWatching: false,
-                    deferSaves: false
-                ),
-                runtimeState: RuntimeStateStore(
-                    directory: directory.appendingPathComponent("state"),
-                    deferSaves: false
-                ),
-                autosaveEnabled: false
-            )
-            let controller = WMController(settings: settings)
-            let overview = OverviewController(wmController: controller, motionPolicy: controller.motionPolicy)
-            let animator = OverviewAnimator(controller: overview)
-            defer {
-                view.cancelAnimation()
-                view.clearPreviews()
-                panel.close()
-                try? FileManager.default.removeItem(at: directory)
-            }
-            let handle = WindowHandle(id: WindowToken(pid: getpid(), windowId: 1))
-            let original = CGRect(x: 10, y: 10, width: 460, height: 340)
-            let destination = CGRect(x: 130, y: 100, width: 160, height: 120)
-            let layout = makeLayout(handle: handle, cardFrame: destination, originalFrame: original)
-            let clear = SettingsColor(red: 0, green: 0, blue: 0, alpha: 0)
-            let white = SettingsColor(red: 1, green: 1, blue: 1, alpha: 1)
-            let palette = OverviewRenderPalette(
-                backdropColor: clear,
-                normalBorderColor: white,
-                hoveredBorderColor: white,
-                selectedBorderColor: white
-            )
-            view.updateLayout(layout, state: .opening, searchQuery: "", selectedWindowHandle: nil, palette: palette)
-            view.updatePreview(try makeQuadrantPreview(), for: handle)
-            view.updateLayer()
-            panel.orderBack(nil)
-            panel.displayIfNeeded()
-            CATransaction.flush()
-            let start = CACurrentMediaTime()
-            let transition = OverviewNativeTransition(generation: 1, startTime: start, from: 0, to: 1)
-            let completion = OverviewAnimationCompletion(
-                animator: animator,
-                displayId: try XCTUnwrap(screen.displayId),
-                generation: 1
-            )
-            XCTAssertTrue(view.installAnimation(transition, completion: completion))
-            let elapsed = 0.05
-            let host = try XCTUnwrap(view.layer)
-            host.speed = 0
-            host.timeOffset = start + elapsed
-            CATransaction.flush()
-
-            let content = try await SCShareableContent.currentProcess
-            let window = try XCTUnwrap(content.windows.first { Int($0.windowID) == panel.windowNumber })
-            let config = SCStreamConfiguration()
-            config.width = 480
-            config.height = 360
-            config.showsCursor = false
-            config.ignoreShadowsSingleWindow = true
-            config.shouldBeOpaque = false
-            let image = try await SCScreenshotManager.captureImage(
-                contentFilter: SCContentFilter(desktopIndependentWindow: window),
-                configuration: config
-            )
-            let bitmap = try Bitmap(image: image)
-            let card = try XCTUnwrap(view.layerRenderer.windowLayers[handle])
-            let displayed = try XCTUnwrap(card.root.presentation()).frame
-            let expected = try XCTUnwrap(layout.window(for: handle))
-                .interpolatedFrame(progress: transition.value(at: start + elapsed))
-            XCTAssertEqual(displayed.minX, expected.minX, accuracy: 0.01)
-            XCTAssertEqual(displayed.minY, expected.minY, accuracy: 0.01)
-            XCTAssertEqual(displayed.width, expected.width, accuracy: 0.01)
-            XCTAssertEqual(displayed.height, expected.height, accuracy: 0.01)
-            let visiblePoint = CGPoint(x: displayed.minX + 5, y: displayed.midY)
-            XCTAssertFalse(destination.contains(visiblePoint))
-            XCTAssertTrue(view.layerRenderer.windowHit(at: visiblePoint, layout: layout)?.window.handle === handle)
-            XCTAssertGreaterThan(bitmap.pixel(at: visiblePoint).3, 20)
-            XCTAssertEqual(bitmap.pixel(at: CGPoint(x: 5, y: 5)).3, 0)
-            XCTAssertNotNil(card.root.animation(forKey: "overview.position") as? CASpringAnimation)
-            XCTAssertFalse(panel.isKeyWindow)
-            XCTAssertFalse(panel.isMainWindow)
-            withExtendedLifetime((controller, overview, animator)) {}
         }
 
         private func makeLayout(

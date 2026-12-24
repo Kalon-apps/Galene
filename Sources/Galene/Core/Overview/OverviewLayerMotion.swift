@@ -19,11 +19,9 @@ struct OverviewLayerMotion {
     private let modelPosition: CGPoint
     private let modelBounds: CGRect
     private let modelOpacity: Float
-    private let response: Double?
 
-    init(_ layer: CALayer, response: Double? = nil) {
+    init(_ layer: CALayer) {
         self.layer = layer
-        self.response = response
         position = Self.displayedPosition(of: layer)
         bounds = Self.displayedBounds(of: layer)
         opacity = Self.displayedOpacity(of: layer)
@@ -39,7 +37,7 @@ struct OverviewLayerMotion {
         }
         guard replacing || modelPosition != layer.position || modelBounds != layer.bounds || modelOpacity != layer
             .opacity else { return }
-        let animation = transition.makeAnimation(keyPath: "", response: response)
+        let animation = transition.makeAnimation(keyPath: "")
         if replacing {
             animation.beginTime = layer.convertTime(transition.startTime, from: nil)
         } else {
@@ -102,8 +100,8 @@ struct OverviewLayerMotion {
         return layer.presentation()?.bounds ?? (animation.fromValue as? NSValue)?.rectValue ?? layer.bounds
     }
 
-    static func displayedOpacity(of layer: CALayer, animationKey: String = "overview.opacity") -> Float {
-        guard let animation = layer.animation(forKey: animationKey) else {
+    static func displayedOpacity(of layer: CALayer) -> Float {
+        guard let animation = layer.animation(forKey: "overview.opacity") else {
             return layer.opacity
         }
         return layer.presentation()?.opacity

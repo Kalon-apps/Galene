@@ -9,12 +9,11 @@ final class OverviewLayerRenderer {
     typealias Colors = OverviewRenderStyle.Colors
     typealias Metrics = OverviewRenderStyle.Metrics
     static let searchPlaceholder = "Type to search…"
-    static let closeRevealKey = "overview.closeReveal"
 
     let root = CALayer()
     private let backdropGroup = CALayer()
     weak var glassLayer: CALayer?
-    private var presentationProgress: Double = 0
+    private(set) var presentationProgress: Double = 0
     var ribbonMasks: [WindowHandle: CALayer] = [:]
     private let backdrop = CALayer()
     private let completionLayer = CALayer()
@@ -23,7 +22,12 @@ final class OverviewLayerRenderer {
     private var reflowGeneration: UInt64 = 0
     var reflowArrivals: Set<WindowHandle> = []
     let camera = OverviewPinchCamera()
+    let stage = CALayer()
+    var stageCamera = OverviewStageCamera.still
     let content = CALayer()
+    let pictures = CALayer()
+    var pictureLayers: [WorkspaceDescriptor.ID: CALayer] = [:]
+    var sharpWallpaper: CGImage?
     let workspaceChrome = CALayer()
     private let cards = CALayer()
     let overflowPills = CALayer()
@@ -57,7 +61,10 @@ final class OverviewLayerRenderer {
         backdropGroup.addSublayer(backdrop)
         root.addSublayer(completionLayer)
         root.addSublayer(camera.layer)
-        camera.layer.addSublayer(content)
+        camera.layer.addSublayer(stage)
+        stage.anchorPoint = .zero
+        stage.addSublayer(content)
+        content.addSublayer(pictures)
         content.addSublayer(workspaceChrome)
         content.addSublayer(cards)
         content.addSublayer(overflowPills)
@@ -119,6 +126,7 @@ final class OverviewLayerRenderer {
         OverviewRenderer.withoutAnimation {
             reconcileWindows(layout)
             chromeMotion.append(contentsOf: rebuildWorkspaceChrome(layout))
+            reconcilePictures(layout)
             updateSearch(layout, state: state, caretAnimated: caretAnimated)
             updateDropTarget(layout)
             updateSelectionOutline(layout, state: state)
@@ -147,39 +155,34 @@ final class OverviewLayerRenderer {
         state: OverviewRenderState,
         completion: OverviewAnimationCompletion
     ) {
+        gripStage(for: layout)
         reflowTransition = nil
         reflowArrivals.removeAll(keepingCapacity: true)
+        OverviewLayerMotion.remove(from: content)
         for mask in ribbonMasks.values { OverviewLayerMotion.remove(from: mask) }
         activeTransition = transition
         updatePresentation(layout, state: state, replacing: true)
+        animateStage(transition, layout: layout, state: state)
         let animation = transition.makeAnimation(keyPath: "opacity")
         animation.beginTime = completionLayer.convertTime(transition.startTime, from: nil)
         animation.fromValue = 0
         animation.toValue = 1
         animation.delegate = completion
         completionLayer.add(animation, forKey: "overview.completion")
-        root.removeAnimation(forKey: Self.closeRevealKey)
-        if let reveal = transition.makeCloseReveal() {
-            reveal.beginTime = root.convertTime(transition.startTime, from: nil)
-            root.add(reveal, forKey: Self.closeRevealKey)
-        }
     }
 
-    func cancelAnimation() {
+    func cancelAnimation(in layout: OverviewLayout) {
+        if let activeTransition {
+            gripStage(for: layout)
+            presentationProgress = activeTransition.value(at: CACurrentMediaTime())
+            if activeTransition.target == 0, presentationProgress == 0 { hideSurface() }
+        }
         activeTransition = nil
         reflowTransition = nil
         reflowArrivals.removeAll(keepingCapacity: true)
         completionLayer.removeAnimation(forKey: "overview.completion")
-        if root.animation(forKey: Self.closeRevealKey) != nil {
-            OverviewRenderer.withoutAnimation {
-                root.opacity = OverviewLayerMotion.displayedOpacity(of: root, animationKey: Self.closeRevealKey)
-                root.removeAnimation(forKey: Self.closeRevealKey)
-            }
-        }
-        for layer in [backdropGroup, content, workspaceChrome, overflowPills, dropTarget, selectionOutline, search] {
-            OverviewLayerMotion.remove(from: layer)
-        }
-        if let glassLayer { OverviewLayerMotion.remove(from: glassLayer) }
+        releaseStage()
+        OverviewLayerMotion.remove(from: content)
         for layers in windowLayers.values { layers.cancelAnimation() }
         for mask in ribbonMasks.values { OverviewLayerMotion.remove(from: mask) }
         for control in tabMotionLayers { OverviewLayerMotion.remove(from: control) }
@@ -187,12 +190,11 @@ final class OverviewLayerRenderer {
     }
 
     func windowHit(at point: CGPoint, layout: OverviewLayout) -> OverviewLayout.WindowHit? {
-        let displayedContent = OverviewLayerMotion.displayedFrame(of: content)
-        let local = CGPoint(x: point.x - displayedContent.minX, y: point.y - displayedContent.minY)
+        let local = contentPoint(at: point)
         for section in layout.workspaceSections.reversed() {
-            for window in section.windows.reversed() where window.matchesSearch && window.isDisplayed {
+            for window in section.windowsFromBack.reversed() where window.matchesSearch && window.isDisplayed {
                 let clip = section.clipFrame(for: window)
-                if presentationProgress == 1, activeTransition == nil, !clip.isEmpty, !clip.contains(local) { continue }
+                if !clip.isEmpty, !clip.contains(local) { continue }
                 if let close = windowLayers[window.handle]?.hit(at: local) {
                     return OverviewLayout.WindowHit(window: window, isCloseButton: close)
                 }
@@ -205,34 +207,27 @@ final class OverviewLayerRenderer {
         let time = CACurrentMediaTime()
         if !replacing, reflowTransition != nil, !isReflowing { reflowTransition = nil }
         presentationProgress = state.progress
-        let motion = activeTransition.map(captureMotion)
-            ?? (reflowTransition == nil ? [] : [OverviewLayerMotion(content)])
+        let motion = activeTransition != nil
+            ? ribbonMotionLayers.map { OverviewLayerMotion($0) }
+            : (reflowTransition == nil ? [] : [OverviewLayerMotion(content)])
+        aimStage(at: layout, state: state)
         let visible = visibleContentRect(for: layout, state: state)
         OverviewRenderer.withoutAnimation {
             root.frame = state.bounds
-            root.opacity = 1
             backdropGroup.frame = root.bounds
-            glassLayer?.opacity = Float(state.progress)
             backdrop.frame = root.bounds
             backdrop.backgroundColor = state.palette.backdrop
-            backdropGroup.opacity = Float(state.progress)
-            content.frame = root.bounds.offsetBy(dx: 0, dy: -layout.scrollOffset * CGFloat(state.progress))
-            workspaceChrome.opacity = Float(state.progress)
-            overflowPills.opacity = Float(state.progress)
-            dropTarget.opacity = Float(state.progress)
-            selectionOutline.opacity = Float(state.progress)
-            search.opacity = Float(state.progress)
-            for control in tabControlLayers.values { control.opacity = Float(state.progress) }
+            content.frame = root.bounds.offsetBy(dx: 0, dy: -layout.scrollOffset)
+            presentStage(layout, state: state)
             if state.progress < 1 { caret.removeAnimation(forKey: "blink") }
             for section in layout.workspaceSections {
                 chromeSections[section.workspaceId]?.isHidden = activeTransition == nil && !OverviewRenderGeometry
                     .shouldRender(
-                        frame: OverviewRenderGeometry.sectionCullingFrame(section, progress: state.progress),
+                        frame: OverviewRenderGeometry.sectionCullingFrame(section),
                         visibleContentRect: visible
                     )
                 updateWindowPresentation(
                     section,
-                    anchored: section.workspaceId == layout.anchorWorkspaceId,
                     state: state,
                     visible: visible,
                     pass: (replacing, time)
@@ -252,15 +247,6 @@ final class OverviewLayerRenderer {
                 windowLayers[handle]?.updateEmphasis(window, state: state)
             }
         }
-    }
-
-    private func captureMotion(for transition: OverviewNativeTransition) -> [OverviewLayerMotion] {
-        [OverviewLayerMotion(backdropGroup), OverviewLayerMotion(content)]
-            + (glassLayer.map { [OverviewLayerMotion($0)] } ?? [])
-            + [workspaceChrome, overflowPills, dropTarget, selectionOutline, search]
-            .map { OverviewLayerMotion($0, response: transition.chromeExitResponse) }
-            + tabMotionLayers.map { OverviewLayerMotion($0, response: transition.chromeExitResponse) }
-            + ribbonMotionLayers.map { OverviewLayerMotion($0) }
     }
 
     func updatePreview(_ frame: OverviewPreviewFrame?, for handle: WindowHandle, animated: Bool = true) {
@@ -296,7 +282,7 @@ final class OverviewLayerRenderer {
         var order: [CALayer] = []
         order.reserveCapacity(handles.count)
         for section in layout.workspaceSections {
-            for window in section.windows {
+            for window in section.windowsFromBack {
                 let layers: OverviewWindowLayer
                 if let existing = windowLayers[window.handle] {
                     layers = existing

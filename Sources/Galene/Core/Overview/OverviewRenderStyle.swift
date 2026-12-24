@@ -39,7 +39,10 @@ enum OverviewRenderStyle {
         static let selectedBorderWidth: CGFloat = 3
         static let closeButtonSize: CGFloat = 20
         static let closeButtonPadding: CGFloat = 6
-        static let thumbnailInset: CGFloat = 1
+        static let windowShadowOpacity: Float = 0.35
+        static let windowShadowRadius: CGFloat = 20
+        static let windowShadowOffset: CGFloat = 10
+        static let substituteIconSize: CGFloat = 64
         static let searchBarCornerRadius: CGFloat = 10
         static let searchBarBorderWidth: CGFloat = 1
         static let dropLineHeight: CGFloat = 4

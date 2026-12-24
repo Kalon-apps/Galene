@@ -76,13 +76,21 @@ final class OverviewRendererTests: XCTestCase {
         )
     }
 
-    func testVisibleContentRectTracksScrollDuringAnimation() {
-        let bounds = CGRect(x: 0, y: 0, width: 1440, height: 900)
-
+    @MainActor
+    func testVisiblePartOfTheContentFollowsTheCamera() {
+        let (layout, state) = makeStageLayout(scrollOffset: -320)
+        let renderer = OverviewLayerRenderer()
+        renderer.updateLayout(layout, state: state(1), caretAnimated: false)
+        renderer.updatePresentation(layout, state: state(1))
         XCTAssertEqual(
-            OverviewRenderGeometry.visibleContentRect(bounds: bounds, scrollOffset: -320),
-            CGRect(x: 0, y: -320, width: 1440, height: 900)
+            renderer.visibleContentRect(for: layout, state: state(1)),
+            CGRect(x: 0, y: -320, width: 800, height: 600)
         )
+        renderer.updatePresentation(layout, state: state(0))
+        let landed = renderer.visibleContentRect(for: layout, state: state(0))
+        XCTAssertEqual(landed.minX, 200, accuracy: 1e-9)
+        XCTAssertEqual(landed.minY, -100, accuracy: 1e-9)
+        XCTAssertEqual(landed.width, 400, accuracy: 1e-9)
     }
 
     func testCullingKeepsIntersectingFramesAndRejectsHiddenFrames() {
@@ -94,43 +102,23 @@ final class OverviewRendererTests: XCTestCase {
         XCTAssertFalse(OverviewRenderGeometry.shouldRender(frame: hidden, visibleContentRect: viewport))
     }
 
-    func testSectionCullingIncludesInterpolatedAnimationFrame() {
-        let token = WindowToken(pid: 1, windowId: 1)
+    func testSectionCullingIncludesItsWindows() {
         let workspaceId = UUID()
         let window = OverviewWindowItem(
-            handle: WindowHandle(id: token),
-            windowId: token.windowId,
-            workspaceId: workspaceId,
-            title: "Window",
-            appName: "App",
-            appIcon: nil,
-            originalFrame: CGRect(x: 100, y: 100, width: 300, height: 200),
-            overviewFrame: CGRect(x: 100, y: -1000, width: 300, height: 200),
-            matchesSearch: true
+            handle: WindowHandle(id: WindowToken(pid: 1, windowId: 1)), windowId: 1, workspaceId: workspaceId,
+            title: "Window", appName: "App", appIcon: nil, originalFrame: .zero,
+            overviewFrame: CGRect(x: 100, y: 100, width: 300, height: 200), matchesSearch: true
         )
+        let sectionFrame = CGRect(x: 0, y: -1100, width: 1000, height: 400)
         let section = OverviewWorkspaceSection(
-            workspaceId: workspaceId,
-            name: "Workspace",
-            windows: [window],
-            sectionFrame: CGRect(x: 0, y: -1100, width: 1000, height: 400),
-            labelFrame: CGRect(x: 20, y: -700, width: 960, height: 32),
-            gridFrame: CGRect(x: 0, y: -1100, width: 1000, height: 400),
-            isActive: true
+            workspaceId: workspaceId, name: "Workspace", windows: [window], sectionFrame: sectionFrame,
+            labelFrame: .zero, gridFrame: sectionFrame, isActive: true
         )
         let viewport = CGRect(x: 0, y: 0, width: 1000, height: 800)
-
-        XCTAssertFalse(
-            OverviewRenderGeometry.shouldRender(
-                frame: section.sectionFrame.union(section.labelFrame),
-                visibleContentRect: viewport
-            )
-        )
-        XCTAssertTrue(
-            OverviewRenderGeometry.shouldRender(
-                frame: OverviewRenderGeometry.sectionCullingFrame(section, progress: 0.1),
-                visibleContentRect: viewport
-            )
-        )
+        XCTAssertFalse(OverviewRenderGeometry.shouldRender(frame: sectionFrame, visibleContentRect: viewport))
+        XCTAssertTrue(OverviewRenderGeometry.shouldRender(
+            frame: OverviewRenderGeometry.sectionCullingFrame(section), visibleContentRect: viewport
+        ))
     }
 
     @MainActor
@@ -184,7 +172,7 @@ final class OverviewRendererTests: XCTestCase {
         XCTAssertFalse(OverviewRenderGeometry.shouldRender(frame: sectionFrame, visibleContentRect: viewport))
         XCTAssertTrue(
             OverviewRenderGeometry.shouldRender(
-                frame: OverviewRenderGeometry.sectionCullingFrame(section, progress: 1),
+                frame: OverviewRenderGeometry.sectionCullingFrame(section),
                 visibleContentRect: viewport
             )
         )
@@ -293,9 +281,10 @@ final class OverviewRendererTests: XCTestCase {
     }
 
     @MainActor
-    func testPresentProgressRendersInterpolatedModelWithoutNativeAnimation() throws {
+    func testTheGestureMovesOnlyTheCameraAndHandsItOverToTheSpring() throws {
         let view = OverviewView(frame: CGRect(x: 0, y: 0, width: 800, height: 600), displayId: 404)
-        let (layout, item) = makeLayerLayout()
+        let (layout, _) = makeStageLayout(scrollOffset: -320)
+        let handle = try XCTUnwrap(layout.allWindows.first?.handle)
         let panel = attach(view)
         defer { panel.close() }
         let fixture = makeAnimationFixture()
@@ -304,36 +293,30 @@ final class OverviewRendererTests: XCTestCase {
         view.presentProgress(0.4)
         view.updateLayer()
 
-        let root = try XCTUnwrap(view.layerRenderer.windowLayers[item.handle]?.root)
-        let interpolated = item.interpolatedFrame(progress: 0.4)
-        XCTAssertEqual(view.presentationProgress, 0.4)
-        XCTAssertEqual(root.frame.origin.x, interpolated.origin.x)
-        XCTAssertEqual(root.frame.origin.y, interpolated.origin.y)
-        XCTAssertEqual(root.frame.width, interpolated.width)
-        XCTAssertEqual(root.frame.height, interpolated.height)
-        XCTAssertEqual(root.opacity, 0.4)
-        XCTAssertNil(root.animation(forKey: "overview.position"))
-        XCTAssertNil(view.layerRenderer.activeTransition)
+        let renderer = view.layerRenderer
+        let card = try XCTUnwrap(renderer.windowLayers[handle])
+        let landing = try XCTUnwrap(layout.anchorSection).visibleFrame.offsetBy(dx: 0, dy: 320)
+        let camera = try XCTUnwrap(OverviewStageCamera(landing: landing, screen: view.bounds))
+        XCTAssertEqual(card.root.frame, layout.window(for: handle)?.overviewFrame)
+        XCTAssertEqual(renderer.stageCamera.transform(at: 0.4), camera.transform(at: 0.4))
+        assertTransform(renderer.stage.transform, camera.transform(at: 0.4))
+        XCTAssertNil(renderer.stage.animation(forKey: OverviewLayerRenderer.stageKey))
+        XCTAssertEqual(renderer.root.opacity, 1)
 
         let transition = OverviewNativeTransition(
-            generation: 3,
-            startTime: CACurrentMediaTime(),
-            from: 0.4,
-            to: 1,
-            initialVelocity: 2
+            generation: 3, startTime: CACurrentMediaTime(), from: 0.4, to: 1, initialVelocity: 2
         )
         XCTAssertTrue(view.installAnimation(transition, completion: OverviewAnimationCompletion(
             animator: fixture.animator, displayId: 404, generation: 3
         )))
-
-        let position = try XCTUnwrap(root.animation(forKey: "overview.position") as? CASpringAnimation)
-        let from = try XCTUnwrap((position.fromValue as? NSValue)?.pointValue)
-        let to = try XCTUnwrap((position.toValue as? NSValue)?.pointValue)
-        XCTAssertEqual(from.x, interpolated.midX)
-        XCTAssertEqual(from.y, interpolated.midY)
-        XCTAssertEqual(to.x, item.overviewFrame.midX)
-        XCTAssertEqual(to.y, item.overviewFrame.midY)
-        XCTAssertEqual(position.initialVelocity, 2 / 0.6)
+        let spring = try XCTUnwrap(
+            renderer.stage.animation(forKey: OverviewLayerRenderer.stageKey) as? CASpringAnimation
+        )
+        assertTransform(try XCTUnwrap(spring.fromValue as? NSValue).caTransform3DValue, camera.transform(at: 0.4))
+        assertTransform(renderer.stage.transform, .identity)
+        XCTAssertEqual(spring.initialVelocity, 2 / 0.6)
+        XCTAssertNil(card.root.animation(forKey: "overview.position"))
+        XCTAssertNil(card.root.animation(forKey: "overview.bounds"))
         XCTAssertEqual(view.presentationProgress, 1)
     }
 
@@ -369,15 +352,7 @@ final class OverviewRendererTests: XCTestCase {
         XCTAssertTrue(view.installAnimation(transition, completion: OverviewAnimationCompletion(
             animator: fixture.animator, displayId: 1, generation: 1
         )))
-        let animation = try XCTUnwrap(card.root.animation(forKey: "overview.position") as? CASpringAnimation)
-        XCTAssertEqual(
-            (animation.fromValue as? NSValue)?.pointValue,
-            CGPoint(x: item.originalFrame.midX, y: item.originalFrame.midY)
-        )
-        XCTAssertEqual(
-            (animation.toValue as? NSValue)?.pointValue,
-            CGPoint(x: item.overviewFrame.midX, y: item.overviewFrame.midY)
-        )
+        XCTAssertNil(card.root.animation(forKey: "overview.position"))
         XCTAssertEqual(card.root.frame, item.overviewFrame)
         XCTAssertTrue(view.layerRenderer.windowLayers[item.handle] === card)
 
@@ -565,92 +540,48 @@ final class OverviewRendererTests: XCTestCase {
     }
 
     @MainActor
-    func testStripAnchorPreviewStaysOpaqueAndPlaceholdersFade() throws {
-        var (layout, item) = makeLayerLayout()
-        layout.settleRestFrames(anchorWorkspaceId: item.workspaceId)
+    func testAWindowWithoutAPictureShowsItsIconAndNeverAnEmptyBox() throws {
+        let (layout, item) = makeLayerLayout()
         let view = OverviewView(frame: CGRect(x: 0, y: 0, width: 800, height: 600))
         view.updateLayout(layout, state: .opening, searchQuery: "", selectedWindowHandle: nil)
-        view.presentProgress(0.4)
-        view.updateLayer()
-        let card = try XCTUnwrap(view.layerRenderer.windowLayers[item.handle])
-        XCTAssertEqual(card.root.opacity, 0.4)
-
-        view.updatePreview(try makeOverviewPreviewFrame(), for: item.handle)
-        view.updateLayer()
-        XCTAssertEqual(card.root.opacity, 1)
-
-        layout.settleRestFrames(anchorWorkspaceId: nil)
-        view.updateLayout(layout, state: .opening, searchQuery: "", selectedWindowHandle: nil)
-        view.updateLayer()
-        XCTAssertEqual(card.root.opacity, 0.4)
-    }
-
-    @MainActor
-    func testStripAnchorPreviewStillDimsForSearch() throws {
-        var (layout, item) = makeLayerLayout(matchesSearch: false)
-        layout.settleRestFrames(anchorWorkspaceId: item.workspaceId)
-        let view = OverviewView(frame: CGRect(x: 0, y: 0, width: 800, height: 600))
-        view.updateLayout(layout, state: .opening, searchQuery: "missing", selectedWindowHandle: nil)
-        view.updatePreview(try makeOverviewPreviewFrame(), for: item.handle)
-        view.presentProgress(0.4)
-        view.updateLayer()
-        let card = try XCTUnwrap(view.layerRenderer.windowLayers[item.handle])
-        XCTAssertEqual(card.root.opacity, 0.3)
-    }
-
-    @MainActor
-    func testScrolledStripUsesProgressForContentOffsetAndCulling() throws {
-        var (layout, item) = makeLayerLayout()
-        layout.scrollOffset = -1000
-        layout.settleRestFrames(anchorWorkspaceId: item.workspaceId)
-        let view = OverviewView(frame: CGRect(x: 0, y: 0, width: 800, height: 600))
-        view.updateLayout(layout, state: .opening, searchQuery: "", selectedWindowHandle: nil)
-        let card = try XCTUnwrap(view.layerRenderer.windowLayers[item.handle])
-        let content = try XCTUnwrap(card.root.superlayer?.superlayer)
-
-        for progress in [1.0, 0.4, 0.0] {
+        for progress in [0, 0.4, 1] {
             view.presentProgress(progress)
             view.updateLayer()
-            XCTAssertEqual(content.frame.minY, -layout.scrollOffset * progress)
+            let card = try XCTUnwrap(view.layerRenderer.windowLayers[item.handle])
+            XCTAssertEqual(card.root.opacity, 1)
+            XCTAssertNotNil(card.root.backgroundColor)
         }
-        XCTAssertFalse(card.root.isHidden)
-        XCTAssertEqual(card.root.frame, item.originalFrame)
+        view.updatePreview(try makeOverviewPreviewFrame(), for: item.handle)
+        XCTAssertNil(view.layerRenderer.windowLayers[item.handle]?.root.backgroundColor)
     }
 
     @MainActor
-    func testStripTransitionKeepsMovingCardsAndContentSpringUntilCancelled() throws {
-        var (layout, item) = makeLayerLayout(overviewFrame: CGRect(x: 100, y: -1000, width: 200, height: 140))
-        var section = try XCTUnwrap(layout.workspaceSections.first)
-        section.windows[0].restFrame = CGRect(x: 50, y: -2000, width: 600, height: 400)
-        layout.replaceWorkspaceSections([section])
-        layout.scrollOffset = -1000
+    func testWindowsLeftOutBySearchComeBackWhileClosing() throws {
+        let (layout, item) = makeLayerLayout(matchesSearch: false)
         let view = OverviewView(frame: CGRect(x: 0, y: 0, width: 800, height: 600))
-        let panel = attach(view)
-        defer { panel.close() }
-        let fixture = makeAnimationFixture()
-        view.updateLayout(layout, state: .open, searchQuery: "", selectedWindowHandle: nil)
-        view.updateLayer()
-        let card = try XCTUnwrap(view.layerRenderer.windowLayers[item.handle])
-        let content = try XCTUnwrap(card.root.superlayer?.superlayer)
-        let transition = OverviewNativeTransition(generation: 1, startTime: CACurrentMediaTime(), from: 1, to: 0)
-
-        XCTAssertTrue(view.installAnimation(transition, completion: OverviewAnimationCompletion(
-            animator: fixture.animator, displayId: 1, generation: 1
-        )))
-
-        XCTAssertFalse(card.root.isHidden)
-        XCTAssertEqual(card.root.frame, section.windows[0].restFrame)
-        XCTAssertEqual(content.frame.minY, 0)
-        let animation = try XCTUnwrap(content.animation(forKey: "overview.position") as? CASpringAnimation)
-        XCTAssertEqual(animation.stiffness, transition.makeAnimation(keyPath: "position").stiffness)
-        XCTAssertEqual(animation.damping, transition.makeAnimation(keyPath: "position").damping)
-        view.cancelAnimation()
-        XCTAssertNil(content.animation(forKey: "overview.position"))
+        view.updateLayout(layout, state: .opening, searchQuery: "missing", selectedWindowHandle: nil)
+        for (progress, opacity) in [(1.0, Float(0.3)), (0.5, 0.65), (0, 1)] {
+            view.presentProgress(progress)
+            view.updateLayer()
+            let card = try XCTUnwrap(view.layerRenderer.windowLayers[item.handle])
+            XCTAssertEqual(card.root.opacity, opacity, accuracy: 0.0001)
+        }
     }
 
     @MainActor
-    func testCancellingFinishedCloseRevealKeepsOverviewTransparentUntilOrderOut() throws {
-        let (layout, _) = makeLayerLayout()
+    func testScrolledContentIsNotMovedByTheProgress() throws {
+        let (layout, state) = makeStageLayout(scrollOffset: -1000)
+        let renderer = OverviewLayerRenderer()
+        renderer.updateLayout(layout, state: state(0), caretAnimated: false)
+        for progress in [1.0, 0.4, 0] {
+            renderer.updatePresentation(layout, state: state(progress))
+            XCTAssertEqual(renderer.content.frame.minY, 1000)
+        }
+    }
+
+    @MainActor
+    func testAFinishedClosingLeavesNothingToSeeWhenItIsCancelled() throws {
+        let (layout, _) = makeStageLayout(scrollOffset: 0)
         let view = OverviewView(frame: CGRect(x: 0, y: 0, width: 800, height: 600))
         let panel = attach(view)
         defer { panel.close() }
@@ -662,25 +593,18 @@ final class OverviewRendererTests: XCTestCase {
         let finished = OverviewNativeTransition(
             generation: 1, startTime: CACurrentMediaTime() - closeDuration, from: 1, to: 0
         )
-
         XCTAssertTrue(view.installAnimation(finished, completion: OverviewAnimationCompletion(
             animator: fixture.animator, displayId: 1, generation: 1
         )))
-        XCTAssertNotNil(root.animation(forKey: OverviewLayerRenderer.closeRevealKey))
-        CATransaction.flush()
+        XCTAssertNotNil(root.animation(forKey: OverviewLayerRenderer.fadeKey))
         view.cancelAnimation()
-
-        XCTAssertNil(root.animation(forKey: OverviewLayerRenderer.closeRevealKey))
+        XCTAssertNil(root.animation(forKey: OverviewLayerRenderer.fadeKey))
         XCTAssertEqual(root.opacity, 0)
     }
 
     @MainActor
-    func testGestureReleaseReanchorsFromDisplayedCardGeometry() throws {
-        var (layout, item) = makeLayerLayout()
-        var section = try XCTUnwrap(layout.workspaceSections.first)
-        section.windows[0].restFrame = CGRect(x: 50, y: -1400, width: 600, height: 400)
-        layout.replaceWorkspaceSections([section])
-        layout.scrollOffset = -200
+    func testClosingIntoAnotherWorkspaceStartsWhereThePictureIs() throws {
+        var (layout, _) = makeStageLayout(scrollOffset: -200)
         let view = OverviewView(frame: CGRect(x: 0, y: 0, width: 800, height: 600))
         let panel = attach(view)
         defer { panel.close() }
@@ -688,32 +612,84 @@ final class OverviewRendererTests: XCTestCase {
         view.updateLayout(layout, state: .opening, searchQuery: "", selectedWindowHandle: nil)
         view.presentProgress(0.4)
         view.updateLayer()
-        let card = try XCTUnwrap(view.layerRenderer.windowLayers[item.handle])
-        let content = try XCTUnwrap(card.root.superlayer?.superlayer)
-        let displayedPosition = card.root.position
-        let displayedBounds = card.root.bounds
-        let displayedContentPosition = content.position
+        let renderer = view.layerRenderer
+        let window = try XCTUnwrap(layout.allWindows.first)
+        let before = renderer.viewFrame(ofContent: window.overviewFrame)
 
-        layout.settleRestFrames(anchorWorkspaceId: item.workspaceId)
+        let next = layout.workspaceSections[1]
+        layout.anchor(to: next.workspaceId)
         layout.scrollOffset = -100
-        view.updateLayout(
-            layout,
-            state: .closing(targetWindow: item.handle),
-            searchQuery: "",
-            selectedWindowHandle: item.handle
+        view.updateLayout(layout, state: .closing(targetWindow: nil), searchQuery: "", selectedWindowHandle: nil)
+        let transition = OverviewNativeTransition(
+            generation: 1, startTime: CACurrentMediaTime() + 1, from: 0.4, to: 0
         )
-        let transition = OverviewNativeTransition(generation: 1, startTime: CACurrentMediaTime(), from: 0.4, to: 0)
         XCTAssertTrue(view.installAnimation(transition, completion: OverviewAnimationCompletion(
             animator: fixture.animator, displayId: 1, generation: 1
         )))
+        let after = renderer.viewFrame(ofContent: window.overviewFrame)
+        XCTAssertEqual(after.minX, before.minX, accuracy: 1e-6)
+        XCTAssertEqual(after.minY, before.minY, accuracy: 1e-6)
+        XCTAssertEqual(after.width, before.width, accuracy: 1e-6)
+        let end = renderer.stageCamera.transform(at: 0)
+            .project(rect: next.visibleFrame.offsetBy(dx: 0, dy: 100))
+        XCTAssertEqual(end.minY, 0, accuracy: 1e-6)
+        XCTAssertEqual(end.height, 600, accuracy: 1e-6)
+        XCTAssertNil(renderer.content.animation(forKey: "overview.position"))
+    }
 
-        let position = try XCTUnwrap(card.root.animation(forKey: "overview.position") as? CASpringAnimation)
-        let bounds = try XCTUnwrap(card.root.animation(forKey: "overview.bounds") as? CASpringAnimation)
-        let contentMotion = try XCTUnwrap(content.animation(forKey: "overview.position") as? CASpringAnimation)
-        XCTAssertEqual((position.fromValue as? NSValue)?.pointValue, displayedPosition)
-        XCTAssertEqual((bounds.fromValue as? NSValue)?.rectValue, displayedBounds)
-        XCTAssertEqual((contentMotion.fromValue as? NSValue)?.pointValue, displayedContentPosition)
-        XCTAssertEqual(card.root.frame, item.originalFrame)
+    @MainActor
+    func testAClickDuringTheZoomMeetsTheWindowThatIsShownThere() throws {
+        let (layout, state) = makeStageLayout(scrollOffset: -200)
+        let renderer = OverviewLayerRenderer()
+        renderer.updateLayout(layout, state: state(0), caretAnimated: false)
+        let window = try XCTUnwrap(layout.allWindows.first)
+        for progress in [0, 0.3, 0.8, 1] {
+            renderer.updatePresentation(layout, state: state(progress))
+            let shown = renderer.viewFrame(ofContent: window.overviewFrame)
+            let inside = CGPoint(x: shown.midX, y: shown.midY)
+            XCTAssertTrue(renderer.windowHit(at: inside, layout: layout)?.window.handle === window.handle)
+            XCTAssertNil(renderer.windowHit(at: CGPoint(x: shown.minX - 1, y: shown.midY), layout: layout))
+        }
+    }
+
+    @MainActor
+    private func makeStageLayout(scrollOffset: CGFloat) -> (OverviewLayout, (Double) -> OverviewRenderState) {
+        let sections = [CGFloat(-100), -500].enumerated().map { index, y in
+            let visible = CGRect(x: 200, y: y, width: 400, height: 300)
+            let workspaceId = UUID()
+            var item = OverviewWindowItem(
+                handle: WindowHandle(id: WindowToken(pid: 1, windowId: index + 1)), windowId: index + 1,
+                workspaceId: workspaceId, title: "Window", appName: "App", appIcon: nil,
+                originalFrame: CGRect(x: 100, y: 100, width: 300, height: 200),
+                overviewFrame: CGRect(x: 250, y: y + 50, width: 150, height: 100), matchesSearch: true
+            )
+            item.contentScale = 0.5
+            return OverviewWorkspaceSection(
+                workspaceId: workspaceId, name: "\(index + 1)", windows: [item],
+                sectionFrame: visible, labelFrame: .zero, gridFrame: visible, isActive: index == 0,
+                viewportFrame: CGRect(x: 0, y: 0, width: 800, height: 600), visibleFrame: visible,
+                ribbonFrame: CGRect(x: 20, y: y, width: 760, height: 300)
+            )
+        }
+        var layout = OverviewLayout()
+        layout.replaceWorkspaceSections(sections)
+        layout.scrollOffset = scrollOffset
+        layout.anchor(to: sections[0].workspaceId)
+        return (layout, { progress in
+            OverviewRenderState(
+                searchQuery: "", selectedWindowHandle: nil, hoveredWindowHandle: nil, closeButtonHovered: false,
+                progress: progress, bounds: CGRect(x: 0, y: 0, width: 800, height: 600), palette: .default
+            )
+        })
+    }
+
+    private func assertTransform(
+        _ actual: CATransform3D, _ expected: SpatialCameraTransform, line: UInt = #line
+    ) {
+        XCTAssertEqual(actual.m11, expected.scale, accuracy: 1e-9, line: line)
+        XCTAssertEqual(actual.m22, expected.scale, accuracy: 1e-9, line: line)
+        XCTAssertEqual(actual.m41, expected.translation.x, accuracy: 1e-9, line: line)
+        XCTAssertEqual(actual.m42, expected.translation.y, accuracy: 1e-9, line: line)
     }
 
     @MainActor

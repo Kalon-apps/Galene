@@ -69,6 +69,13 @@ struct OverviewWorkspaceSection {
         viewportFrame.width > 0 ? visibleFrame.width / viewportFrame.width : 1
     }
 
+    var windowsFromBack: [OverviewWindowItem] {
+        guard windows.contains(where: { $0.stackOrder != 0 }) else { return windows }
+        return windows.enumerated()
+            .sorted { ($0.element.stackOrder, $0.offset) < ($1.element.stackOrder, $1.offset) }
+            .map(\.element)
+    }
+
     func clipFrame(for window: OverviewWindowItem) -> CGRect {
         window.isTiled ? ribbonFrame : visibleFrame
     }
@@ -112,7 +119,8 @@ struct OverviewWindowItem {
     let originalFrame: CGRect
     var overviewFrame: CGRect
     let matchesSearch: Bool
-    var restFrame: CGRect?
+    var stackOrder = 0
+    var cornerRadius: CGFloat?
     var isNativeFullscreen = false
     var contentScale: CGFloat = 1
     var isTiled = false
@@ -137,17 +145,6 @@ struct OverviewWindowItem {
             dy: orientation == .vertical ? delta : 0
         )
         return translated
-    }
-
-    func interpolatedFrame(progress: Double) -> CGRect {
-        let fraction = CGFloat(progress)
-        let from = restFrame ?? originalFrame
-        return CGRect(
-            x: from.origin.x + (overviewFrame.origin.x - from.origin.x) * fraction,
-            y: from.origin.y + (overviewFrame.origin.y - from.origin.y) * fraction,
-            width: from.width + (overviewFrame.width - from.width) * fraction,
-            height: from.height + (overviewFrame.height - from.height) * fraction
-        )
     }
 }
 
@@ -203,20 +200,12 @@ struct OverviewLayout {
         rebuildWindowIndex()
     }
 
-    mutating func settleRestFrames(anchorWorkspaceId: WorkspaceDescriptor.ID?) {
-        self.anchorWorkspaceId = anchorWorkspaceId
-        let anchor = workspaceSections
-            .first { $0.workspaceId == anchorWorkspaceId }
-            .flatMap { OverviewRenderGeometry.restAnchor(for: $0) }
-        for sectionIndex in workspaceSections.indices {
-            let isAnchor = workspaceSections[sectionIndex].workspaceId == anchorWorkspaceId
-            for windowIndex in workspaceSections[sectionIndex].windows.indices {
-                let overviewFrame = workspaceSections[sectionIndex].windows[windowIndex].overviewFrame
-                workspaceSections[sectionIndex].windows[windowIndex].restFrame = isAnchor
-                    ? nil
-                    : anchor.map { OverviewRenderGeometry.restFrame(for: overviewFrame, anchor: $0) }
-            }
-        }
+    mutating func anchor(to workspaceId: WorkspaceDescriptor.ID?) {
+        anchorWorkspaceId = workspaceId
+    }
+
+    var anchorSection: OverviewWorkspaceSection? {
+        anchorWorkspaceId.flatMap { id in workspaceSections.first { $0.workspaceId == id } }
     }
 
     private mutating func rebuildWindowIndex() {
@@ -236,7 +225,7 @@ struct OverviewLayout {
     func windowHit(at point: CGPoint) -> WindowHit? {
         let adjustedPoint = CGPoint(x: point.x, y: point.y + scrollOffset)
         for section in workspaceSections {
-            for window in section.windows.reversed()
+            for window in section.windowsFromBack.reversed()
                 where window.matchesSearch && window.isDisplayed
             {
                 let clip = section.clipFrame(for: window)

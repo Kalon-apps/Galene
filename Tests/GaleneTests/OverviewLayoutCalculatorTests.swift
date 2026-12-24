@@ -191,7 +191,7 @@ final class OverviewLayoutCalculatorTests: XCTestCase {
             layout.resolveDragTarget(at: point, draggedHandle: nil),
             .workspaceMove(workspaceId: section.workspaceId)
         )
-        XCTAssertNotNil(OverviewRenderGeometry.restAnchor(for: section))
+        XCTAssertNotNil(OverviewStageCamera(landing: section.visibleFrame, screen: section.viewportFrame))
     }
 
     func testStripPanIsClampedToRibbonAndCountsOverflowColumns() throws {
@@ -264,89 +264,43 @@ final class OverviewLayoutCalculatorTests: XCTestCase {
         XCTAssertEqual(bounds.upperBound, 0)
     }
 
-    func testGenericRestAnchorInvertsProjectedFrames() throws {
-        let (layout, _) = makeMixedLayout()
+    func testTheAnchoredWorkspaceStandsOnTheScreenWhereItsWindowsAre() throws {
+        var (layout, _) = makeMixedLayout()
         let section = try XCTUnwrap(layout.workspaceSections.first)
-        let anchor = try XCTUnwrap(OverviewRenderGeometry.restAnchor(for: section))
-
+        layout.anchor(to: section.workspaceId)
+        XCTAssertEqual(layout.anchorSection?.workspaceId, section.workspaceId)
+        let camera = try XCTUnwrap(OverviewStageCamera(landing: section.visibleFrame, screen: section.viewportFrame))
+        XCTAssertFalse(section.windows.isEmpty)
         for window in section.windows {
-            assertFrame(
-                OverviewRenderGeometry.restFrame(for: window.overviewFrame, anchor: anchor),
-                window.originalFrame
+            assertFrame(camera.transform(at: 0).project(rect: window.overviewFrame), window.originalFrame)
+        }
+        layout.anchor(to: WorkspaceDescriptor.ID())
+        XCTAssertNil(layout.anchorSection)
+        layout.anchor(to: nil)
+        XCTAssertNil(layout.anchorSection)
+    }
+
+    func testWindowsAreDrawnInTheirRealOrderAndClickedFromTheFront() throws {
+        let workspaceId = WorkspaceDescriptor.ID()
+        let handles = (1 ... 3).map { WindowHandle(id: WindowToken(pid: 11, windowId: $0)) }
+        let data = Dictionary(uniqueKeysWithValues: handles.enumerated().map { index, handle in
+            var data = OverviewWindowLayoutData(
+                token: handle.id, workspaceId: workspaceId, title: "\(index)", appName: "App", appIcon: nil,
+                frame: CGRect(x: 0, y: 0, width: 800, height: 600)
             )
-        }
-    }
-
-    func testNiriRestAnchorPreservesRealFramesAndProjectsOtherSections() throws {
-        var (layout, _) = makeMixedLayout()
-        let section = try XCTUnwrap(layout.workspaceSections.first { $0.name == "Niri" })
-        let anchor = try XCTUnwrap(OverviewRenderGeometry.restAnchor(for: section))
-
-        layout.settleRestFrames(anchorWorkspaceId: section.workspaceId)
-
-        XCTAssertEqual(layout.anchorWorkspaceId, section.workspaceId)
-        for window in layout.allWindows {
-            let expected = window.workspaceId == section.workspaceId
-                ? window.originalFrame
-                : OverviewRenderGeometry.restFrame(for: window.overviewFrame, anchor: anchor)
-            assertFrame(window.interpolatedFrame(progress: 0), expected)
-            assertFrame(window.interpolatedFrame(progress: 1), window.overviewFrame)
-            XCTAssertEqual(
-                window.interpolatedFrame(progress: 0.5).midY,
-                CGRect(
-                    x: 0,
-                    y: expected.minY + (window.overviewFrame.minY - expected.minY) * 0.5,
-                    width: 0,
-                    height: expected.height + (window.overviewFrame.height - expected.height) * 0.5
-                ).midY
-            )
-            if window.workspaceId == section.workspaceId {
-                XCTAssertNil(window.restFrame)
-            } else {
-                XCTAssertNotEqual(window.restFrame, window.originalFrame)
-            }
-        }
-    }
-
-    func testMissingAndEmptyRestAnchorsClearPreviousProjection() throws {
-        var (layout, _) = makeMixedLayout()
-        let workspaceId = try XCTUnwrap(layout.workspaceSections.first?.workspaceId)
-        layout.settleRestFrames(anchorWorkspaceId: workspaceId)
-        XCTAssertTrue(layout.allWindows.contains { $0.restFrame != nil })
-
-        for anchorId in [nil, WorkspaceDescriptor.ID()] {
-            layout.settleRestFrames(anchorWorkspaceId: anchorId)
-            XCTAssertTrue(layout.allWindows.allSatisfy { $0.restFrame == nil })
-            XCTAssertTrue(layout.allWindows.allSatisfy { $0.interpolatedFrame(progress: 0) == $0.originalFrame })
-        }
-        var empty = try XCTUnwrap(layout.workspaceSections.first)
-        empty.windows = []
-        XCTAssertNotNil(OverviewRenderGeometry.restAnchor(for: empty))
-        empty.visibleFrame = .zero
-        XCTAssertNil(OverviewRenderGeometry.restAnchor(for: empty))
-    }
-
-    func testDegenerateRestAnchorUsesOriginalFrames() throws {
-        var (layout, _) = makeMixedLayout()
-        var section = try XCTUnwrap(layout.workspaceSections.first)
-        let window = try XCTUnwrap(section.windows.first)
-        section.windows = [OverviewWindowItem(
-            handle: window.handle,
-            windowId: window.windowId,
-            workspaceId: window.workspaceId,
-            title: window.title,
-            appName: window.appName,
-            appIcon: nil,
-            originalFrame: .zero,
-            overviewFrame: window.overviewFrame,
-            matchesSearch: true
-        )]
-        section.visibleFrame = .zero
-        layout.replaceWorkspaceSections([section] + layout.workspaceSections.dropFirst())
-        layout.settleRestFrames(anchorWorkspaceId: section.workspaceId)
-
-        XCTAssertNil(OverviewRenderGeometry.restAnchor(for: section))
-        XCTAssertTrue(layout.allWindows.allSatisfy { $0.restFrame == nil })
+            data.stackOrder = [3, 1, 2][index]
+            return (handle, data)
+        })
+        let layout = OverviewLayoutCalculator(
+            screenFrame: CGRect(x: 0, y: 0, width: 1000, height: 800), scale: 1
+        ).calculateLayout(
+            workspaces: [OverviewWorkspaceLayoutItem(id: workspaceId, name: "1", isActive: true)],
+            windows: data, searchQuery: ""
+        )
+        let section = try XCTUnwrap(layout.workspaceSections.first)
+        XCTAssertEqual(section.windowsFromBack.map(\.handle), [handles[1], handles[2], handles[0]])
+        let point = CGPoint(x: section.windows[0].overviewFrame.midX, y: section.windows[0].overviewFrame.midY)
+        XCTAssertTrue(layout.windowAt(point: point)?.handle === handles[0])
     }
 }
 

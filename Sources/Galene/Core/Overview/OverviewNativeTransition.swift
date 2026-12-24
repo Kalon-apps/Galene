@@ -5,8 +5,9 @@ import QuartzCore
 
 struct OverviewNativeTransition {
     static let response = 0.25
-    static let closeHandoffProgress = 0.01
-    static let closeRevealProgress = 0.08
+    static let closedProgress = 0.001
+    static let closeRevealDuration: CFTimeInterval = 0.03
+    private static let fadeSamples = 24
     static let settleTimeResolution: CFTimeInterval = 0.001
     private static let rubberBandCoefficient = 0.55
     private static let rubberBandDimension = 0.30
@@ -22,10 +23,6 @@ struct OverviewNativeTransition {
     let response: Double
     let duration: CFTimeInterval
     private let spring: CriticalSpring
-
-    var chromeExitResponse: Double? {
-        target == 0 ? response / 2 : nil
-    }
 
     private var normalizedVelocity: Double {
         target == from ? 0 : initialVelocity / (target - from)
@@ -52,7 +49,7 @@ struct OverviewNativeTransition {
             ? 0
             : Self.makeSpring(initialVelocity: normalizedVelocity, frequency: frequency).settlingDuration
         duration = to == 0
-            ? spring.settleTime(within: Self.closeHandoffProgress, latest: settlingDuration)
+            ? spring.settleTime(within: Self.closedProgress, latest: settlingDuration)
             : settlingDuration
     }
 
@@ -68,23 +65,35 @@ struct OverviewNativeTransition {
         return spring.velocity(at: elapsed)
     }
 
-    func makeAnimation(keyPath: String, response: Double? = nil) -> CASpringAnimation {
-        let animation = Self.makeSpring(
-            initialVelocity: normalizedVelocity,
-            frequency: response.map { 2 * .pi / $0 } ?? spring.frequency
-        )
+    func makeAnimation(keyPath: String) -> CASpringAnimation {
+        let animation = Self.makeSpring(initialVelocity: normalizedVelocity, frequency: spring.frequency)
         animation.keyPath = keyPath
         animation.beginTime = startTime
-        animation.duration = response == nil ? duration : animation.settlingDuration
+        animation.duration = duration
         return animation
     }
 
-    func makeCloseReveal() -> CAKeyframeAnimation? {
-        guard target == 0, duration > 0 else { return nil }
-        let revealStart = spring.settleTime(within: Self.closeRevealProgress, latest: duration)
+    func makeLabelFade(_ style: OverviewAnimationStyle) -> CAKeyframeAnimation {
+        makeFade { _, progress in style.labelOpacity(at: progress) }
+    }
+
+    func makeSurfaceFade(_ style: OverviewAnimationStyle) -> CAKeyframeAnimation {
+        makeFade { elapsed, progress in
+            let revealed = target == 0 && style == .zoom
+                ? ((duration - elapsed) / Self.closeRevealDuration).clamped(to: 0 ... 1)
+                : 1
+            return style.surfaceOpacity(at: progress) * revealed
+        }
+    }
+
+    private func makeFade(_ opacity: (CFTimeInterval, Double) -> Double) -> CAKeyframeAnimation {
         let animation = CAKeyframeAnimation(keyPath: "opacity")
-        animation.values = [Float(1), 1, 0]
-        animation.keyTimes = [0, NSNumber(value: revealStart / duration), 1]
+        let reveal = 1 - Self.closeRevealDuration / max(duration, Self.closeRevealDuration)
+        let fractions = ((0 ... Self.fadeSamples).map { Double($0) / Double(Self.fadeSamples) } + [reveal]).sorted()
+        animation.values = fractions.map {
+            opacity($0 * duration, $0 == 1 ? target : value(at: startTime + $0 * duration))
+        }
+        animation.keyTimes = fractions.map { NSNumber(value: $0) }
         animation.beginTime = startTime
         animation.duration = duration
         animation.fillMode = .forwards

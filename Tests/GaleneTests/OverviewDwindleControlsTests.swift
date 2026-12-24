@@ -144,7 +144,7 @@ final class OverviewDwindleControlsTests: XCTestCase {
         for _ in 0 ..< 2 {
             try assertPickerHits(renderer: renderer, layout: destination, handle: fixture.handles[1])
             destination = renderer.freezingReflow(in: destination)
-            renderer.cancelAnimation()
+            renderer.cancelAnimation(in: destination)
             renderer.updatePresentation(destination, state: fixture.state)
         }
     }
