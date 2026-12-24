@@ -55,6 +55,24 @@ galenectl query windows
 galenectl help
 ```
 
+### Move and resize with the pointer
+
+Both are off until you choose keys for them in Settings → Mouse & Trackpad → Mouse, and both work on tiled and floating windows.
+
+- **Move:** choose a *Left-Drag Move Modifier*, for example Option. Hold it and drag anywhere inside a window. A click without a drag still goes to the app, at the moment you let the button go.
+- **Resize without a click:** give *Resize Window Under Pointer* a shortcut, for example Option+Z. Press it over a window and move the pointer: the nearest edges follow, and the neighbours take or give the space. Only the modifier has to stay down. Let it go to keep the size, or press Escape to put it back.
+
+The same in `settings.luau`:
+
+```lua
+gestures = {
+    mouseMoveModifier = "option",
+},
+hotkeys = {
+    { id = "resizeWindowUnderPointer", binding = "Option+Z" },
+},
+```
+
 ## Settings
 
 Everything is in `~/.config/galene`:
@@ -71,6 +89,7 @@ The changes were made from December 2026 on. The Git history has the date of eac
 - **Closing ends the app.** `close-focused-window` closes the window in front and, when it was the last one, also ends its app. When the last window of a workspace goes away, you stay on that workspace.
 - **Less in it.** The workspace bar, OmniShell and its widgets, the Dynamic Island, the Hidden Bar, the menu bar icon, the command palette with launcher and clipboard history, Menu Anywhere, app themes, Keep Awake, the drop-down terminal, and the community, welcome and update pages are gone. It never looks for new versions.
 - **Made to work with a separate bar**, such as Kalon. `galenectl subscribe workspace-bar,windows-changed,layout-changed` reports every window that opens, moves, closes or gets the keyboard. The list for bars has one entry per app, always shows empty workspaces and leaves out the apps in `workspaceBar.excludedBundleIDs`.
+- **Move and resize with the pointer.** The modifier for moving also works on floating windows and gives a click without a drag back to the app. A new action resizes the window under the pointer while a modifier is held, without a click.
 - **Its own name.** App, command, folders and the name used in scripts are all new, so the settings of the two never mix.
 
 The rest is meant to work as in OmniWM 0.9.6: Niri and Dwindle layouts, tabs and groups, workspaces, several displays, app rules, scratchpads, Overview, the window switcher, gestures, borders and dimming. The [OmniWM documentation](https://omniwm.app) describes these parts well; read `galenectl` where it says `omniwmctl`.

@@ -18,6 +18,20 @@ final class PointerResizeTests: XCTestCase {
         XCTAssertFalse(SettingsSearchIndex.results(for: "resize window under pointer").isEmpty)
     }
 
+    func testTheSettingsLinesOfTheReadmeApply() throws {
+        let readme = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("README.md")
+        let blocks = try String(contentsOf: readme, encoding: .utf8).components(separatedBy: "```")
+        let lines = try XCTUnwrap(blocks.first { $0.hasPrefix("lua\n") }).dropFirst(4)
+        let export = try SettingsLuauDocument(Data("return {\n\(lines)}".utf8)).export
+        XCTAssertEqual(export.gestures.mouseMoveModifier, .option)
+        XCTAssertEqual(
+            export.hotkeyBindings.first { $0.id == "resizeWindowUnderPointer" }?.binding,
+            .fromHumanReadable("Option+Z")
+        )
+    }
+
     func testTheNearestMovableEdgeFollowsThePointerUntilTheModifierIsLetGo() throws {
         for layout in [LayoutType.dwindle, .niri] {
             let fixture = try makeFixture(layout)
