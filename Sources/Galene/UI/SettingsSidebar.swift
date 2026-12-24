@@ -49,7 +49,7 @@ struct SettingsSidebar: View {
 
     @ViewBuilder
     private func icon(for section: SettingsSection) -> some View {
-        if section == .about, let mark = OwnPicture.mark("galene") {
+        if section == .about, let mark = OwnPicture.galene {
             Image(nsImage: mark).resizable().scaledToFit().frame(width: 18, height: 18)
         } else {
             Image(systemName: section.icon)
