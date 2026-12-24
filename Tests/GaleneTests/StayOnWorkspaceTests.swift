@@ -41,6 +41,37 @@ final class StayOnWorkspaceTests: XCTestCase {
         }
     }
 
+    /// However the last window is closed, the user stays where they are, and Galene rests on the empty workspace.
+    func testEveryWayToCloseTheLastWindowStays() async throws {
+        for layout in layouts {
+            for way in Desk.Way.allCases {
+                let desk = try Desk(layout: layout)
+                defer { desk.stop() }
+                await desk.close(desk.front, by: way)
+                desk.macOSActivates(desk.elsewhere)
+                desk.assertStayedEmpty()
+                XCTAssertEqual(desk.askedToQuit, way == .optionQ ? [desk.front.pid] : [], "\(layout) \(way)")
+            }
+        }
+    }
+
+    /// However a window is closed that was not the last one, its neighbour gets the keyboard.
+    func testEveryWayToCloseAWindowGivesTheKeyboardToItsNeighbour() async throws {
+        for layout in layouts {
+            for way in Desk.Way.allCases {
+                let desk = try Desk(layout: layout)
+                defer { desk.stop() }
+                let neighbour = desk.addNeighbour()
+                await desk.close(desk.front, by: way)
+                desk.macOSActivates(desk.elsewhere)
+                desk.assertStayed()
+                XCTAssertEqual(
+                    desk.controller.intentLedger.activeManagedRequest?.token, neighbour, "\(layout) \(way)"
+                )
+            }
+        }
+    }
+
     func testAWindowThatIsLeftGetsTheKeyboard() throws {
         for layout in layouts {
             let desk = try Desk(layout: layout)
@@ -102,6 +133,8 @@ final class StayOnWorkspaceTests: XCTestCase {
     private final class Desk {
         private final class Effects { var activated: [pid_t] = [] }
 
+        enum Way: CaseIterable { case optionQ, redButton, commandW }
+
         let controller: WMController
         let front = WindowToken(pid: 971_601, windowId: 971_701)
         let elsewhere = WindowToken(pid: 971_602, windowId: 971_702)
@@ -114,6 +147,7 @@ final class StayOnWorkspaceTests: XCTestCase {
         var lastInput: TimeInterval = 999.9
         private var frontmost: pid_t? = 971_601
         private let effects = Effects()
+        private(set) var askedToQuit: [pid_t] = []
         var activated: [pid_t] { effects.activated }
 
         init(layout: LayoutType = .dwindle) throws {
@@ -191,6 +225,30 @@ final class StayOnWorkspaceTests: XCTestCase {
             gone.insert(token)
             controller.axEventHandler.handleRemoved(token: token)
             drain()
+        }
+
+        /// Option+Q runs Galene's own command, which also ends the app. The other two close only the window.
+        func close(_ token: WindowToken, by way: Way) async {
+            switch way {
+            case .commandW: break
+            case .redButton: controller.axEventHandler.noteMouseFocusIntent(token: token)
+            case .optionQ:
+                controller.frontAppProvider = { (token.pid, nil) }
+                controller.windowCloser = WindowCloser(system: .init(
+                    pressClose: { _ in .pressed },
+                    openWindows: { [weak self] _ in self?.gone.contains(token) == true ? [] : [token.windowId] },
+                    answers: { _ in true },
+                    askToQuit: { [weak self] in self?.askedToQuit.append($0) },
+                    force: { _ in XCTFail("nothing is stuck") },
+                    isRunning: { [weak self] _ in self?.askedToQuit.isEmpty == true },
+                    now: { .zero }, sleep: { _ in await Task.yield() }
+                ))
+                XCTAssertEqual(controller.closeFocusedWindow(), .executed)
+            }
+            close(token)
+            guard way == .optionQ else { return }
+            await controller.windowCloser.running[token.pid]?.value
+            quit(token)
         }
 
         func macOSActivates(_ token: WindowToken) {
