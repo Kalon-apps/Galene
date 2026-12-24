@@ -46,9 +46,13 @@ extension AXEventHandler {
         let relayoutWorkspaceId = joinArrival == nil
             ? trackedEntry.workspaceId
             : controller.workspaceManager.workspace(for: trackedEntry.token) ?? trackedEntry.workspaceId
+        controller.layoutRefreshController.requestRelayout(
+            reason: .axWindowCreated,
+            affectedWorkspaceIds: [relayoutWorkspaceId],
+            suppressWindowActivation: false
+        )
         scheduleWindowRuleReevaluationIfNeeded(targets: [.pid(trackedEntry.pid)])
         finishAdmissionRetryAfterTracking(windowId: candidate.windowId)
-        controller.layoutRefreshController.placeNewWindow(in: relayoutWorkspaceId)
     }
 
     private func joinScratchpadOnCreate(

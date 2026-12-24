@@ -133,7 +133,7 @@ final class FocusLossRescanTests: XCTestCase {
         await held.deadline.value
 
         XCTAssertEqual(
-            requested, AXEventHandler.focusLossRescanDeadline
+            requested, AXEventHandler.stabilizationRetryDelay * (AXEventHandler.createdWindowRetryLimit + 1)
         )
         try fixture.assertRescanRequested()
         XCTAssertNil(handler.focusLossRescans.heldByWindowId[windowId])

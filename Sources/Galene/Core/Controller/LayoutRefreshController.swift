@@ -95,15 +95,6 @@ import QuartzCore
         layoutState.activeFullEnumerationCount > 0
     }
 
-    var isScanningSingleApps: Bool {
-        guard layoutState.hasCompletedInitialRefresh,
-              !layoutState.inventoryStabilityBarrierActive,
-              let scan = layoutState.activeRefresh, scan.kind == .fullRescan,
-              case .targeted = scan.rescanScope
-        else { return false }
-        return true
-    }
-
     init(controller: WMController) {
         self.controller = controller
         super.init()
