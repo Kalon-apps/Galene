@@ -3,7 +3,7 @@
 
 import SwiftUI
 
-struct LayoutHistoryHotkeyRow: View {
+struct ActionHotkeyRow: View {
     let actionId: String
     let anchor: String
     @Bindable var settings: SettingsStore

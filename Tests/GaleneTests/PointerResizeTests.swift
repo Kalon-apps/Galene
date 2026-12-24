@@ -15,6 +15,7 @@ final class PointerResizeTests: XCTestCase {
         XCTAssertEqual(binding.binding, .unassigned)
         XCTAssertEqual(binding.command, .sizing(.resizeWindowUnderPointer))
         XCTAssertTrue(HotkeySettingsDisplayModel.search("without clicking", bindings: [binding]).count == 1)
+        XCTAssertFalse(SettingsSearchIndex.results(for: "resize window under pointer").isEmpty)
     }
 
     func testTheNearestMovableEdgeFollowsThePointerUntilTheModifierIsLetGo() throws {

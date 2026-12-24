@@ -269,13 +269,13 @@ private struct GlobalNiriSettingsSection: View {
                 windowTilingNote
             }
 
-            LayoutHistoryHotkeyRow(actionId: "undo", anchor: "Undo", settings: settings, controller: controller)
+            ActionHotkeyRow(actionId: "undo", anchor: "Undo", settings: settings, controller: controller)
                 .onAppear { windowTilingSettingsProbe.refresh() }
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                     windowTilingSettingsProbe.refresh()
                 }
 
-            LayoutHistoryHotkeyRow(actionId: "redo", anchor: "Redo", settings: settings, controller: controller)
+            ActionHotkeyRow(actionId: "redo", anchor: "Redo", settings: settings, controller: controller)
 
             SettingsCaption(
                 "Undo takes back the last change to the windows in this workspace, such as a move, a stack, a resize or tabs, up to 20 changes. Redo puts it back."

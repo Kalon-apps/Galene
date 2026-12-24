@@ -90,7 +90,9 @@ struct MouseTrackpadSettingsTab: View {
             .id("Left-Drag Move Modifier")
             .settingsField(.gesturesMouseMoveModifier)
 
-            SettingsCaption("Hold this modifier and left-drag inside a tiled window to move it.")
+            SettingsCaption(
+                "Hold this modifier and drag anywhere inside a tiled or floating window to move it. A click without a drag goes to the app when you let the button go."
+            )
 
             Picker("Right-Drag Resize Modifier", selection: Bindable(settings.gestures).mouseResizeModifier) {
                 ForEach(ModifierChord.allCases, id: \.self) { Text($0.localizedDisplayName).tag($0) }
@@ -99,6 +101,17 @@ struct MouseTrackpadSettingsTab: View {
             .settingsField(.gesturesMouseResizeModifier)
 
             SettingsCaption("Hold this modifier and right-drag inside a tiled window to resize it.")
+
+            ActionHotkeyRow(
+                actionId: "resizeWindowUnderPointer",
+                anchor: "Resize Window Under Pointer",
+                settings: settings,
+                controller: controller
+            )
+
+            SettingsCaption(
+                "Press this shortcut and keep its modifier down: the edges nearest the pointer follow it, without a click. Let the modifier go to keep the size, or press Escape to put it back. The shortcut needs at least one modifier."
+            )
 
             Picker(
                 "Dwindle Group Across Displays",

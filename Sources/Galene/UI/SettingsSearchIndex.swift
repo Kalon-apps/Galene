@@ -211,6 +211,7 @@ extension SettingsSearchIndex {
         setting("Mouse Move & Resize", section: .mouseTrackpad, tab: "mouse", anchor: "Mouse Move & Resize"),
         leftDragMoveSetting,
         rightDragResizeSetting,
+        resizeUnderPointerSetting,
         setting(
             "Dwindle Group Across Displays",
             section: .mouseTrackpad,
@@ -280,6 +281,13 @@ extension SettingsSearchIndex {
         section: .mouseTrackpad,
         tab: "mouse",
         anchor: "Right-Drag Resize Modifier"
+    )
+
+    private static let resizeUnderPointerSetting = setting(
+        "Resize Window Under Pointer",
+        section: .mouseTrackpad,
+        tab: "mouse",
+        anchor: "Resize Window Under Pointer"
     )
 
     static func results(for query: String) -> [SettingsSearchEntry] {
