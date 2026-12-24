@@ -97,7 +97,7 @@ final class FloatingPointerDragTests: XCTestCase {
         let visible = CGRect(x: 0, y: 0, width: 1600, height: 870)
         func frame(_ edges: ResizeEdge, dx: CGFloat, dy: CGFloat, limits: WindowSizeConstraints? = nil) -> CGRect {
             makeDrag(edges, startFrame: start, constraints: limits)
-                .frame(at: CGPoint(x: dx, y: dy), visibleFrame: visible)
+                .frame(at: CGPoint(x: dx, y: dy), top: visible.maxY)
         }
         XCTAssertEqual(
             frame([.right, .top], dx: 40, dy: 30), CGRect(x: 100, y: 100, width: 440, height: 330)
@@ -119,17 +119,103 @@ final class FloatingPointerDragTests: XCTestCase {
         )
     }
 
-    func testARefusedSizeBecomesTheLimitOnlyWhenTheAppRepeatsIt() {
-        var drag = makeDrag([.left, .top], startFrame: CGRect(x: 0, y: 0, width: 600, height: 400), constraints: nil)
-        for target: CGFloat in [560, 540] { drag.width.note(target: target, observed: 600) }
-        XCTAssertLessThan(drag.width.minimum, 600)
-        drag.width.note(target: 520, observed: 520)
-        for target: CGFloat in [420, 400, 380] { drag.width.note(target: target, observed: 450) }
-        XCTAssertEqual(drag.width.minimum, 450)
-        for target: CGFloat in [725, 735, 745] { drag.width.note(target: target, observed: 704) }
-        XCTAssertEqual(drag.width.maximum, 704)
-        for _ in 0 ..< 5 { drag.height.note(target: 390, observed: 384) }
-        XCTAssertEqual(drag.height.maximum, .infinity)
+    func testASizeTheAppRefusesNeverMovesTheOppositeEdges() throws {
+        let fixture = try makeFixture()
+        let pointer = PointerResizeTests.Pointer()
+        pointer.windowId = fixture.token.windowId
+        pointer.location = CGPoint(x: fixture.frame.minX + 30, y: fixture.frame.maxY - 30)
+        pointer.install(on: fixture.base)
+        var now: TimeInterval = 10
+        let smallest: CGFloat = 350
+        fixture.handler.liveDragClock = { now }
+        fixture.handler.nativeWindowFrameProvider = { _ in
+            let asked = fixture.storedFrame ?? fixture.frame
+            return CGRect(
+                x: asked.minX, y: asked.maxY - max(asked.height, 260),
+                width: max(asked.width, smallest), height: max(asked.height, 260)
+            )
+        }
+        XCTAssertTrue(fixture.handler.beginPointerResize())
+        func drag(by travel: CGFloat, ticks: Int) {
+            for _ in 0 ..< ticks {
+                now += 0.02
+                pointer.location.x += travel
+                pointer.location.y -= travel
+                fixture.handler.tickModifierMouseResize(on: fixture.monitor.displayId)
+            }
+        }
+        func shown() throws -> CGRect {
+            try XCTUnwrap(fixture.handler.nativeWindowFrameProvider(
+                WindowAdmissionTestSupport.axRef(for: fixture.token)
+            ))
+        }
+        drag(by: 10, ticks: 5)
+        XCTAssertEqual(fixture.storedFrame, CGRect(x: 250, y: 200, width: 350, height: 250))
+        drag(by: 10, ticks: 20)
+        XCTAssertEqual(try shown().maxX, fixture.frame.maxX)
+        XCTAssertEqual(try shown().minY, fixture.frame.minY)
+        drag(by: -10, ticks: 22)
+        drag(by: 0, ticks: 2)
+        XCTAssertEqual(fixture.storedFrame, CGRect(x: 230, y: 200, width: 370, height: 270))
+        drag(by: 10, ticks: 20)
+        fixture.handler.finishPointerResize()
+        XCTAssertEqual(fixture.storedFrame, CGRect(x: 250, y: 200, width: 350, height: 260))
+    }
+
+    func testARefusalReportedAfterTheEndPutsTheOppositeEdgesBack() throws {
+        let fixture = try makeFixture()
+        let pointer = PointerResizeTests.Pointer()
+        pointer.windowId = fixture.token.windowId
+        let start = CGPoint(x: fixture.frame.minX + 30, y: fixture.frame.midY - 30)
+        pointer.location = start
+        pointer.install(on: fixture.base)
+        XCTAssertTrue(fixture.handler.beginPointerResize())
+        let drag = try XCTUnwrap(fixture.handler.state.floatingDrag)
+        pointer.location = CGPoint(x: start.x + 200, y: start.y)
+        fixture.handler.tickModifierMouseResize(on: fixture.monitor.displayId)
+        let asked = CGRect(x: 400, y: 200, width: 200, height: 300)
+        XCTAssertEqual(fixture.storedFrame, asked)
+        fixture.handler.finishPointerResize()
+        let window = WindowAdmissionTestSupport.axRef(for: fixture.token)
+        let observed = CGRect(x: 400, y: 200, width: 350, height: 300)
+        func result(_ reason: AXFrameWriteFailureReason) -> AXFrameApplyResult {
+            AXFrameApplyResult(
+                pid: fixture.token.pid, windowId: fixture.token.windowId, expectedWindow: window,
+                targetFrame: asked, currentFrameHint: nil,
+                writeResult: AXFrameWriteResult(
+                    observedFrame: observed, writeOrder: .sizeThenPosition, sizeError: .success,
+                    positionError: .success, failureReason: reason
+                )
+            )
+        }
+        fixture.handler.anchorRefusedSize(result(.cancelled), of: drag)
+        XCTAssertEqual(fixture.storedFrame, asked)
+        fixture.handler.anchorRefusedSize(result(.verificationMismatch), of: drag)
+        XCTAssertEqual(fixture.storedFrame, CGRect(x: 250, y: 200, width: 350, height: 300))
+
+        fixture.base.manager.updateFloatingGeometry(frame: fixture.frame, for: fixture.token)
+        fixture.handler.anchorRefusedSize(result(.verificationMismatch), of: drag)
+        XCTAssertEqual(fixture.storedFrame, fixture.frame)
+    }
+
+    func testAMovedWindowStaysBelowTheTopOfALowerDisplay() throws {
+        let fixture = try makeFixture()
+        let laptop = fixture.base.monitors[0]
+        let tall = Monitor(
+            id: fixture.base.monitors[1].id, displayId: fixture.base.monitors[1].displayId,
+            frame: CGRect(x: laptop.frame.maxX, y: 0, width: 1600, height: laptop.frame.height + 600),
+            visibleFrame: CGRect(x: laptop.frame.maxX, y: 0, width: 1600, height: laptop.frame.height + 580),
+            hasNotch: false, name: "Tall"
+        )
+        fixture.base.manager.applyMonitorConfigurationChange([laptop, tall])
+        let frame = CGRect(x: tall.frame.minX + 100, y: tall.visibleFrame.maxY - 900, width: 500, height: 900)
+        fixture.base.manager.updateFloatingGeometry(frame: frame, for: fixture.token, referenceMonitor: tall)
+        fixture.handler.nativeWindowFrameProvider = { _ in frame }
+        XCTAssertTrue(fixture.beginMove(at: CGPoint(x: frame.midX, y: frame.minY + 50)))
+        fixture.handler.handleModifierMouseMove(
+            at: CGPoint(x: laptop.frame.midX, y: laptop.frame.maxY - 100), released: true
+        )
+        XCTAssertEqual(fixture.storedFrame?.maxY, laptop.visibleFrame.maxY)
     }
 
     private func makeDrag(

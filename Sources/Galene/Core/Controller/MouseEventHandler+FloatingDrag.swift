@@ -5,12 +5,14 @@ import AppKit
 
 struct FloatingDrag {
     struct Extent {
-        var minimum: CGFloat
-        var maximum: CGFloat
-        private var refusedAt: CGFloat = 0
-        private var refusals = 0
+        let minimum: CGFloat
+        let maximum: CGFloat
+        private(set) var refused: CGFloat?
+        private var observed: CGFloat?
+        private var observedAt: TimeInterval = 0
+        private var wantsMore: Bool?
 
-        static let refusalsBeforeLimit = 3
+        static let refusalDelay: TimeInterval = 0.15
 
         init(minimum: CGFloat, maximum: CGFloat?) {
             self.minimum = minimum
@@ -21,19 +23,21 @@ struct FloatingDrag {
             max(minimum, min(value, maximum))
         }
 
-        mutating func note(target: CGFloat, observed: CGFloat) {
-            guard abs(observed - target) > AXRecentFrameWriteFailure.maxAcceptedSizeSnap else {
-                refusals = 0
+        mutating func note(target: CGFloat, observed value: CGFloat, at time: TimeInterval) {
+            let difference = target - value
+            guard abs(difference) > AXRecentFrameWriteFailure.maxAcceptedSizeSnap else {
+                refused = nil
+                observed = nil
                 return
             }
-            refusals = abs(observed - refusedAt) <= FrameTolerance.frameWrite ? refusals + 1 : 1
-            refusedAt = observed
-            guard refusals >= Self.refusalsBeforeLimit else { return }
-            if observed > target {
-                minimum = max(minimum, observed)
-            } else {
-                maximum = max(minimum, min(maximum, observed))
+            guard observed == value, wantsMore == (difference > 0) else {
+                refused = nil
+                observed = value
+                observedAt = time
+                wantsMore = difference > 0
+                return
             }
+            if time - observedAt >= Self.refusalDelay { refused = value }
         }
     }
 
@@ -73,11 +77,10 @@ struct FloatingDrag {
         appliedFrame = startFrame
     }
 
-    func frame(at location: CGPoint, visibleFrame: CGRect?) -> CGRect {
+    func frame(at location: CGPoint, top: CGFloat = .infinity) -> CGRect {
         let travel = CGVector(
             dx: (location.x - startLocation.x).rounded(), dy: (location.y - startLocation.y).rounded()
         )
-        let top = max(visibleFrame?.maxY ?? .infinity, startFrame.maxY)
         guard !edges.isEmpty else {
             var frame = startFrame.offsetBy(dx: travel.dx, dy: travel.dy)
             frame.origin.y = min(frame.minY, top - frame.height)
@@ -90,12 +93,26 @@ struct FloatingDrag {
             size.height = height.clamped(min(size.height + travel.dy, top - startFrame.minY))
         }
         if edges.contains(.bottom) { size.height = height.clamped(size.height - travel.dy) }
+        return anchored(
+            size: size, actual: CGSize(width: width.refused ?? size.width, height: height.refused ?? size.height)
+        )
+    }
+
+    func anchored(size: CGSize, actual: CGSize) -> CGRect {
+        let maxY = edges.contains(.top) ? startFrame.minY + actual.height : startFrame.maxY
         return CGRect(
-            x: edges.contains(.left) ? startFrame.maxX - size.width : startFrame.minX,
-            y: edges.contains(.bottom) ? startFrame.maxY - size.height : startFrame.minY,
+            x: edges.contains(.left) ? startFrame.maxX - actual.width : startFrame.minX,
+            y: maxY - size.height,
             width: size.width,
             height: size.height
         )
+    }
+
+    var acceptedFrame: CGRect {
+        let size = CGSize(
+            width: width.refused ?? appliedFrame.width, height: height.refused ?? appliedFrame.height
+        )
+        return edges.isEmpty ? appliedFrame : anchored(size: size, actual: size)
     }
 }
 
@@ -148,8 +165,9 @@ extension MouseEventHandler {
         if floatingDragIsCurrent(drag) {
             if restoring {
                 writeFloatingDragFrame(drag.startFrame)
-            } else if let last = location ?? drag.pendingLocation {
-                applyFloatingDrag(at: last)
+            } else {
+                if let last = location ?? drag.pendingLocation { applyFloatingDrag(at: last) }
+                if let accepted = state.floatingDrag?.acceptedFrame { writeFloatingDragFrame(accepted) }
             }
             settleFloatingDrag()
         }
@@ -178,35 +196,65 @@ extension MouseEventHandler {
 
     private func applyFloatingDrag(at location: CGPoint) {
         state.floatingDrag?.pendingLocation = nil
+        noteFloatingWindowSize()
         guard let controller, let drag = state.floatingDrag else { return }
         let monitors = controller.workspaceManager.monitors
         let monitor = monitors.first { $0.frame.contains(location) } ?? location.monitorApproximation(in: monitors)
-        writeFloatingDragFrame(drag.frame(at: location, visibleFrame: monitor?.visibleFrame))
+        var top = monitor?.visibleFrame.maxY ?? .infinity
+        if monitor?.displayId == drag.displayId { top = max(top, drag.startFrame.maxY) }
+        writeFloatingDragFrame(drag.frame(at: location, top: top))
+    }
+
+    private func noteFloatingWindowSize() {
+        guard let drag = state.floatingDrag, !drag.edges.isEmpty,
+              let window = controller?.workspaceManager.entry(for: drag.token)?.axRef,
+              let observed = nativeWindowFrameProvider(window)
+        else { return }
+        let now = liveDragClock()
+        state.floatingDrag?.width.note(target: drag.appliedFrame.width, observed: observed.width, at: now)
+        state.floatingDrag?.height.note(target: drag.appliedFrame.height, observed: observed.height, at: now)
     }
 
     private func writeFloatingDragFrame(_ frame: CGRect) {
-        guard let controller, let drag = state.floatingDrag, frame != drag.appliedFrame,
-              let entry = controller.workspaceManager.entry(for: drag.token), let window = entry.axRef
-        else { return }
+        guard let drag = state.floatingDrag, frame != drag.appliedFrame else { return }
         state.floatingDrag?.appliedFrame = frame
+        writeFloatingFrame(frame, of: drag)
+    }
+
+    private func writeFloatingFrame(_ frame: CGRect, of drag: FloatingDrag, followsRefusal: Bool = true) {
+        guard let controller, let entry = controller.workspaceManager.entry(for: drag.token),
+              let window = entry.axRef
+        else { return }
         controller.withRuntimeFrameJobCancellationSuppressed {
             controller.workspaceManager.updateFloatingGeometry(frame: frame, for: drag.token)
         }
-        let token = drag.token
+        guard !drag.edges.isEmpty else {
+            controller.axManager.applyFramesParallel(
+                [.init(pid: entry.pid, window: window, frame: frame, components: .position)], verify: false
+            )
+            return
+        }
         var observer: AXManager.FrameApplicationTerminalObserver?
-        if !drag.edges.isEmpty {
-            observer = { [weak self] result in self?.noteFloatingDragResult(result, for: token) }
+        if followsRefusal {
+            observer = { [weak self] result in self?.anchorRefusedSize(result, of: drag) }
         }
         controller.axManager.applyFramesParallel(
-            [.init(pid: entry.pid, window: window, frame: frame)],
-            terminalObserver: observer, verify: observer != nil
+            [.init(pid: entry.pid, window: window, frame: frame)], terminalObserver: observer
         )
     }
 
-    private func noteFloatingDragResult(_ result: AXFrameApplyResult, for token: WindowToken) {
-        guard let observed = result.writeResult.observedFrame, state.floatingDrag?.token == token else { return }
-        state.floatingDrag?.width.note(target: result.targetFrame.width, observed: observed.width)
-        state.floatingDrag?.height.note(target: result.targetFrame.height, observed: observed.height)
+    func anchorRefusedSize(_ result: AXFrameApplyResult, of drag: FloatingDrag) {
+        guard result.writeResult.failureReason == .verificationMismatch,
+              let observed = result.writeResult.observedFrame, state.floatingDrag?.token != drag.token,
+              let entry = controller?.workspaceManager.entry(for: drag.token), entry.mode == .floating,
+              let last = entry.floatingState?.lastFrame,
+              [result.targetFrame, observed].contains(where: {
+                  last.approximatelyEqual(to: $0, tolerance: FrameTolerance.frameWrite)
+              })
+        else { return }
+        let frame = drag.anchored(size: observed.size, actual: observed.size)
+        guard frame != result.targetFrame else { return }
+        writeFloatingFrame(frame, of: drag, followsRefusal: false)
     }
 
     private func settleFloatingDrag() {
