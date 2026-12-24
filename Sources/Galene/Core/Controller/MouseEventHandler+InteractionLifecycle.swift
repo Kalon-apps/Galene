@@ -145,6 +145,7 @@ extension MouseEventHandler {
         }
         if pressedButtons & MouseButton.left.pressedMask == 0 {
             inputTapThread.clearLeftMovePress()
+            inputTapThread.forgetFullScreenPress()
             finishNativeTitleBarDragIfNeeded(button: .left)
         }
         if let button = tapInputs.capturedInteractionButton, pressedButtons & button.pressedMask == 0 {

@@ -340,6 +340,11 @@ extension InputTapThread {
 
     nonisolated func forgetHeldLeftPress() {
         if heldLeftPress != nil { clearLeftMovePress() }
+        forgetFullScreenPress()
+    }
+
+    nonisolated func forgetFullScreenPress() {
+        holdFullScreenPress(nil)
     }
 
     nonisolated func clearLeftMovePress() {

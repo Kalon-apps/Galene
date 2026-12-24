@@ -38,14 +38,18 @@ extension WMController {
         return workspaceManager.activeWorkspaceOrFirst(on: monitor.id)
     }
 
+    func frontmostWindowToken() -> WindowToken? {
+        let frontmostPid = commandHandler.frontmostAppPidProvider?()
+            ?? NSWorkspace.shared.frontmostApplication?.processIdentifier
+        return commandHandler.frontmostFocusedWindowTokenProvider?()
+            ?? frontmostPid.flatMap { axEventHandler.focusedWindowToken(for: $0) }
+    }
+
     func focusedOrFrontmostWindowTokenForAutomation(
         preferFrontmostWhenExternalOrOwnedFocusActive: Bool = false
     ) -> WindowToken? {
         let selectedManagedToken = workspaceManager.selectedManagedToken
-        let frontmostPid = commandHandler.frontmostAppPidProvider?()
-            ?? NSWorkspace.shared.frontmostApplication?.processIdentifier
-        let frontmostToken = commandHandler.frontmostFocusedWindowTokenProvider?()
-            ?? frontmostPid.flatMap { axEventHandler.focusedWindowToken(for: $0) }
+        let frontmostToken = frontmostWindowToken()
         if preferFrontmostWhenExternalOrOwnedFocusActive {
             switch workspaceManager.nativeFocusOwner {
             case .external,

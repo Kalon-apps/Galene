@@ -69,6 +69,38 @@ final class NativeFullScreenReplacementTests: XCTestCase {
         XCTAssertNil(target())
     }
 
+    func testAPressIsForgottenWhenMacOSAlreadyGaveItToTheApp() throws {
+        let fixture = try makeButtonFixture()
+        fixture.handler.pressedMouseButtonsProvider = { 0 }
+        for forget in [
+            { fixture.handler.inputTapThread.forgetHeldLeftPress() }, { fixture.handler.recoverAfterTapDisable() }
+        ] {
+            XCTAssertTrue(try press(at: button.center, fixture))
+            forget()
+            XCTAssertFalse(try send(.leftMouseUp, at: button.center, fixture))
+        }
+    }
+
+    func testTheKeyLeavesTheWindowBehindAloneWhenAnotherAppIsInFront() throws {
+        let fixture = try makeReturnFixture()
+        let manager = fixture.controller.workspaceManager
+        XCTAssertTrue(manager.confirmManagedFocus(
+            fixture.token, in: fixture.base.source, activateWorkspaceOnMonitor: false
+        ))
+        fixture.controller.commandHandler.frontmostAppPidProvider = { getpid() }
+        fixture.controller.commandHandler.frontmostFocusedWindowTokenProvider = {
+            WindowToken(pid: getpid(), windowId: 77)
+        }
+        manager.recordExternalFocus()
+        XCTAssertEqual(fixture.controller.toggleFullScreenInWorkspace(), .notFound)
+        XCTAssertFalse(fixture.covers)
+        XCTAssertTrue(manager.confirmManagedFocus(
+            fixture.token, in: fixture.base.source, activateWorkspaceOnMonitor: false
+        ))
+        XCTAssertEqual(fixture.controller.toggleFullScreenInWorkspace(), .executed)
+        XCTAssertTrue(fixture.covers)
+    }
+
     func testEveryOtherClickGoesToTheApp() throws {
         let fixture = try makeButtonFixture()
         var questions = 0

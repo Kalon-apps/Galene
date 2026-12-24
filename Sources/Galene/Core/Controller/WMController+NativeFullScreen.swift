@@ -19,7 +19,7 @@ extension WMController {
     }
 
     func toggleFullScreenInWorkspace() -> ExternalCommandResult {
-        guard let token = focusedManagedTokenForCommand(), let entry = workspaceManager.entry(for: token) else {
+        guard let token = managedTokenInFront(), let entry = workspaceManager.entry(for: token) else {
             return toggleNativeFullScreenOfUnmanagedWindow() ? .executed : .notFound
         }
         if canCoverDisplay(entry) { return toggleDisplayCover(of: token) ? .executed : .noChange }
@@ -35,6 +35,15 @@ extension WMController {
               let button = fullScreenButtonFrame(window.element), button.contains(location)
         else { return nil }
         return FullScreenButtonPress(token: entry.token, button: button)
+    }
+
+    private func managedTokenInFront() -> WindowToken? {
+        switch workspaceManager.nativeFocusOwner {
+        case .external, .ownedSurface:
+            return frontmostWindowToken()
+        case .managed, .none:
+            return focusedManagedTokenForCommand()
+        }
     }
 
     private func toggleNativeFullScreenOfUnmanagedWindow() -> Bool {
