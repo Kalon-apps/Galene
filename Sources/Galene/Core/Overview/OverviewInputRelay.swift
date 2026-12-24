@@ -7,18 +7,16 @@ import AppKit
 final class OverviewInputRelay {
     static let longestWait: Duration = .seconds(1)
     static let check: Duration = .milliseconds(8)
+    static let doubleClickReach: CGFloat = 8
 
     let destination: pid_t?
     private let environment: OverviewEnvironment
-    private let startedByClick: Bool
     private var pressedKeys: Set<UInt16>
     private var keys: [CGEvent] = []
-    private var clicks: [CGEvent] = []
-    private var press: [CGEvent] = []
-    private var dropsPress = false
-    private var hasSeenPress = false
     private var sendsKeys = false
-    private var sendsClicks = false
+    private var expectsMoreOfTheClick: Bool
+    private var clickLocation: CGPoint?
+    private var doWindowsStand = false
     private var isFinished = false
     private(set) var hasSeenResignation = false
     private var delivery: Task<Void, Never>?
@@ -30,7 +28,7 @@ final class OverviewInputRelay {
         self.destination = destination
         self.environment = environment
         self.pressedKeys = pressedKeys
-        self.startedByClick = startedByClick
+        expectsMoreOfTheClick = startedByClick
         delivery = Task {
             var waited: Duration = .zero
             while !Task.isCancelled, waited < Self.longestWait, !isDestinationInFront {
@@ -54,23 +52,11 @@ final class OverviewInputRelay {
         case .leftMouseDown,
              .rightMouseDown,
              .otherMouseDown:
-            dropsPress = startedByClick && !hasSeenPress && event.clickCount == 2
-            hasSeenPress = true
-            if !dropsPress { hold(event) }
-        case .leftMouseDragged,
-             .rightMouseDragged,
-             .otherMouseDragged:
-            if !press.isEmpty { hold(event) }
-        case .leftMouseUp,
-             .rightMouseUp,
-             .otherMouseUp:
-            guard !press.isEmpty else { return }
-            hold(event)
-            clicks += press
-            press = []
-            if sendsClicks { sendHeldClicks() }
+            if event.clickCount == 1 { clickIsOver() }
+        case .mouseMoved:
+            pointerMoved(to: event.cgEvent?.location)
         case .scrollWheel:
-            if sendsClicks, press.isEmpty { letClicksThrough() }
+            clickIsOver()
         default:
             break
         }
@@ -82,23 +68,18 @@ final class OverviewInputRelay {
     }
 
     func windowsAreInPlace() {
-        sendsClicks = true
-        if !startedByClick || !clicks.isEmpty { sendHeldClicks() }
+        doWindowsStand = true
+        if !expectsMoreOfTheClick { letClicksThrough() }
     }
 
     func finish() {
         isFinished = true
-        clicks += press
-        press = []
-        sendHeldClicks()
     }
 
     func stop() {
         delivery?.cancel()
         letClicksThrough = {}
         keys = []
-        clicks = []
-        press = []
     }
 
     private var isDestinationInFront: Bool {
@@ -106,19 +87,16 @@ final class OverviewInputRelay {
         return hasSeenResignation || environment.frontmostApplicationPID() == destination
     }
 
-    private func hold(_ event: NSEvent) {
-        guard let source = event.cgEvent,
-              let copy = CGEvent(
-                  mouseEventSource: nil, mouseType: source.type, mouseCursorPosition: source.location,
-                  mouseButton: CGMouseButton(rawValue: UInt32(max(0, event.buttonNumber))) ?? .left
-              ) else { return }
-        copy.flags = source.flags
-        for field in [
-            CGEventField.mouseEventClickState, .mouseEventButtonNumber, .mouseEventDeltaX, .mouseEventDeltaY
-        ] {
-            copy.setIntegerValueField(field, value: source.getIntegerValueField(field))
-        }
-        press.append(copy)
+    private func clickIsOver() {
+        expectsMoreOfTheClick = false
+        if doWindowsStand { letClicksThrough() }
+    }
+
+    private func pointerMoved(to location: CGPoint?) {
+        guard let location, expectsMoreOfTheClick else { return }
+        let start = clickLocation ?? location
+        clickLocation = start
+        if hypot(location.x - start.x, location.y - start.y) > Self.doubleClickReach { clickIsOver() }
     }
 
     private func takeKey(_ event: NSEvent) {
@@ -137,12 +115,5 @@ final class OverviewInputRelay {
         let held = keys
         keys = []
         for key in held { environment.postKey(key, destination) }
-    }
-
-    private func sendHeldClicks() {
-        letClicksThrough()
-        let held = clicks
-        clicks = []
-        for click in held { environment.postClick(click) }
     }
 }

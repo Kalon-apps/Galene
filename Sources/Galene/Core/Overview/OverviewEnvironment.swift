@@ -63,7 +63,6 @@ struct OverviewEnvironment {
 
     var wait: (Duration) async -> Void = { try? await Task.sleep(for: $0) }
     var postKey: (CGEvent, pid_t) -> Void = { $0.postToPid($1) }
-    var postClick: (CGEvent) -> Void = { $0.post(tap: .cgSessionEventTap) }
     var onThumbnailCaptureStarted: () -> Void = {}
     var onCachedProjectionRefreshed: (Set<WorkspaceDescriptor.ID>) -> Void = { _ in }
 }

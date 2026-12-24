@@ -85,7 +85,7 @@ final class OverviewClosingTests: XCTestCase {
         XCTAssertEqual(fixture.sentKeys.map(\.pid), [fixture.handles[0][1].pid])
     }
 
-    func testAClickWaitsUntilTheWindowsOfTheOtherWorkspaceStand() async throws {
+    func testAClickWhileTheWindowsStillMoveReachesNoneOfThem() async throws {
         let fixture = try await makeOpenFixture()
         defer { fixture.end() }
         fixture.windowsAreInPlace = false
@@ -94,12 +94,9 @@ final class OverviewClosingTests: XCTestCase {
         XCTAssertTrue(try fixture.mouse(.leftMouseDown, at: CGPoint(x: 300, y: 200)))
         XCTAssertTrue(try fixture.mouse(.leftMouseUp, at: CGPoint(x: 301, y: 200)))
         await fixture.timePasses()
-        XCTAssertTrue(fixture.sentClicks.isEmpty)
+        XCTAssertFalse(fixture.panel.ignoresMouseEvents)
         fixture.windowsAreInPlace = true
         await fixture.timePasses()
-        XCTAssertEqual(fixture.sentClicks.map(\.type), [.leftMouseDown, .leftMouseUp])
-        XCTAssertEqual(fixture.sentClicks.map(\.location.x), [300, 301])
-        XCTAssertEqual(fixture.sentClicks.map(\.overviewTookClicks), [false, false])
         XCTAssertTrue(fixture.panel.ignoresMouseEvents)
     }
 
@@ -114,20 +111,42 @@ final class OverviewClosingTests: XCTestCase {
         XCTAssertTrue(fixture.panel.ignoresMouseEvents)
     }
 
-    func testTheSecondHalfOfADoubleClickDoesNotReachAnotherWindow() async throws {
+    func testTheRestOfTheClosingClickDoesNotReachAnotherWindow() async throws {
         let fixture = try await makeOpenFixture()
         defer { fixture.end() }
         fixture.view.onWindowSelected?(fixture.handles[0][1])
         guard case .closing = fixture.overview.state else { return XCTFail("The click chose a window") }
-        XCTAssertFalse(fixture.panel.ignoresMouseEvents)
         try fixture.mouse(.leftMouseUp, at: CGPoint(x: 10, y: 10))
-        try fixture.mouse(.leftMouseDown, at: CGPoint(x: 10, y: 10), clickCount: 2)
-        try fixture.mouse(.leftMouseUp, at: CGPoint(x: 10, y: 10), clickCount: 2)
-        XCTAssertTrue(fixture.sentClicks.isEmpty)
-        try fixture.mouse(.leftMouseDown, at: CGPoint(x: 700, y: 300))
-        try fixture.mouse(.leftMouseUp, at: CGPoint(x: 700, y: 300))
-        XCTAssertEqual(fixture.sentClicks.map(\.location.x), [700, 700])
-        XCTAssertEqual(fixture.sentClicks.map(\.overviewTookClicks), [false, false])
+        for count: Int64 in 2 ... 4 {
+            XCTAssertTrue(try fixture.mouse(.leftMouseDown, at: CGPoint(x: 11, y: 10), clickCount: count))
+            XCTAssertTrue(try fixture.mouse(.leftMouseDragged, at: CGPoint(x: 90, y: 10), clickCount: count))
+            XCTAssertTrue(try fixture.mouse(.leftMouseUp, at: CGPoint(x: 90, y: 10), clickCount: count))
+            XCTAssertFalse(fixture.panel.ignoresMouseEvents)
+        }
+        fixture.finishAnimation()
+    }
+
+    func testTheNextClickElsewhereBelongsToTheWindowThere() async throws {
+        let fixture = try await makeOpenFixture()
+        defer { fixture.end() }
+        fixture.windowsAreInPlace = false
+        fixture.view.onWindowSelected?(fixture.handles[1][0])
+        try fixture.mouse(.leftMouseUp, at: CGPoint(x: 10, y: 10))
+        try fixture.mouse(.mouseMoved, at: CGPoint(x: 13, y: 12), clickCount: 0)
+        try fixture.mouse(.mouseMoved, at: CGPoint(x: 60, y: 12), clickCount: 0)
+        XCTAssertFalse(fixture.panel.ignoresMouseEvents, "The windows do not stand yet")
+        fixture.windowsAreInPlace = true
+        await fixture.timePasses()
+        XCTAssertTrue(fixture.panel.ignoresMouseEvents)
+
+        fixture.overview.toggle()
+        fixture.finishAnimation()
+        fixture.view.onWindowSelected?(fixture.handles[0][0])
+        try fixture.mouse(.leftMouseUp, at: CGPoint(x: 10, y: 10))
+        try fixture.mouse(.mouseMoved, at: CGPoint(x: 13, y: 12), clickCount: 0)
+        XCTAssertFalse(fixture.panel.ignoresMouseEvents, "A double click may tremble")
+        try fixture.mouse(.leftMouseDown, at: CGPoint(x: 13, y: 12))
+        XCTAssertTrue(fixture.panel.ignoresMouseEvents)
     }
 
     func testTheCoverStaysUntilTheWindowsStand() async throws {
@@ -185,22 +204,6 @@ final class OverviewClosingTests: XCTestCase {
         XCTAssertEqual(fixture.sentKeys.map(\.pid), [1])
     }
 
-    func testADragKeepsItsWayAndAnUnfinishedPressIsHandedOn() async throws {
-        let fixture = try await makeOpenFixture()
-        defer { fixture.end() }
-        fixture.view.onWindowSelected?(fixture.handles[0][1])
-        try fixture.mouse(.leftMouseDown, at: CGPoint(x: 100, y: 100))
-        try fixture.mouse(.leftMouseDragged, at: CGPoint(x: 150, y: 120))
-        try fixture.mouse(.leftMouseUp, at: CGPoint(x: 200, y: 140))
-        XCTAssertEqual(fixture.sentClicks.map(\.type), [.leftMouseDown, .leftMouseDragged, .leftMouseUp])
-        XCTAssertEqual(fixture.sentClicks.map(\.location.x), [100, 150, 200])
-        try fixture.mouse(.leftMouseDown, at: CGPoint(x: 300, y: 300), clickCount: 2)
-        try fixture.mouse(.leftMouseDragged, at: CGPoint(x: 310, y: 300))
-        XCTAssertEqual(fixture.sentClicks.count, 3)
-        fixture.finishAnimation()
-        XCTAssertEqual(fixture.sentClicks.map(\.type).suffix(2), [.leftMouseDown, .leftMouseDragged])
-    }
-
     func testScrollingWhileClosingMovesNothingInTheOverview() async throws {
         let fixture = try await makeOpenFixture()
         defer { fixture.end() }
@@ -230,7 +233,7 @@ final class OverviewClosingTests: XCTestCase {
         XCTAssertTrue(fixture.previews.streams.allSatisfy { $0.stopCount == 0 })
     }
 
-    func testAClickHeldBackDoesNotLandOnTheOverviewThatOpensAgain() async throws {
+    func testNothingFromTheClosingReachesTheOverviewThatOpensAgain() async throws {
         let fixture = try await makeOpenFixture()
         defer { fixture.end() }
         fixture.windowsAreInPlace = false
@@ -239,8 +242,8 @@ final class OverviewClosingTests: XCTestCase {
         try fixture.mouse(.leftMouseUp, at: CGPoint(x: 300, y: 200))
         try fixture.key(kVK_ANSI_A)
         fixture.overview.toggle()
+        fixture.windowsAreInPlace = true
         for _ in 0 ..< 130 { await fixture.timePasses() }
-        XCTAssertTrue(fixture.sentClicks.isEmpty)
         XCTAssertTrue(fixture.sentKeys.isEmpty)
         XCTAssertFalse(fixture.panel.ignoresMouseEvents)
     }

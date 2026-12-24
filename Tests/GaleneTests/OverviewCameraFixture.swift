@@ -85,7 +85,6 @@ final class OverviewCameraFixture {
     private(set) var reactivated: [pid_t] = []
     private(set) var activations = 0
     private(set) var sentKeys: [(code: Int64, isDown: Bool, pid: pid_t)] = []
-    private(set) var sentClicks: [(type: CGEventType, location: CGPoint, overviewTookClicks: Bool)] = []
     private var handleEvent: ((NSEvent) -> NSEvent?)?
     private var waits: [CheckedContinuation<Void, Never>] = []
     private var handoffs: [@MainActor () -> Void] = []
@@ -166,10 +165,6 @@ final class OverviewCameraFixture {
         }
         environment.postKey = { [weak self] event, pid in
             self?.sentKeys.append((event.getIntegerValueField(.keyboardEventKeycode), event.type == .keyDown, pid))
-        }
-        environment.postClick = { [weak self] event in
-            guard let self else { return }
-            sentClicks.append((event.type, event.location, !panel.ignoresMouseEvents))
         }
         environment.notificationCenter = notificationCenter
         environment.schedulePostCloseHandoff = { [weak self] in self?.handoffs.append($0) }
