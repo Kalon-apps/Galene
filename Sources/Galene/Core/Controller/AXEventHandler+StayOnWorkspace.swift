@@ -10,6 +10,8 @@ struct WindowDepartures {
         let token: WindowToken
         let workspaceId: WorkspaceDescriptor.ID
         let time: TimeInterval
+        /// The app may need seconds to quit after its last window, and only then macOS picks another one.
+        var appEnded: TimeInterval?
     }
 
     /// macOS chooses its next app well within this time.
@@ -45,6 +47,13 @@ extension AXEventHandler {
         departures.latest = .init(token: token, workspaceId: workspaceId, time: departures.now())
     }
 
+    /// The first end of the app counts; macOS may tell it twice.
+    func noteAppEnded(pid: pid_t) {
+        guard var latest = departures.latest, latest.token.pid == pid, latest.appEnded == nil else { return }
+        latest.appEnded = departures.now()
+        departures.latest = latest
+    }
+
     /// True when the switch to `entry` was not the user's idea and has been answered by staying.
     func staysInsteadOfFollowing(_ entry: WindowState, source: ActivationEventSource) -> Bool {
         guard let controller, source != .workspaceDidUnhideApplication,
@@ -61,7 +70,9 @@ extension AXEventHandler {
     private func departureLeavingTheUserBehind(_ controller: WMController) -> WindowDepartures.Departure? {
         if let latest = departures.latest, isWorkspaceActive(latest.workspaceId) {
             let age = departures.now() - latest.time
-            if age <= WindowDepartures.window { return departures.secondsSinceUserInput() > age ? latest : nil }
+            let isUntouched = departures.secondsSinceUserInput() > age
+            if age <= WindowDepartures.window { return isUntouched ? latest : nil }
+            if isUntouched, endLeavesNothing(after: latest, controller: controller) { return latest }
         }
         guard let workspaceId = controller.activeWorkspace()?.id,
               let token = controller.workspaceManager.focusSessionSnapshot.lastFocusedByWorkspace[workspaceId],
@@ -72,13 +83,31 @@ extension AXEventHandler {
         return departures.latest
     }
 
-    private func rest(on workspaceId: WorkspaceDescriptor.ID, without departed: WindowToken, controller: WMController) {
+    /// The app of the last window has just ended, and the user is still on the workspace it left empty.
+    private func endLeavesNothing(after departure: WindowDepartures.Departure, controller: WMController) -> Bool {
+        // macOS may activate the next app before it tells that this one has ended.
+        if departure.appEnded == nil, applicationIsTerminatedProvider(departure.token.pid) {
+            noteAppEnded(pid: departure.token.pid)
+        }
+        guard let ended = departures.latest?.appEnded else { return false }
+        return departures.now() - ended <= WindowDepartures.window
+            && controller.activeWorkspace()?.id == departure.workspaceId
+            && windowLeft(on: departure.workspaceId, without: departure.token, controller: controller) == nil
+    }
+
+    private func windowLeft(
+        on workspaceId: WorkspaceDescriptor.ID, without departed: WindowToken, controller: WMController
+    ) -> WindowToken? {
         let manager = controller.workspaceManager
         let left = manager.focusSessionSnapshot.windowFocusHistory + manager.entries(in: workspaceId).map(\.token)
-        let next = left.first { token in
+        return left.first { token in
             guard token != departed, let mode = manager.windowMode(for: token) else { return false }
             return manager.eligibleFocusCandidate(token, in: workspaceId, mode: mode) != nil
         }
+    }
+
+    private func rest(on workspaceId: WorkspaceDescriptor.ID, without departed: WindowToken, controller: WMController) {
+        let next = windowLeft(on: workspaceId, without: departed, controller: controller)
         invalidateActivationObservations()
         if let next {
             controller.focusWindow(next)

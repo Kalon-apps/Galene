@@ -139,6 +139,100 @@ final class StayOnWorkspaceTests: XCTestCase {
         desk.assertFollowed()
     }
 
+    /// An app may need seconds to quit after its last window. That is no reason to be carried off either.
+    func testAnAppThatEndsLongAfterItsWindowStays() async throws {
+        for layout in layouts {
+            for way in Desk.Way.allCases {
+                for delay in [0.65, 3] {
+                    for macOSTellsTheEndFirst in [true, false] {
+                        let desk = try Desk(layout: layout)
+                        defer { desk.stop() }
+                        await desk.closeAndWait(desk.front, by: way, appEndsAfter: delay) {
+                            if !macOSTellsTheEndFirst { desk.macOSActivates(desk.elsewhere) }
+                        }
+                        desk.now += 0.3
+                        if macOSTellsTheEndFirst { desk.macOSActivates(desk.elsewhere) }
+                        desk.assertStayedEmpty()
+                    }
+                }
+            }
+        }
+    }
+
+    func testAPressAfterTheWindowWentIsFollowedAlsoWhenItsAppEndsLater() async throws {
+        for way in Desk.Way.allCases {
+            for (press, delay) in [(0.3, 0.65), (0.3, 3), (2.9, 3), (3.1, 3)] {
+                let desk = try Desk()
+                defer { desk.stop() }
+                let closed = desk.now
+                await desk.closeAndWait(desk.front, by: way, appEndsAfter: delay)
+                desk.now += 0.3
+                desk.lastInput = closed + press
+                desk.macOSActivates(desk.elsewhere)
+                desk.assertFollowed()
+            }
+        }
+    }
+
+    /// An app with two windows here: the first was closed a while ago, the second goes with the app.
+    func testAnAppThatEndsWithItsSecondWindowStays() async throws {
+        for layout in layouts {
+            let desk = try Desk(layout: layout)
+            defer { desk.stop() }
+            let second = desk.addNeighbour(WindowToken(pid: desk.front.pid, windowId: 971_704))
+            await desk.closeAndWait(desk.front, by: .commandW)
+            desk.use(second)
+            desk.now += 3
+            desk.lastInput = desk.now - 0.1
+            desk.appIsEnding(with: second)
+            desk.macOSActivates(desk.elsewhere)
+            desk.assertStayed()
+        }
+    }
+
+    func testAnotherAppEndingDoesNotKeepTheUserHere() async throws {
+        let desk = try Desk()
+        defer { desk.stop() }
+        await desk.closeAndWait(desk.front, by: .commandW)
+        desk.now += 3
+        desk.appEnds(971_699)
+        desk.macOSActivates(desk.elsewhere)
+        desk.assertFollowed()
+    }
+
+    func testTheEndOfAnAppCountsOnlyOnce() async throws {
+        let desk = try Desk()
+        defer { desk.stop() }
+        await desk.closeAndWait(desk.front, by: .commandW, appEndsAfter: 3)
+        desk.now += WindowDepartures.window + 0.1
+        desk.appEnds(desk.front.pid)
+        desk.macOSActivates(desk.elsewhere)
+        desk.assertFollowed()
+    }
+
+    func testAWindowOpenedMeanwhileIsNotTakenForAnEmptyWorkspace() async throws {
+        for layout in layouts {
+            let desk = try Desk(layout: layout)
+            defer { desk.stop() }
+            await desk.closeAndWait(desk.front, by: .commandW, appEndsAfter: 3) {
+                desk.use(desk.addNeighbour())
+            }
+            desk.macOSActivates(desk.elsewhere)
+            desk.assertFollowed()
+        }
+    }
+
+    /// A swipe or the pointer takes the user elsewhere without a press.
+    func testAUserWhoIsElsewhereIsNotPulledBack() async throws {
+        for elsewhere in Desk.Elsewhere.allCases {
+            let desk = try Desk()
+            defer { desk.stop() }
+            await desk.closeAndWait(desk.front, by: .commandW, appEndsAfter: 3) { desk.go(to: elsewhere) }
+            desk.macOSActivates(desk.elsewhere)
+            desk.assertFollowed()
+        }
+    }
+
     func testOnlyAClearAnswerFromMacOSMeansTheWindowIsGone() {
         let token = WindowToken(pid: 1, windowId: 7)
         let info = WindowServerInfo(id: 7, pid: 1, level: 0, frame: .zero)
@@ -153,14 +247,18 @@ final class StayOnWorkspaceTests: XCTestCase {
         private final class Effects { var activated: [pid_t] = [] }
 
         enum Way: CaseIterable { case optionQ, redButton, commandW }
+        enum Elsewhere: CaseIterable { case otherWorkspace, otherDisplay }
 
         let controller: WMController
         let front = WindowToken(pid: 971_601, windowId: 971_701)
         let elsewhere = WindowToken(pid: 971_602, windowId: 971_702)
         let monitor: Monitor
+        let otherMonitor: Monitor
         let shown: WorkspaceDescriptor.ID
         let hidden: WorkspaceDescriptor.ID
+        let other: WorkspaceDescriptor.ID
         var gone: Set<WindowToken> = []
+        private var ended: Set<pid_t> = []
         var now: TimeInterval = 1000
         /// The key press that closed the window.
         var lastInput: TimeInterval = 999.9
@@ -187,12 +285,21 @@ final class StayOnWorkspaceTests: XCTestCase {
                 visibleFrame: CGRect(x: 0, y: 0, width: 1440, height: 860),
                 hasNotch: false, name: "Stay Test"
             )
+            otherMonitor = Monitor(
+                id: .init(displayId: 971_610), displayId: 971_610,
+                frame: CGRect(x: 1440, y: 0, width: 1440, height: 900),
+                visibleFrame: CGRect(x: 1440, y: 0, width: 1440, height: 860),
+                hasNotch: false, name: "Stay Test 2"
+            )
             controller.workspaceManager.applyMonitorConfigurationChange([monitor])
             shown = try XCTUnwrap(WindowAdmissionTestSupport.workspace(
                 named: "91", layoutType: layout, controller: controller
             ))
             hidden = try XCTUnwrap(WindowAdmissionTestSupport.workspace(
                 named: "92", layoutType: layout, controller: controller
+            ))
+            other = try XCTUnwrap(WindowAdmissionTestSupport.workspace(
+                named: "93", layoutType: layout, controller: controller
             ))
             _ = controller.workspaceManager.focusWorkspace(id: shown)
             controller.niriLayoutHandler.enableNiriLayout()
@@ -204,7 +311,7 @@ final class StayOnWorkspaceTests: XCTestCase {
             let handler = controller.axEventHandler
             handler.frontmostApplicationPIDProvider = { [weak self] in self?.frontmost }
             handler.applicationIsHiddenProvider = { _ in false }
-            handler.applicationIsTerminatedProvider = { _ in false }
+            handler.applicationIsTerminatedProvider = { [weak self] in self?.ended.contains($0) == true }
             handler.windowInfoProvider = { _ in nil }
             handler.departures.now = { [weak self] in self?.now ?? 0 }
             handler.departures.secondsSinceUserInput = { [weak self] in self.map { $0.now - $0.lastInput } ?? 0 }
@@ -228,16 +335,41 @@ final class StayOnWorkspaceTests: XCTestCase {
             }
         }
 
-        func addNeighbour() -> WindowToken {
-            let token = WindowToken(pid: 971_603, windowId: 971_703)
+        func addNeighbour(_ token: WindowToken = .init(pid: 971_603, windowId: 971_703)) -> WindowToken {
             track(token, in: shown)
             return token
         }
 
         func quit(_ token: WindowToken) {
             gone.insert(token)
-            controller.axEventHandler.handleAppTerminated(pid: token.pid, frontmostPID: nil)
+            appEnds(token.pid)
+        }
+
+        /// The window is off the screen, and macOS has not told yet that it or its app is gone.
+        func appIsEnding(with token: WindowToken) {
+            gone.insert(token)
+            ended.insert(token.pid)
+            _ = controller.axEventHandler.updateWindowNativeWithdrawalState(true, token: token, requestRefresh: false)
+        }
+
+        func appEnds(_ pid: pid_t) {
+            ended.insert(pid)
+            XCTAssertTrue(controller.eventIntake.enqueue(.application(.terminated(pid: pid, frontmostPID: frontmost))))
             drain()
+        }
+
+        func use(_ token: WindowToken) {
+            _ = controller.workspaceManager.setManagedFocus(token, in: shown, onMonitor: monitor.id)
+        }
+
+        func go(to elsewhere: Elsewhere) {
+            switch elsewhere {
+            case .otherWorkspace: _ = controller.workspaceManager.focusWorkspace(id: other)
+            case .otherDisplay:
+                controller.workspaceManager.applyMonitorConfigurationChange([monitor, otherMonitor])
+                _ = controller.workspaceManager.setInteractionMonitor(otherMonitor.id)
+                XCTAssertEqual(visible, shown)
+            }
         }
 
         func close(_ token: WindowToken) {
@@ -283,7 +415,12 @@ final class StayOnWorkspaceTests: XCTestCase {
         }
 
         /// As with a real window: macOS reports it gone, and Galene keeps its place until the wait is over.
-        func closeAndWait(_ token: WindowToken, by way: Way, meanwhile: () -> Void) async {
+        /// Its app ends the given time after the window; without one only Option+Q ends it, and at once.
+        func closeAndWait(
+            _ token: WindowToken, by way: Way, appEndsAfter delay: TimeInterval? = nil,
+            meanwhile: () -> Void = {}
+        ) async {
+            let closed = now
             let manager = controller.workspaceManager
             manager.setManagedReplacementMetadata(
                 ManagedReplacementMetadata(
@@ -299,12 +436,17 @@ final class StayOnWorkspaceTests: XCTestCase {
             await controller.axEventHandler.lifecycleQueries.task?.value
             XCTAssertNotNil(manager.entry(for: token), "\(way) must wait like every other way")
             XCTAssertTrue(askedToQuit.isEmpty)
-            meanwhile()
+            if delay == nil { meanwhile() }
             await controller.axEventHandler.awaitPendingManagedReplacementBursts(for: [token.pid])
             now += 0.15
             XCTAssertNil(manager.entry(for: token), "\(way)")
             drain()
-            await finishClosing(token, by: way)
+            guard let delay else { return await finishClosing(token, by: way) }
+            if way == .optionQ { await controller.windowCloser.running[token.pid]?.value }
+            now = closed + delay
+            ended.insert(token.pid)
+            meanwhile()
+            quit(token)
         }
 
         func macOSActivates(_ token: WindowToken) {
