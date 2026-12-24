@@ -87,6 +87,8 @@ floating = {
 },
 ```
 
+Both numbers go from 20 to 100. Windows that float by themselves, such as dialogs, keep their own size.
+
 ### Full screen that stays in its workspace
 
 macOS puts a full screen window into a space of its own, outside your workspaces. *Full Screen in Workspace* fills the whole display instead, without gaps, border or tab rail, and the window stays in its workspace: switch away and back and it is still there. Use it again and the window is back in its place, tiled or floating. Choose a key for it in Settings → Hotkeys.
@@ -106,8 +108,6 @@ fullScreen = {
 ```
 
 In the splitting layout, another tiled window that opens or takes the focus ends the full screen; floating windows and dialogs lie in front of it. In the scrolling layout it stays in the strip. `galenectl query windows --fields window-id,display,covers-display` tells which window is in front in this way.
-
-Both numbers go from 20 to 100. Windows that float by themselves, such as dialogs, keep their own size.
 
 ## Settings
 
