@@ -34,6 +34,7 @@ final class OverviewFocusSession {
     var pendingFocusTargetWindow: WindowHandle?
     var pendingPostCloseHandoffValidity: PostCloseHandoffValidity?
     private var postCloseHandoffGeneration: UInt64 = 0
+    private var selectionAtHandover: WindowToken?
 
     init(
         wmController: WMController,
@@ -54,11 +55,15 @@ final class OverviewFocusSession {
     private var hasHandedOver = false
 
     func completeCloseTransition(targetWindow: WindowHandle?, close: () -> Void) {
-        let isDone = hasHandedOver
+        let isRepeated = hasHandedOver
         hasHandedOver = false
-        let handoff = isDone ? nil : resolveHandoff(targetWindow: targetWindow)
-        let validity = pendingPostCloseHandoffValidity ?? currentPostCloseHandoffValidity()
-        let generation = isDone ? postCloseHandoffGeneration : advancePostCloseHandoffGeneration()
+        let handoff = isRepeated
+            ? handoffIfNobodyHasTheKeyboard(targetWindow: targetWindow)
+            : resolveHandoff(targetWindow: targetWindow)
+        let validity = (isRepeated ? nil : pendingPostCloseHandoffValidity) ?? currentPostCloseHandoffValidity()
+        let generation = isRepeated && handoff == nil
+            ? postCloseHandoffGeneration
+            : advancePostCloseHandoffGeneration()
 
         close()
 
@@ -67,8 +72,24 @@ final class OverviewFocusSession {
         }
     }
 
+    private func handoffIfNobodyHasTheKeyboard(targetWindow: WindowHandle?) -> PostCloseHandoff? {
+        guard environment.frontmostApplicationPID() == environment.currentProcessID(),
+              let workspaceManager = wmController?.workspaceManager
+        else { return nil }
+        let selected = workspaceManager.selectedManagedToken
+        if pendingDismissReason == .workspaceActivation {
+            guard let selected, let workspaceId = workspaceManager.workspace(for: selected),
+                  workspaceManager.visibleWorkspaceIds().contains(workspaceId)
+            else { return nil }
+            return workspaceManager.handle(for: selected).map(PostCloseHandoff.focusWindow)
+        }
+        guard selected == selectionAtHandover || selected == targetWindow?.id else { return nil }
+        return resolveHandoff(targetWindow: targetWindow)
+    }
+
     func handOver(targetWindow: WindowHandle?) {
         hasHandedOver = true
+        selectionAtHandover = wmController?.workspaceManager.selectedManagedToken
         let generation = advancePostCloseHandoffGeneration()
         guard let handoff = resolveHandoff(targetWindow: targetWindow),
               let validity = pendingPostCloseHandoffValidity ?? currentPostCloseHandoffValidity()

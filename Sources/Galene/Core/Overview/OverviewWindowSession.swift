@@ -159,7 +159,10 @@ final class OverviewWindowSession {
     }
 
     func setInputPassesThrough(_ passes: Bool) {
-        for window in windows { register(window, passingInput: passes) }
+        for window in windows {
+            window.takesKeyboard = !passes
+            register(window, passingInput: passes)
+        }
     }
 
     private func register(_ window: OverviewWindow, passingInput: Bool = false) {

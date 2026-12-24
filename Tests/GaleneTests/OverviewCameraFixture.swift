@@ -222,6 +222,11 @@ final class OverviewCameraFixture {
         return handleEvent?(try XCTUnwrap(NSEvent(cgEvent: event))) == nil
     }
 
+    func select(_ handle: WindowHandle) {
+        let manager = controller.workspaceManager
+        _ = manager.setManagedFocus(handle.id, in: manager.workspace(for: handle.id)!)
+    }
+
     var layers: OverviewLayerRenderer {
         view.layerRenderer
     }

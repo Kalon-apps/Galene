@@ -53,7 +53,7 @@ final class OverviewWindow: NSPanel {
 
         super.init(
             contentRect: monitor.frame,
-            styleMask: [.borderless],
+            styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
         )
@@ -170,8 +170,10 @@ final class OverviewWindow: NSPanel {
         if !isCovering { overlayView.layerRenderer.hideSurface() }
     }
 
+    var takesKeyboard = true
+
     override var canBecomeKey: Bool {
-        true
+        takesKeyboard
     }
 
     override var canBecomeMain: Bool {

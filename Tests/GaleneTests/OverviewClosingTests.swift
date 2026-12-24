@@ -204,6 +204,74 @@ final class OverviewClosingTests: XCTestCase {
         XCTAssertEqual(fixture.sentKeys.map(\.pid), [1])
     }
 
+    func testTheOverviewNeverBringsGaleneBackToTheFrontWhileItCloses() async throws {
+        let fixture = try await makeOpenFixture()
+        defer { fixture.end() }
+        XCTAssertTrue(fixture.panel.styleMask.contains(.nonactivatingPanel))
+        XCTAssertTrue(fixture.panel.canBecomeKey)
+        XCTAssertEqual(fixture.activations, 1)
+        XCTAssertTrue(try fixture.key(kVK_ANSI_A))
+        XCTAssertEqual(fixture.overview.input.searchQuery, "a")
+        fixture.view.onWindowSelected?(fixture.handles[0][1])
+        XCTAssertFalse(fixture.panel.canBecomeKey, "A press on it would take the keyboard from the window")
+        fixture.overview.toggle()
+        XCTAssertTrue(fixture.panel.canBecomeKey)
+        XCTAssertEqual(fixture.activations, 2)
+    }
+
+    func testTheChosenWindowGetsTheKeyboardAgainIfGaleneIsInFrontAtTheEnd() async throws {
+        for galeneIsInFront in [true, false] {
+            let fixture = try await makeOpenFixture()
+            defer { fixture.end() }
+            let target = fixture.handles[0][1]
+            fixture.view.onWindowSelected?(target)
+            fixture.handOver()
+            fixture.notificationCenter.post(name: NSApplication.didResignActiveNotification, object: nil)
+            fixture.frontmost = galeneIsInFront ? 1 : target.pid
+            fixture.finishAnimation()
+            XCTAssertFalse(fixture.overview.isOpen)
+            fixture.handOver()
+            XCTAssertEqual(fixture.focused.count, galeneIsInFront ? 2 : 1)
+            XCTAssertTrue(fixture.focused.allSatisfy { $0 === target })
+        }
+    }
+
+    func testTheAppFromBeforeIsBroughtBackAgainIfGaleneIsInFrontAtTheEnd() async throws {
+        let fixture = try await makeOpenFixture()
+        defer { fixture.end() }
+        fixture.overview.dismiss(reason: .cancel, animated: true)
+        fixture.handOver()
+        fixture.frontmost = 1
+        fixture.finishAnimation()
+        fixture.handOver()
+        XCTAssertEqual(fixture.reactivated, [4_000, 4_000])
+    }
+
+    func testAWindowOfTheChosenWorkspaceGetsTheKeyboardIfGaleneIsInFrontAtTheEnd() async throws {
+        let fixture = try await makeOpenFixture()
+        defer { fixture.end() }
+        let window = fixture.handles[1][0]
+        fixture.overview.activateWorkspace(fixture.workspaceIds[1])
+        fixture.select(window)
+        fixture.handOver()
+        fixture.frontmost = 1
+        fixture.finishAnimation()
+        fixture.handOver()
+        XCTAssertTrue(fixture.focused.elementsEqual([window], by: ===))
+    }
+
+    func testAWindowFocusedWhileClosingKeepsTheKeyboard() async throws {
+        let fixture = try await makeOpenFixture()
+        defer { fixture.end() }
+        fixture.overview.input.selectAndActivateWindow(fixture.handles[0][1])
+        fixture.handOver()
+        fixture.select(fixture.handles[0][0])
+        fixture.frontmost = 1
+        fixture.finishAnimation()
+        fixture.handOver()
+        XCTAssertEqual(fixture.focused.count, 1)
+    }
+
     func testScrollingWhileClosingMovesNothingInTheOverview() async throws {
         let fixture = try await makeOpenFixture()
         defer { fixture.end() }
