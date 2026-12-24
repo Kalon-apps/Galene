@@ -4,7 +4,7 @@
 
 A tiling window manager for the Mac. It puts your windows side by side, so you don't have to arrange them.
 
-Galene is Greek for a calm sea. A window is only shown once everything is in its place, so nothing jumps around when an app opens or closes.
+Galene is Greek for a calm sea.
 
 It is a changed version of [OmniWM](https://github.com/OmniNull/OmniWM) 0.9.6 by OmniNull and contributors. They did not make this version and do not support it, so please don't send them questions or bug reports about it. It also has nothing to do with the video conferencing server that is called Galène.
 
@@ -68,7 +68,8 @@ Coming from OmniWM? Copy your `settings.luau` and change `omniLayout` to `galene
 
 The changes were made from December 2026 on. The Git history has the date of each one.
 
-- **Calm opening and closing.** A new window appears when its place is ready and its content is drawn, and the others make room for it together.
+- **Closing ends the app.** `close-focused-window` closes the window in front and, when it was the last one, also ends its app. When the last window of a workspace goes away, you stay on that workspace.
+- **A little quicker.** A new window gets its place without waiting until its app has been searched for other windows. Galene also needs less memory. How windows move and look is as in OmniWM.
 - **Less in it.** The workspace bar, OmniShell and its widgets, the Dynamic Island, the Hidden Bar, the menu bar icon, the command palette with launcher and clipboard history, Menu Anywhere, app themes, Keep Awake, the drop-down terminal, and the community, welcome and update pages are gone. It never looks for new versions.
 - **Made to work with a bar by someone else.** `galenectl subscribe workspace-bar,windows-changed,layout-changed` reports every window that opens, moves, closes or gets the keyboard. The list for bars has one entry per app, always shows empty workspaces and leaves out the apps in `workspaceBar.excludedBundleIDs`.
 - **Its own name.** App, command, folders and the name used in scripts are all new, so the settings of the two never mix.
