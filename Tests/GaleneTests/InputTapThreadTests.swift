@@ -457,3 +457,15 @@ final class InputTapThreadTests: XCTestCase {
         InputControllerTestSupport.controller(for: self)
     }
 }
+
+extension InputTapThread {
+    func evaluateTap(type: CGEventType, event: CGEvent) -> CGEvent? {
+        evaluateTap(type: type, event: event) { XCTFail("Unexpected press at \($0.location)") }
+    }
+}
+
+extension MouseEventHandler {
+    static func processTap(type: CGEventType, event: CGEvent) -> CGEvent? {
+        processTap(type: type, event: event) { XCTFail("Unexpected press at \($0.location)") }
+    }
+}

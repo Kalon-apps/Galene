@@ -73,11 +73,12 @@ final class MouseMoveModifierTests: XCTestCase {
                 let down = try event(.leftMouseDown, at: fixture.startFrame.center, on: fixture.moved)
                 down.flags = [.maskAlternate, .maskAlphaShift]
                 XCTAssertNil(tap.evaluateTap(type: .leftMouseDown, event: down))
-                XCTAssertEqual(fixture.handler.state.activeInteractionSource, .mouse(.left))
-                XCTAssertTrue(fixture.handler.state.isMoving)
+                XCTAssertFalse(fixture.handler.state.isMoving)
                 let target = fixture.targetFrame.center
                 let drag = try event(.leftMouseDragged, at: target, on: fixture.target)
                 XCTAssertNil(tap.evaluateTap(type: .leftMouseDragged, event: drag))
+                XCTAssertEqual(fixture.handler.state.activeInteractionSource, .mouse(.left))
+                XCTAssertTrue(fixture.handler.state.isMoving)
                 fixture.controller.eventIntake.drainNow()
                 let frames = try fixture.projection().frameChanges.filter { $0.token == fixture.moved }.map(\.frame)
                 XCTAssertEqual(frames, [fixture.expectedFloatingFrame(at: fixture.targetTouch)])
@@ -190,13 +191,19 @@ final class MouseMoveModifierTests: XCTestCase {
             try withMoveTap(kind) { fixture, tap in
                 let down = try event(.leftMouseDown, at: fixture.startFrame.center, on: fixture.moved)
                 down.flags = .maskAlternate
+                let nudge = CGPoint(x: fixture.startFrame.midX + 8, y: fixture.startFrame.midY)
+                let drag = try event(.leftMouseDragged, at: nudge, on: fixture.moved)
                 XCTAssertNil(tap.evaluateTap(type: .leftMouseDown, event: down))
+                XCTAssertNil(tap.evaluateTap(type: .leftMouseDragged, event: drag))
+                XCTAssertTrue(fixture.handler.state.isMoving)
                 fixture.handler.pressedMouseButtonsProvider = { 0 }
                 fixture.handler.recoverAfterTapDisable()
                 XCTAssertNil(tap.filterSnapshot.activeCapture)
                 XCTAssertFalse(fixture.handler.state.isMoving)
                 fixture.handler.pressedMouseButtonsProvider = { MouseEventHandler.MouseButton.left.pressedMask }
                 XCTAssertNil(tap.evaluateTap(type: .leftMouseDown, event: down))
+                XCTAssertNil(tap.evaluateTap(type: .leftMouseDragged, event: drag))
+                XCTAssertTrue(fixture.handler.state.isMoving)
                 fixture.handler.discardNativeTitleBarDrag(for: fixture.moved)
                 XCTAssertFalse(fixture.handler.state.isMoving)
                 let up = try event(.leftMouseUp, at: fixture.startFrame.center, on: fixture.moved)
@@ -205,6 +212,91 @@ final class MouseMoveModifierTests: XCTestCase {
                 XCTAssertNil(tap.filterSnapshot.activeCapture)
                 XCTAssertEqual(fixture.order(), [[fixture.moved], [fixture.target]])
             }
+        }
+    }
+
+    func testAClickWithoutADragReachesTheAppUnchanged() throws {
+        for kind in TrackpadWindowMoveFrameTests.MoveKind.allCases {
+            try withMoveTap(kind) { fixture, tap in
+                let point = fixture.startFrame.center
+                for clickCount: Int64 in [1, 2] {
+                    let down = try event(.leftMouseDown, at: point, on: fixture.moved)
+                    down.flags = [.maskAlternate, .maskAlphaShift]
+                    down.setIntegerValueField(.mouseEventClickState, value: clickCount)
+                    down.setIntegerValueField(.mouseEventNumber, value: 40 + clickCount)
+                    let jitter = try event(.leftMouseDragged, at: CGPoint(x: point.x + 2, y: point.y), on: fixture.moved)
+                    let up = try event(.leftMouseUp, at: CGPoint(x: point.x + 2, y: point.y), on: fixture.moved)
+                    var returned: [CGEvent] = []
+                    let before = fixture.controller.userActionCount
+
+                    XCTAssertNil(tap.evaluateTap(type: .leftMouseDown, event: down) { returned.append($0) })
+                    XCTAssertNil(tap.evaluateTap(type: .leftMouseDragged, event: jitter) { returned.append($0) })
+                    XCTAssertTrue(returned.isEmpty)
+                    XCTAssertFalse(fixture.handler.state.isMoving)
+                    XCTAssertTrue(tap.evaluateTap(type: .leftMouseUp, event: up) { returned.append($0) } === up)
+
+                    let press = try XCTUnwrap(returned.first)
+                    XCTAssertEqual(returned.count, 1)
+                    XCTAssertEqual(press.type, .leftMouseDown)
+                    XCTAssertEqual(press.location, down.location)
+                    XCTAssertEqual(press.flags, down.flags)
+                    XCTAssertEqual(press.getIntegerValueField(.mouseEventClickState), clickCount)
+                    XCTAssertEqual(press.getIntegerValueField(.mouseEventNumber), 40 + clickCount)
+                    XCTAssertEqual(MouseEventHandler.eventWindowIdUnderPointer(press), fixture.moved.windowId)
+                    XCTAssertNil(tap.heldLeftPress)
+                    XCTAssertNil(tap.filterSnapshot.activeCapture)
+                    fixture.controller.eventIntake.drainNow()
+                    XCTAssertEqual(fixture.controller.userActionCount, before + 1)
+                    XCTAssertFalse(fixture.handler.state.isMoving)
+                    XCTAssertEqual(fixture.order(), [[fixture.moved], [fixture.target]])
+                }
+            }
+        }
+    }
+
+    func testAPressThatCanNoLongerMoveGoesToTheAppWithItsDrag() throws {
+        for kind in TrackpadWindowMoveFrameTests.MoveKind.allCases {
+            try withMoveTap(kind) { fixture, tap in
+                let down = try event(.leftMouseDown, at: fixture.startFrame.center, on: fixture.moved)
+                down.flags = .maskAlternate
+                let drag = try event(.leftMouseDragged, at: fixture.targetFrame.center, on: fixture.target)
+                let up = try event(.leftMouseUp, at: fixture.targetFrame.center, on: fixture.target)
+                var returned: [CGEvent] = []
+                XCTAssertNil(tap.evaluateTap(type: .leftMouseDown, event: down) { returned.append($0) })
+                fixture.controller.settings.gestures.mouseMoveModifier = .off
+
+                XCTAssertTrue(tap.evaluateTap(type: .leftMouseDragged, event: drag) { returned.append($0) } === drag)
+                XCTAssertEqual(returned.map(\.location), [down.location])
+                XCTAssertTrue(tap.evaluateTap(type: .leftMouseUp, event: up) { returned.append($0) } === up)
+                XCTAssertEqual(returned.count, 1)
+                fixture.controller.eventIntake.drainNow()
+                XCTAssertFalse(fixture.handler.state.isMoving)
+                XCTAssertNil(tap.filterSnapshot.activeCapture)
+                XCTAssertEqual(fixture.order(), [[fixture.moved], [fixture.target]])
+            }
+        }
+    }
+
+    func testAHeldPressIsForgottenWhenItsReleaseIsLostOrTheScreenLocks() throws {
+        try withMoveTap(.dwindle) { fixture, tap in
+            let down = try event(.leftMouseDown, at: fixture.startFrame.center, on: fixture.moved)
+            down.flags = .maskAlternate
+            let up = try event(.leftMouseUp, at: fixture.startFrame.center, on: fixture.moved)
+            XCTAssertNil(tap.evaluateTap(type: .leftMouseDown, event: down))
+            fixture.handler.pressedMouseButtonsProvider = { 0 }
+            fixture.handler.recoverAfterTapDisable()
+            XCTAssertNil(tap.heldLeftPress)
+            XCTAssertTrue(tap.evaluateTap(type: .leftMouseUp, event: up) === up)
+
+            fixture.handler.pressedMouseButtonsProvider = { MouseEventHandler.MouseButton.left.pressedMask }
+            XCTAssertNil(tap.evaluateTap(type: .leftMouseDown, event: down))
+            tap.updateFilterSnapshot { $0.isInputSuppressed = true }
+            XCTAssertNil(tap.evaluateTap(type: .leftMouseUp, event: up))
+            XCTAssertNil(tap.heldLeftPress)
+            tap.updateFilterSnapshot { $0.isInputSuppressed = false }
+            down.flags = []
+            XCTAssertTrue(tap.evaluateTap(type: .leftMouseDown, event: down) === down)
+            XCTAssertTrue(tap.evaluateTap(type: .leftMouseUp, event: up) === up)
         }
     }
 

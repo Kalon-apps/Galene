@@ -146,7 +146,7 @@ extension MouseEventHandler {
         return annotatedMoveTapInstalled
     }
 
-    nonisolated static let sessionTapCallback: CGEventTapCallBack = { _, type, event, _ in
+    nonisolated static let sessionTapCallback: CGEventTapCallBack = { proxy, type, event, _ in
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             InputTapHealth.recordTapDisabled(mouse: true, byTimeout: type == .tapDisabledByTimeout)
             if let tap = MouseEventHandler._instance?.inputTapThread.sessionTap {
@@ -159,9 +159,8 @@ extension MouseEventHandler {
         }
         if type == .leftMouseUp || type == .rightMouseUp { SyntheticClickAcknowledgement.observe(event) }
 
-        guard let evaluated = MouseEventHandler.processTap(type: type, event: event) else {
-            return nil
-        }
+        let evaluated = MouseEventHandler.processTap(type: type, event: event) { $0.tapPostEvent(proxy) }
+        guard let evaluated else { return nil }
 
         return Unmanaged.passUnretained(evaluated)
     }
@@ -234,9 +233,11 @@ extension MouseEventHandler {
         state.eventTapRunLoop = nil
     }
 
-    nonisolated static func processTap(type: CGEventType, event: CGEvent) -> CGEvent? {
+    nonisolated static func processTap(
+        type: CGEventType, event: CGEvent, handBack: (CGEvent) -> Void
+    ) -> CGEvent? {
         guard let handler = MouseEventHandler._instance else { return event }
-        let result = handler.inputTapThread.evaluateTap(type: type, event: event)
+        let result = handler.inputTapThread.evaluateTap(type: type, event: event, handBack: handBack)
         switch type {
         case .leftMouseDown,
              .leftMouseUp,
@@ -267,7 +268,7 @@ extension MouseEventHandler {
         event: CGEvent,
         isMainThread _: Bool = Thread.isMainThread
     ) -> Bool {
-        processTap(type: type, event: event) == nil
+        processTap(type: type, event: event, handBack: { _ in }) == nil
     }
 
     func dispatchAuthoritativeTap(

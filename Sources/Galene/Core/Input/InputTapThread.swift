@@ -18,6 +18,9 @@ final class InputTapThread: @unchecked Sendable {
 
     private let filterLock = OSAllocatedUnfairLock(initialState: TapFilterSnapshot())
     private let touchCountLock = OSAllocatedUnfairLock(initialState: TouchCountProviderBox())
+    private let heldLeftPressLock = OSAllocatedUnfairLock<CGEvent?>(uncheckedState: nil)
+
+    static let moveDragDistance: CGFloat = 4
 
     var touchCountProvider: (@Sendable () -> Int)? {
         get { touchCountLock.withLock { $0.provider } }
@@ -103,7 +106,9 @@ final class InputTapThread: @unchecked Sendable {
 }
 
 extension InputTapThread {
-    nonisolated func evaluateTap(type: CGEventType, event: CGEvent) -> CGEvent? {
+    nonisolated func evaluateTap(
+        type: CGEventType, event: CGEvent, handBack: (CGEvent) -> Void
+    ) -> CGEvent? {
         let snap = filterSnapshot
         if snap.isInputSuppressed {
             if snap.activeCapture?.isMove == true {
@@ -138,7 +143,7 @@ extension InputTapThread {
         case .leftMouseDown,
              .leftMouseDragged,
              .leftMouseUp:
-            return evaluateLeftMouse(type: type, event: event, snap: snap)
+            return evaluateLeftMouse(type: type, event: event, snap: snap, handBack: handBack)
 
         case .rightMouseDown,
              .rightMouseDragged,
@@ -161,8 +166,12 @@ extension InputTapThread {
     private nonisolated func evaluateLeftMouse(
         type: CGEventType,
         event: CGEvent,
-        snap: TapFilterSnapshot
+        snap: TapFilterSnapshot,
+        handBack: (CGEvent) -> Void
     ) -> CGEvent? {
+        if type != .leftMouseDown, let press = heldLeftPress {
+            return resolveHeldLeftPress(press, with: event, type: type, handBack: handBack)
+        }
         let location = ScreenCoordinateSpace.toAppKit(point: event.location)
         switch type {
         case .leftMouseDown:
@@ -247,7 +256,37 @@ extension InputTapThread {
         }
     }
 
+    nonisolated var heldLeftPress: CGEvent? {
+        heldLeftPressLock.withLockUnchecked { $0 }
+    }
+
+    private nonisolated func holdLeftPress(_ press: CGEvent?) {
+        heldLeftPressLock.withLockUnchecked { $0 = press }
+    }
+
+    private nonisolated func resolveHeldLeftPress(
+        _ press: CGEvent, with event: CGEvent, type: CGEventType, handBack: (CGEvent) -> Void
+    ) -> CGEvent? {
+        let distance = hypot(event.location.x - press.location.x, event.location.y - press.location.y)
+        if distance >= Self.moveDragDistance {
+            holdLeftPress(nil)
+            if captureModifierMove(of: press) {
+                updateFilterSnapshot { $0.fusionDoubleClickArmedAt = nil }
+                return evaluateLeftMouse(type: type, event: event, snap: filterSnapshot, handBack: handBack)
+            }
+        } else if type == .leftMouseDragged {
+            return nil
+        }
+        clearLeftMovePress()
+        let location = ScreenCoordinateSpace.toAppKit(point: press.location)
+        if let returned = passLeftMouseDown(press, location: location, snap: filterSnapshot) {
+            handBack(returned)
+        }
+        return evaluateLeftMouse(type: type, event: event, snap: filterSnapshot, handBack: handBack)
+    }
+
     nonisolated func clearLeftMovePress() {
+        holdLeftPress(nil)
         updateFilterSnapshot {
             if $0.activeCapture == .leftMove { $0.activeCapture = nil }
         }
@@ -349,15 +388,26 @@ extension InputTapThread {
         return DispatchQueue.main.sync { MainActor.assumeIsolated(action) }
     }
 
-    private nonisolated func captureModifierMove(
+    private nonisolated func canModifierMove(
         at location: CGPoint, modifiers: CGEventFlags, windowId: Int?
     ) -> Bool {
         evaluateOnMain {
             guard let handler = MouseEventHandler._instance else { return false }
             if handler.isCapturingPerformance { handler.recordCGEvent(.leftMouseDown) }
-            return handler.beginModifierMouseInteraction(
+            return handler.modifierMouseTarget(
                 .left, at: location, modifiers: modifiers, windowIdUnderPointer: windowId
-            )
+            ) != nil
+        }
+    }
+
+    private nonisolated func captureModifierMove(of press: CGEvent) -> Bool {
+        let location = ScreenCoordinateSpace.toAppKit(point: press.location)
+        let modifiers = press.flags
+        let windowId = MouseEventHandler.eventWindowIdUnderPointer(press)
+        return evaluateOnMain {
+            MouseEventHandler._instance?.beginModifierMouseInteraction(
+                .left, at: location, modifiers: modifiers, windowIdUnderPointer: windowId
+            ) ?? false
         }
     }
 }
@@ -408,20 +458,29 @@ extension InputTapThread {
         location: CGPoint,
         snap: TapFilterSnapshot
     ) -> CGEvent? {
+        clearLeftMovePress()
+        let flags = event.flags
+        if let modifier = snap.leftPress?.move, !modifier.isEmpty,
+           MouseEventHandler.modifierFlagsMatch(flags, required: modifier),
+           canModifierMove(
+               at: location, modifiers: flags, windowId: MouseEventHandler.eventWindowIdUnderPointer(event)
+           ), let press = event.copy()
+        {
+            holdLeftPress(press)
+            updateFilterSnapshot { $0.activeCapture = .leftMove }
+            return nil
+        }
+        return passLeftMouseDown(event, location: location, snap: snap)
+    }
+
+    private nonisolated func passLeftMouseDown(
+        _ event: CGEvent,
+        location: CGPoint,
+        snap: TapFilterSnapshot
+    ) -> CGEvent? {
         let flags = event.flags
         let clickCount = event.getIntegerValueField(.mouseEventClickState)
         if let press = snap.leftPress {
-            if !press.move.isEmpty, MouseEventHandler.modifierFlagsMatch(flags, required: press.move),
-               captureModifierMove(
-                   at: location, modifiers: flags, windowId: MouseEventHandler.eventWindowIdUnderPointer(event)
-               )
-            {
-                updateFilterSnapshot {
-                    $0.activeCapture = .leftMove
-                    $0.fusionDoubleClickArmedAt = nil
-                }
-                return nil
-            }
             if MouseEventHandler.asksAboutFusionDoubleClick(
                 clickCount: clickCount, flags: flags, armedAt: press.armedAt, location: location
             ) {
