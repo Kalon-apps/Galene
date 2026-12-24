@@ -67,6 +67,8 @@ struct SettingsDetailView: View {
             DiagnosticsSettingsTab(controller: controller)
         case .advanced:
             AdvancedSettingsPage(settings: settings)
+        case .about:
+            AboutSettingsPage()
         }
     }
 }

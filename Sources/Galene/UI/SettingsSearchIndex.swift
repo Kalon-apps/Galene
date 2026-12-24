@@ -337,6 +337,7 @@ extension SettingsSearchIndex {
         case .windowSwitcher: ["alt-tab", "command-tab", "option-tab", "app switcher", "previews"]
         case .hotkeys: ["hotkeys", "keyboard", "shortcuts", "hyper", "commands", "pause", "prefix", "mode key"]
         case .advanced: ["config", "luau", "luau", "ipc", "cli", "terminal"]
+        case .about: ["galene", "version", "build", "license", "source code", "credits", "thanks"]
         default: [section.rawValue]
         }
     }

@@ -17,7 +17,7 @@ struct SettingsSidebar: View {
                 ForEach(SettingsSectionGroup.allCases) { group in
                     Section(group.displayName) {
                         ForEach(group.sections) { section in
-                            Label(section.displayName, systemImage: section.icon)
+                            Label { Text(section.displayName) } icon: { icon(for: section) }
                                 .badge(badge(for: section))
                                 .tag(section)
                         }
@@ -45,6 +45,15 @@ struct SettingsSidebar: View {
         .searchable(text: $navigation.searchText, placement: .sidebar, prompt: Text("Search settings"))
         .searchFocused($isSearchFocused)
         .onAppear { isSearchFocused = true }
+    }
+
+    @ViewBuilder
+    private func icon(for section: SettingsSection) -> some View {
+        if section == .about, let mark = OwnPicture.mark("galene") {
+            Image(nsImage: mark).resizable().scaledToFit().frame(width: 18, height: 18)
+        } else {
+            Image(systemName: section.icon)
+        }
     }
 
     private func badge(for section: SettingsSection) -> Text? {

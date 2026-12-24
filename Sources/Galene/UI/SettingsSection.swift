@@ -6,7 +6,7 @@ import SwiftUI
 enum SettingsSection: String, CaseIterable, Identifiable {
     case general, appearance
     case workspaces, layouts, monitors, appRules, overview, windowSwitcher
-    case hotkeys, mouseTrackpad, diagnostics, advanced
+    case hotkeys, mouseTrackpad, diagnostics, advanced, about
 
     var id: String {
         rawValue
@@ -110,6 +110,12 @@ enum SettingsSection: String, CaseIterable, Identifiable {
                 "slider.horizontal.3",
                 "Configuration files, scripting, and command-line tools."
             )
+        case .about:
+            Presentation(
+                "About",
+                "info.circle",
+                "What Galene is, and whose work it is based on."
+            )
         }
     }
 }
@@ -134,7 +140,7 @@ enum SettingsSectionGroup: String, CaseIterable, Identifiable {
         case .app: [.general, .appearance]
         case .windows: [.workspaces, .layouts, .monitors, .appRules, .overview, .windowSwitcher]
         case .input: [.hotkeys, .mouseTrackpad]
-        case .support: [.diagnostics, .advanced]
+        case .support: [.diagnostics, .advanced, .about]
         }
     }
 }

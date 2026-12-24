@@ -463,6 +463,7 @@ import XCTest
             case .mouseTrackpad: "Trackpad"
             case .diagnostics: "Health"
             case .advanced: "Reveal Settings File"
+            case .about: "Based on"
             }
         }
     }

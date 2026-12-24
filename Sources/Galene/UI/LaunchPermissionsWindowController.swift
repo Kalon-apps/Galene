@@ -231,17 +231,28 @@ final class LaunchPermissionsWindowController {
 
 struct LaunchPermissionsView: View {
     @Bindable var model: LaunchPermissionsModel
+    var icon = OwnPicture.icon()
     let onStart: @MainActor () -> Void
     let onQuit: @MainActor () -> Void
 
     var body: some View {
         VStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 8) {
-                Label("Galene Permissions", systemImage: "checkmark.shield")
-                    .font(.title2.bold())
-                    .accessibilityHeading(.h1)
-                Text("Grant the required permissions to start Galene. Screen Recording is optional.")
-                    .foregroundStyle(.secondary)
+            HStack(spacing: 18) {
+                if let icon {
+                    Image(nsImage: icon)
+                        .resizable()
+                        .interpolation(.high)
+                        .frame(width: 64, height: 64)
+                        .padding(-7)
+                        .accessibilityHidden(true)
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Galene Permissions")
+                        .font(.title2.bold())
+                        .accessibilityHeading(.h1)
+                    Text("Grant the required permissions to start Galene. Screen Recording is optional.")
+                        .foregroundStyle(.secondary)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(24)

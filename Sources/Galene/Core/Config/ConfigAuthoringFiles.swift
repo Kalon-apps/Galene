@@ -7,9 +7,7 @@ enum ConfigAuthoringFiles {
     static let definitionsFileName = "galene-config.d.luau"
 
     static func definitionsURL(resources: URL? = Bundle.main.resourceURL) -> URL? {
-        let packed = resources?.appendingPathComponent("Galene_Galene.bundle/\(definitionsFileName)")
-        if let packed, FileManager.default.fileExists(atPath: packed.path) { return packed }
-        return Bundle.module.url(forResource: "galene-config.d", withExtension: "luau")
+        Bundle.galeneResource(named: "galene-config.d", withExtension: "luau", resources: resources)
     }
 
     static func install(in directory: URL) {
