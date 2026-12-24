@@ -47,9 +47,22 @@ final class OverviewAnimator {
         let baseline: Double
         let tracker = SwipeTracker(historyLimit: 0.15)
         var origin: Double?
-        var progress: Double
+        var fingers: Double
+        var headStart: OverviewHeadStart?
         var velocity = 0.0
         var released = false
+
+        var reached: Double {
+            OverviewNativeTransition.rubberBand(fingers)
+        }
+
+        var progress: Double {
+            headStart.map { OverviewNativeTransition.rubberBand($0.caughtUp(fingers).progress) } ?? 0
+        }
+
+        var shownVelocity: Double {
+            velocity * (headStart?.caughtUp(fingers).pace ?? 1)
+        }
     }
 
     private weak var controller: OverviewController?
@@ -80,7 +93,7 @@ final class OverviewAnimator {
     }
 
     var currentVelocity: Double {
-        animation?.velocity(at: mediaTimeProvider()) ?? gesture?.velocity ?? 0
+        animation?.velocity(at: mediaTimeProvider()) ?? gesture?.shownVelocity ?? 0
     }
 
     var activeDisplayIds: Set<CGDirectDisplayID> {
@@ -119,8 +132,15 @@ final class OverviewAnimator {
         guard !isTracking else { return }
         let progress = currentProgress
         discardAnimation()
-        gesture = Gesture(baseline: OverviewNativeTransition.rubberBandInverse(progress), progress: progress)
+        let baseline = OverviewNativeTransition.rubberBandInverse(progress)
+        let isShown = controller?.isCovering ?? true
+        gesture = Gesture(baseline: baseline, fingers: baseline, headStart: isShown ? OverviewHeadStart.none : nil)
         controller?.presentProgress(progress)
+    }
+
+    func pictureAppears() {
+        guard let gesture, gesture.headStart == nil else { return }
+        self.gesture?.headStart = OverviewHeadStart(distance: gesture.fingers)
     }
 
     func track(cumulativeProgress: Double, timestamp: TimeInterval, recognitionMovement: SwipeEvent? = nil) {
@@ -136,12 +156,12 @@ final class OverviewAnimator {
                 action: "recognition", progress: gesture.progress, velocity: gesture.tracker.velocity()
             ))
         }
-        let progress = OverviewNativeTransition.rubberBand(gesture.baseline + cumulativeProgress - origin)
-        gesture.tracker.push(delta: progress - gesture.progress, timestamp: timestamp)
-        gesture.progress = progress
+        let reached = gesture.reached
+        gesture.fingers = gesture.baseline + cumulativeProgress - origin
+        gesture.tracker.push(delta: gesture.reached - reached, timestamp: timestamp)
         gesture.velocity = gesture.tracker.velocity()
         self.gesture = gesture
-        controller?.presentProgress(progress)
+        controller?.presentProgress(gesture.progress)
     }
 
     func endTracking(timestamp: TimeInterval?) -> Double? {
@@ -154,7 +174,7 @@ final class OverviewAnimator {
         }
         gesture.released = true
         self.gesture = gesture
-        let target = OverviewNativeTransition.releaseTarget(progress: gesture.progress, velocity: gesture.velocity)
+        let target = OverviewNativeTransition.releaseTarget(progress: gesture.reached, velocity: gesture.velocity)
         TrackpadScrollTrace.record(.overviewMotion(
             action: timestamp == nil ? "cancelled" : "released", progress: gesture.progress,
             velocity: gesture.velocity, target: target
@@ -191,7 +211,7 @@ final class OverviewAnimator {
     ) {
         let startTime = mediaTimeProvider()
         let from = animation?.value(at: startTime) ?? gesture?.progress ?? (to == 1 ? 0 : 1)
-        let initialVelocity = animation?.velocity(at: startTime) ?? gesture?.velocity ?? 0
+        let initialVelocity = animation?.velocity(at: startTime) ?? gesture?.shownVelocity ?? 0
         let response = gesture.map { OverviewNativeTransition.compressedResponse(forReleaseVelocity: $0.velocity) }
             ?? OverviewNativeTransition.response
         gesture = nil

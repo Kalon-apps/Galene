@@ -77,6 +77,7 @@ extension OverviewController {
 
     private func coverScreen() {
         guard case .opening = state, !windowSession.isCovering else { return }
+        animator?.pictureAppears()
         windowSession.coverScreen()
         CATransaction.flush()
         guard opensOnceCovering else { return }

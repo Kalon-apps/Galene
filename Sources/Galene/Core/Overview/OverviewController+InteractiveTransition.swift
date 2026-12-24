@@ -50,6 +50,10 @@ extension OverviewController {
         animator?.currentProgress ?? 0
     }
 
+    var isCovering: Bool {
+        windowSession.isCovering
+    }
+
     func presentProgress(_ progress: Double) {
         windowSession.presentProgress(progress)
     }

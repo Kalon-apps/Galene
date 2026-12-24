@@ -97,20 +97,72 @@ final class OverviewOpeningTests: XCTestCase {
         XCTAssertEqual(fixture.overview.stills?.isCapturing, false)
     }
 
-    func testAGestureMovesThePictureAsSoonAsItIsThere() async throws {
+    func testAGestureBeginsAtTheScreenHoweverFarTheFingersAreAndCatchesUp() async throws {
+        for waited in [60.0, 1_000] {
+            let fixture = try OverviewCameraFixture()
+            defer { fixture.end() }
+            XCTAssertTrue(fixture.overview.beginInteractiveTransition())
+            fixture.overview.updateInteractiveTransition(cumulativeUnits: 0, timestamp: 1)
+            fixture.overview.updateInteractiveTransition(cumulativeUnits: waited, timestamp: 1.05)
+            XCTAssertEqual(fixture.layers.root.opacity, 0)
+            await fixture.pictures.deliverAll()
+            XCTAssertEqual(fixture.layers.root.opacity, 1)
+            XCTAssertEqual(fixture.layers.presentationProgress, 0, "The first picture is the screen")
+            var shown = [0.0]
+            for step in 1 ... 40 {
+                fixture.overview.updateInteractiveTransition(
+                    cumulativeUnits: waited + Double(step) * 20, timestamp: 1.05 + Double(step) * 0.01
+                )
+                shown.append(fixture.overview.transitionProgress)
+            }
+            let steps = zip(shown.dropFirst(), shown).map(-)
+            XCTAssertTrue(steps.allSatisfy { $0 >= 0 })
+            XCTAssertLessThan(try XCTUnwrap(steps.max()), 0.25)
+            XCTAssertGreaterThan(try XCTUnwrap(shown.last), 0.95)
+            XCTAssertTrue(fixture.transitions.isEmpty)
+        }
+    }
+
+    func testAGestureThatWentBackEndsAtTheScreen() async throws {
         let fixture = try OverviewCameraFixture()
         defer { fixture.end() }
         XCTAssertTrue(fixture.overview.beginInteractiveTransition())
         fixture.overview.updateInteractiveTransition(cumulativeUnits: 0, timestamp: 1)
         fixture.overview.updateInteractiveTransition(cumulativeUnits: 60, timestamp: 1.05)
-        fixture.view.updateLayer()
-        let progress = fixture.overview.transitionProgress
-        XCTAssertGreaterThan(progress, 0)
-        XCTAssertEqual(fixture.layers.root.opacity, 0)
         await fixture.pictures.deliverAll()
-        XCTAssertEqual(fixture.layers.root.opacity, 1)
-        XCTAssertEqual(fixture.layers.presentationProgress, progress)
+        fixture.overview.updateInteractiveTransition(cumulativeUnits: 30, timestamp: 1.06)
+        XCTAssertEqual(fixture.overview.transitionProgress, 0)
+        fixture.overview.updateInteractiveTransition(cumulativeUnits: -30, timestamp: 1.07)
+        XCTAssertLessThan(fixture.overview.transitionProgress, 0)
+    }
+
+    func testAReleasedGestureGoesOnAtTheSpeedThatIsShown() async throws {
+        let fixture = try OverviewCameraFixture()
+        defer { fixture.end() }
+        XCTAssertTrue(fixture.overview.beginInteractiveTransition())
+        fixture.overview.updateInteractiveTransition(cumulativeUnits: 0, timestamp: 1)
+        fixture.overview.updateInteractiveTransition(cumulativeUnits: 150, timestamp: 1.05)
+        await fixture.pictures.deliverAll()
+        fixture.overview.updateInteractiveTransition(cumulativeUnits: 180, timestamp: 1.06)
+        XCTAssertEqual(fixture.overview.transitionProgress, 0.2, accuracy: 0.001)
+        fixture.overview.endInteractiveTransition(timestamp: 1.06)
+        let transition = try XCTUnwrap(fixture.transitions.first)
+        XCTAssertEqual(transition.from, 0.2, accuracy: 0.001)
+        XCTAssertEqual(transition.initialVelocity, 2 * 0.6 / 0.06, accuracy: 0.5)
+    }
+
+    func testAGestureReleasedBeforeThePicturesAreThereStartsAtTheScreen() async throws {
+        let fixture = try OverviewCameraFixture()
+        defer { fixture.end() }
+        XCTAssertTrue(fixture.overview.beginInteractiveTransition())
+        fixture.overview.updateInteractiveTransition(cumulativeUnits: 0, timestamp: 1)
+        fixture.overview.updateInteractiveTransition(cumulativeUnits: 1_000, timestamp: 1.05)
+        fixture.overview.endInteractiveTransition(timestamp: 1.06)
         XCTAssertTrue(fixture.transitions.isEmpty)
+        await fixture.pictures.deliverAll()
+        XCTAssertEqual(fixture.transitions.map(\.target), [1])
+        XCTAssertEqual(fixture.transitions.first?.from, 0)
+        XCTAssertGreaterThan(try XCTUnwrap(fixture.transitions.first?.initialVelocity), 0)
     }
 
     func testAWindowThatOpensLaterLiesWhereItLiesOnTheScreen() async throws {
