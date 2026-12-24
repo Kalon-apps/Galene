@@ -69,6 +69,17 @@ extension WMController {
         from previous: DesiredSurfaceScene,
         to desired: DesiredSurfaceScene
     ) -> [IPCSubscriptionChannel] {
+        let channels = barAndColumnChannels(from: previous, to: desired)
+        guard desired.displayCovers != previous.displayCovers, !channels.contains(.windowsChanged) else {
+            return channels
+        }
+        return channels + [.windowsChanged]
+    }
+
+    private static func barAndColumnChannels(
+        from previous: DesiredSurfaceScene,
+        to desired: DesiredSurfaceScene
+    ) -> [IPCSubscriptionChannel] {
         if desired.bars != previous.bars {
             return workspaceBarDataChannels
         }

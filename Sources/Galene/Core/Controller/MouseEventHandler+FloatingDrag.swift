@@ -189,7 +189,8 @@ extension MouseEventHandler {
         let manager = controller.workspaceManager
         guard manager.monitorRevision == drag.monitorRevision, let entry = manager.entry(for: drag.token)
         else { return false }
-        return entry.mode == .floating && controller.isManagedWindowDisplayable(entry)
+        return entry.mode == .floating && !controller.coversDisplay(entry)
+            && controller.isManagedWindowDisplayable(entry)
             && manager.monitorIdShowingWorkspace(entry.workspaceId) != nil
             && !manager.hasPendingNativeFullscreenTransition(in: entry.workspaceId)
     }

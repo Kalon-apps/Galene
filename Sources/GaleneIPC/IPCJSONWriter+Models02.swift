@@ -204,6 +204,10 @@ extension IPCJSONWriter {
             self.key("columnIndex", &first)
             try self.value(fieldValue)
         }
+        if let fieldValue = value.coversDisplay {
+            self.key("coversDisplay", &first)
+            try self.value(fieldValue)
+        }
         if let fieldValue = value.display {
             self.key("display", &first)
             try self.value(fieldValue)
@@ -216,13 +220,13 @@ extension IPCJSONWriter {
             self.key("frame", &first)
             try self.value(fieldValue)
         }
+    }
+
+    mutating func fields1(_ value: borrowing IPCWindowQuerySnapshot, _ first: inout Bool) throws {
         if let fieldValue = value.hiddenReason {
             self.key("hiddenReason", &first)
             try self.value(fieldValue)
         }
-    }
-
-    mutating func fields1(_ value: borrowing IPCWindowQuerySnapshot, _ first: inout Bool) throws {
         if let fieldValue = value.id {
             self.key("id", &first)
             try self.value(fieldValue)
@@ -241,10 +245,6 @@ extension IPCJSONWriter {
         }
         if let fieldValue = value.isScratchpad {
             self.key("isScratchpad", &first)
-            try self.value(fieldValue)
-        }
-        if let fieldValue = value.isVisible {
-            self.key("isVisible", &first)
             try self.value(fieldValue)
         }
     }

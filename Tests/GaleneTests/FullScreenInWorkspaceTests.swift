@@ -233,6 +233,105 @@ final class FullScreenInWorkspaceTests: XCTestCase {
         XCTAssertEqual(kept.window.height, .fixed(300))
     }
 
+    func testOnlyTheWindowInFrontOfTheVisibleWorkspaceIsReported() throws {
+        for layout in layouts {
+            let fixture = try makeFixture([layout, layout])
+            let tokens = [fixture.addTile(), fixture.addTile()]
+            fixture.select(tokens[1], column: 1)
+            XCTAssertTrue(fixture.covers().isEmpty, "\(layout)")
+            fixture.toggle(tokens[1])
+            XCTAssertEqual(fixture.covers(), [fixture.base.monitors[0].id: tokens[1]], "\(layout)")
+            fixture.base.manager.setHiddenState(
+                HiddenState(proportionalPosition: .zero, referenceMonitorId: nil, reason: .workspaceInactive),
+                for: tokens[1]
+            )
+            XCTAssertTrue(fixture.covers().isEmpty, "\(layout)")
+            fixture.base.manager.setHiddenState(nil, for: tokens[1])
+            fixture.select(tokens[0], column: 0)
+            XCTAssertTrue(fixture.covers().isEmpty, "\(layout)")
+        }
+    }
+
+    func testGaleneAnswersWhichWindowCoversWhichDisplay() throws {
+        let fixture = try makeFixture()
+        let tokens = [fixture.addTile(), fixture.addTile()]
+        fixture.focus(tokens[1])
+        let router = IPCQueryRouter(controller: fixture.controller, appVersion: nil, sessionToken: "full-screen")
+        router.windowOrderedInProvider = { _ in true }
+        func answer(_ fields: [String]) -> [IPCWindowQuerySnapshot] {
+            router.windowsResult(IPCQueryRequest(name: .windows, fields: fields)).windows
+        }
+        XCTAssertEqual(Set(answer(["window-id", "covers-display"]).map(\.coversDisplay)), [false])
+        fixture.toggle(tokens[1])
+        XCTAssertEqual(
+            answer(["window-id", "covers-display"]).filter { $0.coversDisplay == true }.map(\.windowId),
+            [tokens[1].windowId]
+        )
+        XCTAssertNil(answer(["window-id"]).first?.coversDisplay)
+    }
+
+    func testAChangeInFrontIsPublished() {
+        let token = WindowToken(pid: 1, windowId: 2)
+        var scene = DesiredSurfaceScene()
+        scene.displayCovers = [Monitor.ID(displayId: 1): token]
+        XCTAssertEqual(WMController.workspaceDataChannels(from: .empty, to: scene), [.windowsChanged])
+        XCTAssertEqual(WMController.workspaceDataChannels(from: scene, to: .empty), [.windowsChanged])
+        XCTAssertEqual(WMController.workspaceDataChannels(from: scene, to: scene), [])
+    }
+
+    func testNothingOfGaleneLiesAboveIt() throws {
+        let fixture = try makeFixture()
+        let floating = fixture.addFloating(at: CGRect(x: 100, y: 100, width: 300, height: 200))
+        let world = WorldView(controller: fixture.controller)
+        let display = fixture.base.monitors[0].id
+        fixture.controller.settings.focus.parkingEdgeMasksEnabled = true
+        XCTAssertFalse(world.isWindowFullscreenInLayout(floating))
+        XCTAssertFalse(world.parkingEdgeMasks(with: world.displayCovers()).filter { $0.key.monitorId == display }.isEmpty)
+        fixture.toggle(floating)
+        XCTAssertTrue(world.isWindowFullscreenInLayout(floating))
+        let masks = world.parkingEdgeMasks(with: world.displayCovers())
+        XCTAssertTrue(masks.filter { $0.key.monitorId == display }.isEmpty)
+        XCTAssertFalse(masks.isEmpty)
+    }
+
+    func testWhatASmallerWindowLeavesFreeIsBlack() throws {
+        let fixture = try makeFixture()
+        let token = fixture.addTile()
+        let monitor = fixture.applyNotch(32)
+        fixture.toggle(token)
+        fixture.refuse(token, asked: monitor.frame, observed: monitor.visibleFrame)
+        func margins() -> [ParkingEdgeMaskKey.Side: CGRect] {
+            Dictionary(uniqueKeysWithValues: fixture.controller.displayCoverMargins(for: token, on: monitor)
+                .map { ($0.key.side, $0.frame) })
+        }
+        XCTAssertEqual(margins(), [.top: CGRect(x: 0, y: 868, width: 1600, height: 32)])
+        fixture.refuse(token, asked: monitor.visibleFrame, observed: CGRect(x: 0, y: 0, width: 1400, height: 868))
+        XCTAssertEqual(margins(), [
+            .top: CGRect(x: 0, y: 868, width: 1600, height: 32),
+            .left: CGRect(x: 0, y: 0, width: 100, height: 868),
+            .right: CGRect(x: 1500, y: 0, width: 100, height: 868)
+        ])
+        fixture.controller.settings.fullScreen.coversNotchStrip = false
+        XCTAssertNil(margins()[.top])
+    }
+
+    func testTheDisplayItCoversIsNotDimmed() throws {
+        let fixture = try makeFixture()
+        let floating = fixture.addFloating(at: CGRect(x: 100, y: 100, width: 300, height: 200))
+        var dimming = InactiveWindowDimming.default
+        dimming.enabled = true
+        func isDimmable() throws -> Bool {
+            var eligibility = InactiveDimmingEligibility()
+            eligibility.prepare(
+                fixture.base.manager, configuration: InactiveDimmingConfiguration(dimming: dimming)
+            )
+            return eligibility.classify(try XCTUnwrap(fixture.base.manager.entry(for: floating))).eligible
+        }
+        XCTAssertTrue(try isDimmable())
+        fixture.toggle(floating)
+        XCTAssertFalse(try isDimmable())
+    }
+
     @MainActor
     private struct Fixture {
         let base: CrossDisplayDragTests.Fixture
@@ -270,6 +369,10 @@ final class FullScreenInWorkspaceTests: XCTestCase {
             base.manager.entry(for: token).map { controller.coversDisplay($0) } == true
         }
 
+        func covers() -> [Monitor.ID: WindowToken] {
+            base.manager.displayCovers()
+        }
+
         func isFullscreen(_ token: WindowToken) -> Bool {
             guard let workspaceId = base.manager.workspace(for: token) else { return false }
             return base.niri.isWindowFullscreen(token, in: workspaceId)
@@ -286,6 +389,14 @@ final class FullScreenInWorkspaceTests: XCTestCase {
             XCTAssertTrue(base.manager.confirmManagedFocus(
                 token, in: workspaceId, activateWorkspaceOnMonitor: false
             ))
+        }
+
+        func select(_ token: WindowToken, column: Int) {
+            focus(token)
+            base.manager.withNiriViewportState(for: base.source) { state in
+                state.selectedNodeId = base.niriNode(token)?.id
+                state.activeColumnIndex = column
+            }
         }
 
         func observe(_ token: WindowToken, at frame: CGRect) {

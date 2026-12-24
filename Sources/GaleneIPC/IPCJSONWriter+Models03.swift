@@ -6,6 +6,10 @@ import GaleneAutomation
 
 extension IPCJSONWriter {
     mutating func fields2(_ value: borrowing IPCWindowQuerySnapshot, _ first: inout Bool) throws {
+        if let fieldValue = value.isVisible {
+            self.key("isVisible", &first)
+            try self.value(fieldValue)
+        }
         if let fieldValue = value.layoutReason {
             self.key("layoutReason", &first)
             try self.value(fieldValue)
@@ -26,13 +30,13 @@ extension IPCJSONWriter {
             self.key("scratchpadIndex", &first)
             try self.value(fieldValue)
         }
+    }
+
+    mutating func fields3(_ value: borrowing IPCWindowQuerySnapshot, _ first: inout Bool) throws {
         if let fieldValue = value.title {
             self.key("title", &first)
             try self.value(fieldValue)
         }
-    }
-
-    mutating func fields3(_ value: borrowing IPCWindowQuerySnapshot, _ first: inout Bool) throws {
         if let fieldValue = value.windowId {
             self.key("windowId", &first)
             try self.value(fieldValue)

@@ -14,6 +14,7 @@ struct IPCWindowQueryProjection {
         let isAppHidden: Bool?
         let columnIndex: Int?
         let focusRank: Int?
+        let coversDisplay: Bool?
 
         var boundsId: UInt32? {
             switch entry.target {
@@ -103,6 +104,8 @@ struct IPCWindowQueryProjection {
         }
         var matches: [Match] = []
         let includesFullscreen = IPCQuerySelection.include("is-fullscreen", in: fields)
+        let covers = IPCQuerySelection.include("covers-display", in: fields)
+            ? Set(controller.workspaceManager.displayCovers().values) : nil
         for workspace in workspaces {
             guard IPCQuerySelection.matchesWorkspace(workspace, selectors: selectors, controller: controller)
             else { continue }
@@ -134,7 +137,8 @@ struct IPCWindowQueryProjection {
                     isVisible: includesVisibility ? isVisible : nil,
                     isAppHidden: includesAppHidden ? isAppHidden : nil,
                     columnIndex: columnIndexByToken?[entry.token],
-                    focusRank: focusRanks[entry.token]
+                    focusRank: focusRanks[entry.token],
+                    coversDisplay: covers?.contains(entry.token)
                 ))
             }
         }
@@ -189,7 +193,8 @@ struct IPCWindowQueryProjection {
                     )
                 } : nil,
             columnIndex: match.columnIndex,
-            focusRank: IPCQuerySelection.include("focus-rank", in: fields) ? match.focusRank : nil
+            focusRank: IPCQuerySelection.include("focus-rank", in: fields) ? match.focusRank : nil,
+            coversDisplay: match.coversDisplay
         )
     }
 

@@ -21,13 +21,15 @@ enum SurfaceDerivation {
         guard world.hasStartedServices else { return .empty }
         let niriColumnsForIPC = world.publishesNiriColumnsToIPC
         let niriColumnsAreScriptOnly = !niriColumnsForIPC && world.observesScriptLayout
+        let covers = world.displayCovers()
         return DesiredSurfaceScene(
             border: deriveBorder(world: world, retainedBounds: &retainedBounds),
-            tabRails: world.tabRailInfos(),
+            tabRails: world.tabRailInfos(besides: covers),
             tabRailStyle: world.tabRailStyle,
             placeholders: world.nativeFullscreenPlaceholders(),
             bars: world.workspaceBarProjections(),
-            parkingEdgeMasks: world.parkingEdgeMasks(),
+            parkingEdgeMasks: world.parkingEdgeMasks(with: covers),
+            displayCovers: covers,
             niriColumns: niriColumnsForIPC || niriColumnsAreScriptOnly
                 ? world.niriColumnSummaries(usesLiveBackingScale: niriColumnsForIPC) : [:],
             niriColumnsAreScriptOnly: niriColumnsAreScriptOnly

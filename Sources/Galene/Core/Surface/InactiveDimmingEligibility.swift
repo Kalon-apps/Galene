@@ -21,10 +21,13 @@ struct InactiveDimmingEligibility {
         }
         displays.removeAll(keepingCapacity: true)
         let anyFullscreen = !manager.spaceTopology.fullscreenSpaceIds.isEmpty
+        let covers = manager.displayCovers()
         for (monitorId, workspaceId) in manager.visibleWorkspaceMap() {
             guard let monitor = manager.monitor(byId: monitorId) else { continue }
             let fullscreen = anyFullscreen && manager.spaceTopology.isDisplayShowingFullscreenSpace(on: monitor) == true
-            displays.append((workspaceId, !fullscreen && configuration.dims(on: monitor)))
+            displays.append((
+                workspaceId, !fullscreen && covers[monitorId] == nil && configuration.dims(on: monitor)
+            ))
         }
         hiddenApps = manager.hiddenAppPIDs
     }

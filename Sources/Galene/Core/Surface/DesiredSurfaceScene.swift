@@ -82,6 +82,7 @@ struct DesiredSurfaceScene: Equatable {
     var placeholders: [NativeFullscreenPlaceholderUpdate] = []
     var bars: [WorkspaceBarProjection] = []
     var parkingEdgeMasks: [DesiredParkingEdgeMask] = []
+    var displayCovers: [Monitor.ID: WindowToken] = [:]
     var niriColumns: [WorkspaceDescriptor.ID: NiriColumnSummary] = [:]
     var niriColumnsAreScriptOnly = false
 

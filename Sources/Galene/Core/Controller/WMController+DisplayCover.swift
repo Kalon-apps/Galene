@@ -60,12 +60,31 @@ extension WMController {
 
     func displayCoverFrame(for token: WindowToken, on monitor: Monitor) -> CGRect {
         let fit = displayCoverFits[token] ?? DisplayCoverFit()
-        var area = monitor.visibleFrame
-        if settings.fullScreen.coversNotchStrip, !fit.avoidsNotchStrip, menuBarHidesItself() {
-            area.size.height = monitor.frame.maxY - area.minY
-        }
+        let area = fit.avoidsNotchStrip ? monitor.visibleFrame : displayCoverArea(on: monitor)
         guard let size = fit.size else { return area }
         return FloatingFrameGeometry.centered(size, at: area.center, in: area)
+    }
+
+    func displayCoverMargins(for token: WindowToken, on monitor: Monitor) -> [DesiredParkingEdgeMask] {
+        let area = displayCoverArea(on: monitor)
+        let frame = displayCoverFrame(for: token, on: monitor)
+        let margins: [(ParkingEdgeMaskKey.Side, CGRect)] = [
+            (.top, CGRect(x: area.minX, y: frame.maxY, width: area.width, height: area.maxY - frame.maxY)),
+            (.bottom, CGRect(x: area.minX, y: area.minY, width: area.width, height: frame.minY - area.minY)),
+            (.left, CGRect(x: area.minX, y: frame.minY, width: frame.minX - area.minX, height: frame.height)),
+            (.right, CGRect(x: frame.maxX, y: frame.minY, width: area.maxX - frame.maxX, height: frame.height))
+        ]
+        return margins.filter { $0.1.width >= 1 && $0.1.height >= 1 }.map { side, frame in
+            DesiredParkingEdgeMask(key: ParkingEdgeMaskKey(monitorId: monitor.id, side: side), frame: frame)
+        }
+    }
+
+    private func displayCoverArea(on monitor: Monitor) -> CGRect {
+        var area = monitor.visibleFrame
+        if settings.fullScreen.coversNotchStrip, menuBarHidesItself() {
+            area.size.height = monitor.frame.maxY - area.minY
+        }
+        return area
     }
 
     func fitDisplayCover(after result: AXFrameApplyResult) {

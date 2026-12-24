@@ -69,6 +69,7 @@ struct WorldView {
     }
 
     func isWindowFullscreenInLayout(_ entry: borrowing WindowState) -> Bool {
+        if controller.workspaceManager.isFloatingDisplayCover(entry) { return true }
         switch controller.workspaceManager.activeLayoutKind(for: entry.workspaceId) {
         case .dwindle:
             return controller.dwindleEngine?.isWindowFullscreen(entry.token, in: entry.workspaceId) == true
@@ -106,11 +107,17 @@ struct WorldView {
         controller.workspaceManager.visibleWorkspaceIds().contains(workspaceId)
     }
 
-    func tabRailInfos() -> [TabRailInfo] {
+    func displayCovers() -> [Monitor.ID: WindowToken] {
+        controller.workspaceManager.displayCovers()
+    }
+
+    func tabRailInfos(besides covers: [Monitor.ID: WindowToken] = [:]) -> [TabRailInfo] {
         guard controller.settings.tabRailModeUntracked != .hidden else { return [] }
         var infos = controller.niriLayoutHandler.desiredTabRailInfos()
         infos.append(contentsOf: controller.dwindleLayoutHandler.desiredTabRailInfos())
-        return infos
+        guard !covers.isEmpty else { return infos }
+        let covered = covers.values.compactMap { controller.workspaceManager.workspace(for: $0) }
+        return infos.filter { !covered.contains($0.workspaceId) }
     }
 
     var tabRailStyle: TabRailStyle {
@@ -140,6 +147,14 @@ struct WorldView {
             )
         }
         return summaries
+    }
+
+    func parkingEdgeMasks(with covers: [Monitor.ID: WindowToken]) -> [DesiredParkingEdgeMask] {
+        let masks = parkingEdgeMasks()
+        guard !covers.isEmpty else { return masks }
+        return masks.filter { covers[$0.key.monitorId] == nil } + monitors.flatMap { monitor in
+            covers[monitor.id].map { controller.displayCoverMargins(for: $0, on: monitor) } ?? []
+        }
     }
 
     func parkingEdgeMasks() -> [DesiredParkingEdgeMask] {

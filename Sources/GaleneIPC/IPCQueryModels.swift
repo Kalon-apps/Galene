@@ -234,6 +234,7 @@ public struct IPCWindowQuerySnapshot: Codable, Equatable, Sendable {
     public let hiddenReason: IPCHiddenReason?
     public let columnIndex: Int?
     public let focusRank: Int?
+    public let coversDisplay: Bool?
 
     public init(
         id: String? = nil,
@@ -255,7 +256,8 @@ public struct IPCWindowQuerySnapshot: Codable, Equatable, Sendable {
         scratchpadIndex: Int? = nil,
         hiddenReason: IPCHiddenReason? = nil,
         columnIndex: Int? = nil,
-        focusRank: Int? = nil
+        focusRank: Int? = nil,
+        coversDisplay: Bool? = nil
     ) {
         self.id = id
         self.pid = pid
@@ -277,6 +279,7 @@ public struct IPCWindowQuerySnapshot: Codable, Equatable, Sendable {
         self.hiddenReason = hiddenReason
         self.columnIndex = columnIndex
         self.focusRank = focusRank
+        self.coversDisplay = coversDisplay
     }
 }
 

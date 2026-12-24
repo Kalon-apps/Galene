@@ -73,7 +73,7 @@ extension MouseEventHandler {
     private func floatingMouseTarget(windowId: Int?, on monitor: Monitor) -> ModifierMouseTarget? {
         guard let windowId, let controller,
               let entry = controller.workspaceManager.entry(forWindowId: windowId), entry.mode == .floating,
-              controller.isManagedWindowDisplayable(entry), let window = entry.axRef,
+              !controller.coversDisplay(entry), controller.isManagedWindowDisplayable(entry), let window = entry.axRef,
               controller.workspaceManager.monitorIdShowingWorkspace(entry.workspaceId) != nil,
               let frame = nativeWindowFrameProvider(window)
               ?? controller.axManager.lastAppliedFrame(for: windowId) ?? entry.floatingState?.lastFrame

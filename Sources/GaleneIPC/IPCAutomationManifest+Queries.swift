@@ -24,7 +24,8 @@ extension IPCAutomationManifest {
         "scratchpad-index",
         "hidden-reason",
         "column-index",
-        "focus-rank"
+        "focus-rank",
+        "covers-display"
     ]
 
     public static let workspaceFieldCatalog: [String] = [
