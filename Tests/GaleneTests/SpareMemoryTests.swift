@@ -46,6 +46,8 @@ final class SpareMemoryTests: XCTestCase {
         try process.run()
         let said = String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
         process.waitUntilExit()
+        XCTAssertEqual(process.terminationReason, .exit, "\(path) crashed or never ended")
+        XCTAssertEqual(process.terminationStatus, 0, "\(path) failed")
         return (process.processIdentifier, said)
     }
 }
