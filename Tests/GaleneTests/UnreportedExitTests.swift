@@ -69,6 +69,26 @@ final class UnreportedExitTests: XCTestCase {
         XCTAssertNotNil(AppAXContextRegistry.contexts[ending.processIdentifier])
     }
 
+    func testNothingIsCollectedAfterCleanup() async throws {
+        let manager = AXManager()
+        manager.unreportedExitDelay = .seconds(1)
+        defer { manager.cleanup() }
+        let (first, second) = try (sleeper(), sleeper())
+        _ = try await AppAXContextRegistry.getOrCreate(QuietApplication(first), pid: first.processIdentifier)
+        first.terminate()
+        first.waitUntilExit()
+        try await Task.sleep(for: .milliseconds(200))
+
+        manager.cleanup()
+        second.terminate()
+        second.waitUntilExit()
+        _ = try await AppAXContextRegistry.getOrCreate(QuietApplication(second), pid: second.processIdentifier)
+        XCTAssertNotNil(AppAXContextRegistry.contexts[second.processIdentifier])
+        try await Task.sleep(for: .milliseconds(1300))
+
+        XCTAssertNotNil(AppAXContextRegistry.contexts[second.processIdentifier])
+    }
+
     private func sleeper() throws -> Process {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/sleep")

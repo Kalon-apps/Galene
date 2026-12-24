@@ -14,6 +14,7 @@ final class AXManager {
     private var appTerminationObserver: NSObjectProtocol?
     private var appLaunchObserver: NSObjectProtocol?
     var unreportedExitDelay = Duration.seconds(5)
+    private var unreportedExitCollection: Task<Void, Never>?
     var onAppLaunched: ((NSRunningApplication, IntakeEvent) -> Void)?
     var isWindowParked: ((Int) -> Bool)?
     var onTerminalFrameRefusal: ((AXFrameTerminalRefusal) -> Void)?
@@ -99,10 +100,12 @@ final class AXManager {
     }
 
     /// macOS reports the end of an app only when it has a Dock icon. Without this, the worker thread of every other
-    /// program stays until the next full rescan. The delay lets a report that does come be handled first.
+    /// program stays until the next full rescan. The delay lets a report that does come be handled first,
+    /// and programs that end close together are collected once.
     private func collectAfterUnreportedExit() {
-        Task { [weak self, unreportedExitDelay] in
-            try? await Task.sleep(for: unreportedExitDelay)
+        unreportedExitCollection?.cancel()
+        unreportedExitCollection = Task { [weak self, unreportedExitDelay] in
+            guard (try? await Task.sleep(for: unreportedExitDelay)) != nil else { return }
             self?.garbageCollectContexts()
         }
     }
@@ -334,6 +337,8 @@ final class AXManager {
             appLaunchObserver = nil
         }
         AppAXContextRegistry.onProcessExit = nil
+        unreportedExitCollection?.cancel()
+        unreportedExitCollection = nil
 
         cancelAllPendingFrameState()
         frameLedger.invalidateAllAppliedFrames()
