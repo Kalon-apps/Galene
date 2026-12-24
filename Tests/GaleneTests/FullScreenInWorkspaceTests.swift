@@ -104,6 +104,24 @@ final class FullScreenInWorkspaceTests: XCTestCase {
         }
     }
 
+    func testAPointerThatStillLiesOnAnotherTileDoesNotEndIt() throws {
+        let fixture = try makeFixture()
+        let tokens = [fixture.addTile(), fixture.addTile()]
+        fixture.base.layout()
+        fixture.focus(tokens[0])
+        fixture.controller.setFocusFollowsMouse(true)
+        let point = try XCTUnwrap(fixture.base.frame(tokens[1])).center
+        func hovered() -> WindowToken? {
+            fixture.base.handler.state.latestFocusFollowsMouseSample = .init(
+                location: point, modifiersRawValue: 0, windowIdUnderPointer: tokens[1].windowId
+            )
+            return fixture.base.handler.latestFocusFollowsMouseToken()
+        }
+        XCTAssertEqual(hovered(), tokens[1])
+        fixture.toggle(tokens[0])
+        XCTAssertNil(hovered())
+    }
+
     func testInTheScrollingLayoutItStaysWhileAnotherColumnHasTheFocus() throws {
         let fixture = try makeFixture([.niri, .niri])
         let tokens = [fixture.addTile(), fixture.addTile()]

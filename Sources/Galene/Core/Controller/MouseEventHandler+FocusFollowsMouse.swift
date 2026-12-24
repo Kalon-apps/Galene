@@ -318,6 +318,7 @@ extension MouseEventHandler {
     private func canLeaveFocusedWindow(
         _ source: WindowToken?, for token: WindowToken, controller: WMController
     ) -> Bool {
+        guard !controller.workspaceManager.isBehindDisplayCover(token) else { return false }
         guard let source, source.pid == token.pid, source != token,
               controller.workspaceManager.withEntry(source, {
                   $0.mode == .floating && $0.managedReplacementMetadata?.isModal == true

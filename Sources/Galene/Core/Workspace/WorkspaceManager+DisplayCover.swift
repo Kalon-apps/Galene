@@ -10,6 +10,13 @@ extension WorkspaceManager {
         return covers
     }
 
+    func isBehindDisplayCover(_ token: WindowToken) -> Bool {
+        guard let entry = entry(for: token), entry.mode == .tiling,
+              let cover = displayCover(inFrontOf: entry.workspaceId)
+        else { return false }
+        return cover != token
+    }
+
     private func displayCover(inFrontOf workspaceId: WorkspaceDescriptor.ID) -> WindowToken? {
         for entry in floatingEntries(in: workspaceId)
             where isFloatingDisplayCover(entry) && isShown(entry)
