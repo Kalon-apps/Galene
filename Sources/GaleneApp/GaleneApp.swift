@@ -5,6 +5,7 @@ import AppKit
 import Galene
 import SwiftUI
 
+@main
 struct GaleneApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var bootstrap: AppBootstrapState
