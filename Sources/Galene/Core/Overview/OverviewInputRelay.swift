@@ -8,6 +8,7 @@ final class OverviewInputRelay {
     static let longestWait: Duration = .seconds(1)
     static let check: Duration = .milliseconds(8)
     static let doubleClickReach: CGFloat = 8
+    static let doubleClickTime: Duration = .milliseconds(500)
 
     let destination: pid_t?
     private let environment: OverviewEnvironment
@@ -20,6 +21,7 @@ final class OverviewInputRelay {
     private var isFinished = false
     private(set) var hasSeenResignation = false
     private var delivery: Task<Void, Never>?
+    private var clickEnd: Task<Void, Never>?
     var letClicksThrough: () -> Void = {}
 
     init(
@@ -30,12 +32,21 @@ final class OverviewInputRelay {
         self.pressedKeys = pressedKeys
         expectsMoreOfTheClick = startedByClick
         delivery = Task {
-            var waited: Duration = .zero
-            while !Task.isCancelled, waited < Self.longestWait, !isDestinationInFront {
-                await environment.wait(Self.check)
-                waited += Self.check
-            }
+            await wait(atMost: Self.longestWait) { isDestinationInFront }
             if !Task.isCancelled { sendKeys() }
+        }
+        guard startedByClick else { return }
+        clickEnd = Task {
+            await wait(atMost: Self.doubleClickTime) { !expectsMoreOfTheClick }
+            if !Task.isCancelled { clickIsOver() }
+        }
+    }
+
+    private func wait(atMost longest: Duration, until isReached: () -> Bool) async {
+        var waited: Duration = .zero
+        while !Task.isCancelled, waited < longest, !isReached() {
+            await environment.wait(Self.check)
+            waited += Self.check
         }
     }
 
@@ -74,12 +85,18 @@ final class OverviewInputRelay {
 
     func finish() {
         isFinished = true
+        stopClicks()
     }
 
     func stop() {
         delivery?.cancel()
-        letClicksThrough = {}
+        stopClicks()
         keys = []
+    }
+
+    private func stopClicks() {
+        clickEnd?.cancel()
+        letClicksThrough = {}
     }
 
     private var isDestinationInFront: Bool {

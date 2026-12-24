@@ -111,7 +111,7 @@ In the splitting layout, another tiled window that opens or takes the focus ends
 
 ### Opening and closing the overview
 
-The workspace in front shrinks as one picture until all workspaces are in view, and closing goes the same way back into the one you chose. While it closes, keys and clicks already belong to the real windows. The Dock and a separate bar stay above and do not move.
+The workspace in front shrinks as one picture until all workspaces are in view, and closing goes the same way back into the one you chose. While it closes, keys already go to the window you chose, and clicks to the real windows as soon as these stand in their places. Until then, for a quarter of a second at most, a click does nothing. If you closed the overview with a click, a second click at the same place does nothing either, until the picture is gone, you move the pointer or scroll, or half a second has passed, so a quick double click presses nothing in the window below. The Dock and a separate bar stay above and do not move.
 
 Choose how it opens in Settings → Overview → Overview Animation, or in `settings.luau`:
 

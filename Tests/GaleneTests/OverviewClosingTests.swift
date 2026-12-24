@@ -126,6 +126,28 @@ final class OverviewClosingTests: XCTestCase {
         fixture.finishAnimation()
     }
 
+    func testAfterTheTimeOfADoubleClickEveryClickBelongsToTheWindows() async throws {
+        let fixture = try await makeOpenFixture()
+        defer { fixture.end() }
+        fixture.view.onWindowSelected?(fixture.handles[0][1])
+        for _ in 0 ..< 20 { await fixture.timePasses() }
+        XCTAssertFalse(fixture.panel.ignoresMouseEvents, "The second press may still come")
+        for _ in 0 ..< 45 { await fixture.timePasses() }
+        XCTAssertTrue(fixture.panel.ignoresMouseEvents)
+    }
+
+    func testTheTimeOfAnOldClickDoesNotOpenTheNextOverviewToClicks() async throws {
+        let fixture = try await makeOpenFixture()
+        defer { fixture.end() }
+        fixture.view.onWindowSelected?(fixture.handles[0][1])
+        await fixture.timePasses()
+        fixture.finishAnimation()
+        XCTAssertFalse(fixture.overview.isOpen)
+        await fixture.openCompletely()
+        for _ in 0 ..< 70 { await fixture.timePasses() }
+        XCTAssertFalse(fixture.panel.ignoresMouseEvents)
+    }
+
     func testTheNextClickElsewhereBelongsToTheWindowThere() async throws {
         let fixture = try await makeOpenFixture()
         defer { fixture.end() }
