@@ -109,8 +109,7 @@ struct CubicConfig {
 struct CubicAnimation {
     private let from: Double
     private let target: Double
-    private var startTime: TimeInterval
-    private var pausedAt: TimeInterval?
+    private let startTime: TimeInterval
     let config: CubicConfig
 
     init(
@@ -125,29 +124,15 @@ struct CubicAnimation {
         self.config = config
     }
 
-    /// It stands still from now on, and `resume` lets it go on from there.
-    mutating func pause(at time: TimeInterval) {
-        if pausedAt == nil { pausedAt = max(time, startTime) }
-    }
-
-    mutating func resume(at time: TimeInterval) {
-        guard let pausedAt else { return }
-        startTime += max(0, time - pausedAt)
-        self.pausedAt = nil
-    }
-
-    private func elapsed(at time: TimeInterval) -> TimeInterval {
-        max(0, (pausedAt ?? time) - startTime)
-    }
-
     func value(at time: TimeInterval) -> Double {
-        let elapsed = elapsed(at: time)
+        let elapsed = max(0, time - startTime)
         let progress = min(1.0, elapsed / config.duration)
         let easedProgress = config.value(at: progress)
         return from + easedProgress * (target - from)
     }
 
     func isComplete(at time: TimeInterval) -> Bool {
-        elapsed(at: time) >= config.duration
+        let elapsed = max(0, time - startTime)
+        return elapsed >= config.duration
     }
 }

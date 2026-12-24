@@ -151,16 +151,6 @@ extension LayoutRefreshController {
             && controller?.activeWorkspace()?.id == workspaceId
     }
 
-    func coversWindows(in workspaceId: WorkspaceDescriptor.ID) -> Bool {
-        openingStage.hidesRealWindows && openingStage.scene?.workspaceId == workspaceId
-    }
-
-    /// The scrolling layout cannot wait with its movement, so behind the cover its windows go straight to their places.
-    var layoutMotion: MotionSnapshot {
-        if openingStage.hidesRealWindows { return .disabled }
-        return controller?.motionPolicy.snapshot() ?? .enabled
-    }
-
     private func currentOpeningScene(leavingOut newWindow: Int? = nil) -> OpeningStage.Scene? {
         guard let controller, let workspace = controller.activeWorkspace(),
               let monitor = controller.workspaceManager.monitor(for: workspace.id),
