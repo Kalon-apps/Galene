@@ -168,6 +168,21 @@ final class OverviewClosingTests: XCTestCase {
         XCTAssertTrue(fixture.sentKeys.isEmpty)
     }
 
+    func testAClickHeldBackDoesNotLandOnTheOverviewThatOpensAgain() async throws {
+        let fixture = try await makeOpenFixture()
+        defer { fixture.end() }
+        fixture.windowsAreInPlace = false
+        fixture.overview.input.selectAndActivateWindow(fixture.handles[1][0])
+        try fixture.mouse(.leftMouseDown, at: CGPoint(x: 300, y: 200))
+        try fixture.mouse(.leftMouseUp, at: CGPoint(x: 300, y: 200))
+        try fixture.key(kVK_ANSI_A)
+        fixture.overview.toggle()
+        for _ in 0 ..< 3 { await fixture.timePasses() }
+        XCTAssertTrue(fixture.sentClicks.isEmpty)
+        XCTAssertEqual(fixture.sentKeys.map(\.pid), [fixture.handles[1][0].pid])
+        XCTAssertFalse(fixture.panel.ignoresMouseEvents)
+    }
+
     func testClosingAsksForSharpPicturesOfTheChosenWorkspaceAndCapturesNothingAfterwards() async throws {
         let fixture = try await makeOpenFixture(stills: true)
         defer { fixture.end() }

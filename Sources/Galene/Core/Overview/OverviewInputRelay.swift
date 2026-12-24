@@ -67,6 +67,13 @@ final class OverviewInputRelay {
         sendHeldClicks()
     }
 
+    func stop() {
+        deadline?.cancel()
+        sendKeys()
+        letClicksThrough = {}
+        clicks = []
+    }
+
     private func takeKey(_ event: NSEvent) {
         if pressedKeys.contains(event.keyCode) {
             if event.type == .keyUp { pressedKeys.remove(event.keyCode) }

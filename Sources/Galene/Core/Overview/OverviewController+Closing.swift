@@ -16,7 +16,7 @@ final class OverviewClosing {
     func cancel() {
         placement?.cancel()
         reveal?.cancel()
-        relay.finish()
+        relay.stop()
     }
 }
 
