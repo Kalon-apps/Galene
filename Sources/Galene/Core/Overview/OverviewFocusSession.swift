@@ -51,38 +51,61 @@ final class OverviewFocusSession {
         self.overview = overview
     }
 
+    private var hasHandedOver = false
+
     func completeCloseTransition(targetWindow: WindowHandle?, close: () -> Void) {
+        let isDone = hasHandedOver
+        hasHandedOver = false
+        let handoff = isDone ? nil : resolveHandoff(targetWindow: targetWindow)
+        let validity = pendingPostCloseHandoffValidity ?? currentPostCloseHandoffValidity()
+        let generation = isDone ? postCloseHandoffGeneration : advancePostCloseHandoffGeneration()
+
+        close()
+
+        if let handoff, let validity {
+            schedulePostCloseHandoff(handoff, validity: validity, generation: generation)
+        }
+    }
+
+    func handOver(targetWindow: WindowHandle?) {
+        hasHandedOver = true
+        let generation = advancePostCloseHandoffGeneration()
+        guard let handoff = resolveHandoff(targetWindow: targetWindow),
+              let validity = pendingPostCloseHandoffValidity ?? currentPostCloseHandoffValidity()
+        else { return }
+        schedulePostCloseHandoff(handoff, validity: validity, generation: generation)
+    }
+
+    func takeBack() {
+        hasHandedOver = false
+        advancePostCloseHandoffGeneration()
+    }
+
+    func handoffApplicationPID(targetWindow: WindowHandle?) -> pid_t? {
+        switch resolveHandoff(targetWindow: targetWindow) {
+        case let .activateApplication(pid): pid
+        case let .focusWindow(handle): handle.pid
+        case nil: nil
+        }
+    }
+
+    private func resolveHandoff(targetWindow: WindowHandle?) -> PostCloseHandoff? {
         let dismissReason = pendingDismissReason
-        let previousFrontmostApplicationPID = previousFrontmostApplicationPID
         let requestedTargetWindow = pendingFocusTargetWindow ?? targetWindow
-        let handoffValidity = pendingPostCloseHandoffValidity ?? currentPostCloseHandoffValidity()
         let resolvedTargetWindow = requestedTargetWindow.flatMap { handle in
             wmController?.workspaceManager.handle(for: handle.id) === handle ? handle : nil
         }
-        let handoff: PostCloseHandoff?
         if dismissReason.shouldRestorePreviousApplication
             || dismissReason == .selection && resolvedTargetWindow == nil,
            let previousFrontmostApplicationPID
         {
-            handoff = .activateApplication(previousFrontmostApplicationPID)
+            return .activateApplication(previousFrontmostApplicationPID)
         } else if dismissReason == .selection,
                   let resolvedTargetWindow
         {
-            handoff = .focusWindow(resolvedTargetWindow)
-        } else {
-            handoff = nil
+            return .focusWindow(resolvedTargetWindow)
         }
-        let handoffGeneration = advancePostCloseHandoffGeneration()
-
-        close()
-
-        if let handoff, let handoffValidity {
-            schedulePostCloseHandoff(
-                handoff,
-                validity: handoffValidity,
-                generation: handoffGeneration
-            )
-        }
+        return nil
     }
 
     @discardableResult
@@ -112,7 +135,7 @@ final class OverviewFocusSession {
                   let overview = self.overview,
                   let wmController,
                   self.postCloseHandoffGeneration == generation,
-                  case .closed = self.state,
+                  !self.state.takesInput,
                   self.currentPostCloseHandoffValidity() == validity
             else {
                 return

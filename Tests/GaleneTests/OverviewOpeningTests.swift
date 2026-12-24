@@ -1,0 +1,135 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
+
+import AppKit
+@testable import Galene
+import XCTest
+
+@MainActor
+final class OverviewOpeningTests: XCTestCase {
+    func testNothingIsShownBeforeThePicturesOfTheWorkspaceAreThere() async throws {
+        let fixture = try OverviewCameraFixture()
+        defer { fixture.end() }
+        fixture.overview.open()
+
+        XCTAssertEqual(fixture.activations, 1)
+        XCTAssertEqual(fixture.layers.root.opacity, 0)
+        XCTAssertTrue(fixture.transitions.isEmpty)
+        for _ in 0 ..< 3 {
+            XCTAssertEqual(fixture.layers.root.opacity, 0)
+            await fixture.pictures.deliverNext()
+        }
+        XCTAssertEqual(Set(fixture.pictures.asked.prefix(3)), ["4000 screen", "4001 screen", "wallpaper"])
+        XCTAssertEqual(fixture.layers.root.opacity, 1)
+        XCTAssertEqual(fixture.transitions.map(\.target), [1])
+        XCTAssertEqual(fixture.transitions.first?.from, 0)
+        for handle in fixture.handles[0] { XCTAssertNotNil(fixture.layers.windowLayers[handle]?.still) }
+        XCTAssertTrue(fixture.layers.sharpWallpaper === fixture.pictures.image)
+    }
+
+    func testALatePictureIsNotWaitedForLongAndItsWindowShowsTheIcon() async throws {
+        let fixture = try OverviewCameraFixture()
+        defer { fixture.end() }
+        fixture.overview.open()
+        await fixture.pictures.deliverNext()
+        await fixture.pictures.letTheWaitEnd()
+
+        XCTAssertEqual(fixture.layers.root.opacity, 1)
+        XCTAssertEqual(fixture.transitions.map(\.target), [1])
+        let late = try XCTUnwrap(fixture.handles[0].compactMap { fixture.layers.windowLayers[$0] }.first {
+            $0.still == nil
+        })
+        XCTAssertNotNil(late.root.backgroundColor)
+        await fixture.pictures.deliverAll()
+        XCTAssertNotNil(late.still)
+        XCTAssertNil(late.root.backgroundColor)
+        XCTAssertEqual(fixture.transitions.count, 1)
+    }
+
+    func testNeighboursGetPicturesOfTheSizeTheyAreShownIn() async throws {
+        let fixture = try OverviewCameraFixture()
+        defer { fixture.end() }
+        fixture.overview.open()
+        await fixture.pictures.deliverAll()
+        XCTAssertEqual(Set(fixture.pictures.asked.dropFirst(3)), ["4100 overview", "4101 overview"])
+        XCTAssertTrue(fixture.previews.streams.isEmpty)
+    }
+
+    func testTheSharpPicturesGoWhenTheOverviewIsOpenAndTheLiveOnesAreThere() async throws {
+        let fixture = try OverviewCameraFixture()
+        defer { fixture.end() }
+        await fixture.openCompletely()
+        XCTAssertNil(fixture.layers.sharpWallpaper)
+        try await fixture.previews.waitForStarts(4)
+        fixture.previews.completeAllStarts()
+        let handle = fixture.handles[0][0]
+        fixture.view.updateLayer()
+        XCTAssertNotNil(fixture.layers.windowLayers[handle]?.still)
+        fixture.view.updatePreview(try makeOverviewPreviewFrame(), for: handle)
+        XCTAssertNil(fixture.layers.windowLayers[handle]?.still)
+        XCTAssertNotNil(fixture.layers.windowLayers[handle]?.preview)
+    }
+
+    func testAClosingBeforeAnythingWasShownIsImmediate() async throws {
+        let fixture = try OverviewCameraFixture()
+        defer { fixture.end() }
+        fixture.overview.open()
+        fixture.overview.toggle()
+        XCTAssertFalse(fixture.overview.isOpen)
+        XCTAssertTrue(fixture.transitions.isEmpty)
+        await fixture.pictures.deliverAll()
+        XCTAssertFalse(fixture.overview.isOpen)
+        XCTAssertTrue(fixture.transitions.isEmpty)
+        XCTAssertEqual(fixture.overview.stills?.isCapturing, false)
+    }
+
+    func testAGestureMovesThePictureAsSoonAsItIsThere() async throws {
+        let fixture = try OverviewCameraFixture()
+        defer { fixture.end() }
+        XCTAssertTrue(fixture.overview.beginInteractiveTransition())
+        fixture.overview.updateInteractiveTransition(cumulativeUnits: 0, timestamp: 1)
+        fixture.overview.updateInteractiveTransition(cumulativeUnits: 60, timestamp: 1.05)
+        fixture.view.updateLayer()
+        let progress = fixture.overview.transitionProgress
+        XCTAssertGreaterThan(progress, 0)
+        XCTAssertEqual(fixture.layers.root.opacity, 0)
+        await fixture.pictures.deliverAll()
+        XCTAssertEqual(fixture.layers.root.opacity, 1)
+        XCTAssertEqual(fixture.layers.presentationProgress, progress)
+        XCTAssertTrue(fixture.transitions.isEmpty)
+    }
+
+    func testWithoutPermissionForPicturesTheOverviewFadesAtOnce() throws {
+        let fixture = try OverviewCameraFixture()
+        defer { fixture.end() }
+        fixture.pictures.isAvailable = false
+        fixture.overview.open()
+        XCTAssertEqual(fixture.view.animationStyle, .fade)
+        XCTAssertEqual(fixture.transitions.map(\.target), [1])
+        XCTAssertTrue(fixture.pictures.asked.isEmpty)
+    }
+
+    func testWindowsKeepTheOrderTheyHaveOnTheScreen() throws {
+        let fixture = try OverviewCameraFixture(stills: false)
+        defer { fixture.end() }
+        fixture.windowsFromFront = [4_001, 7, 4_000]
+        fixture.overview.open()
+        func order() -> [Int] {
+            fixture.view.layout.workspaceSections[0].windowsFromBack.map(\.windowId)
+        }
+        XCTAssertEqual(order(), [4_000, 4_001])
+        fixture.finishAnimation()
+        fixture.overview.dismiss(reason: .selection, targetWindow: fixture.handles[0][0], animated: true)
+        XCTAssertEqual(order(), [4_001, 4_000])
+    }
+
+    func testTheOverviewLiesAboveWindowsAndBelowTheDockAndTheBar() throws {
+        let fixture = try OverviewCameraFixture(stills: false)
+        defer { fixture.end() }
+        fixture.overview.open()
+        let level = try XCTUnwrap(fixture.overview.windowSession.primaryOverviewWindow()).level
+        XCTAssertGreaterThan(level, .modalPanel)
+        XCTAssertLessThan(level.rawValue, Int(CGWindowLevelForKey(.dockWindow)))
+        XCTAssertLessThan(level, .mainMenu)
+    }
+}

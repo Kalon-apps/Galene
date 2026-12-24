@@ -8,18 +8,18 @@ import QuartzCore
 final class OverviewController {
     private(set) weak var wmController: WMController?
     let motionPolicy: MotionPolicy
-    private let environment: OverviewEnvironment
+    let environment: OverviewEnvironment
 
-    private(set) var state: OverviewState = .closed {
-        didSet { if state.isOpen != oldValue.isOpen { onVisibilityChanged?() } }
+    var state: OverviewState = .closed {
+        didSet { if state.takesInput != oldValue.takesInput { onVisibilityChanged?() } }
     }
 
     var onVisibilityChanged: (() -> Void)?
-    private let overviewSnapshot: OverviewSnapshot
+    let overviewSnapshot: OverviewSnapshot
     let drag: OverviewDragSession
-    private let mutationSession: OverviewMutationSession
+    let mutationSession: OverviewMutationSession
     private let structuralActions: OverviewStructuralActions
-    private let projection: OverviewViewportProjection
+    let projection: OverviewViewportProjection
     var selectedWindowHandle: WindowHandle? {
         projection.selectedWindowHandle
     }
@@ -28,14 +28,18 @@ final class OverviewController {
         projection.activeInteractionMonitorId
     }
 
-    private var presentation: OverviewPresentation
+    private(set) var presentation: OverviewPresentation
 
     private let thumbnailCapture: OverviewThumbnailCapture
+    let stills: OverviewStillSession?
+    var opensOnceCovering = false
+    var closing: OverviewClosing?
+    var expectsLateResignation = false
     let windowSession: OverviewWindowSession
     private(set) var animator: OverviewAnimator?
 
     let focusSession: OverviewFocusSession
-    private let inputSession: OverviewInputSession
+    let inputSession: OverviewInputSession
     let input: OverviewInputHandler
 
     var canPerformStructuralHotkey: Bool {
@@ -46,6 +50,7 @@ final class OverviewController {
     var onActivateWindow: ((WindowHandle, WorkspaceDescriptor.ID) -> Void)?
     var onActivateWorkspace: ((WorkspaceDescriptor.ID) -> Bool)?
     var onCloseWindow: ((WindowHandle) -> Bool)?
+    var areWindowsInPlace: ((Set<WorkspaceDescriptor.ID>) -> Bool)?
     private let wallpaperCache = OverviewWallpaperCache()
     var isOpen: Bool {
         state.isOpen
@@ -57,6 +62,7 @@ final class OverviewController {
         environment: OverviewEnvironment = .init(),
         ownedWindowRegistry: OwnedWindowRegistry = .shared,
         previewCapture: OverviewThumbnailCapture? = nil,
+        stillSource: OverviewStillSource? = nil,
         animationInstaller: OverviewAnimator.AnimationInstaller? = nil,
         animationMediaTimeProvider: @escaping OverviewAnimator.MediaTimeProvider = CACurrentMediaTime
     ) {
@@ -97,6 +103,7 @@ final class OverviewController {
             mutationSession: mutationSession
         )
         thumbnailCapture = previewCapture ?? OverviewThumbnailCapture()
+        stills = stillSource.map(OverviewStillSession.init)
         input = OverviewInputHandler(
             projection: projection,
             windowSession: windowSession,
@@ -134,6 +141,10 @@ final class OverviewController {
         thumbnailCapture.onPreview = { [weak windowSession] handle, frame in
             windowSession?.updatePreview(frame, for: handle)
         }
+        stills?.onWindow = { [weak windowSession] handle, still in windowSession?.updateStill(still, for: handle) }
+        stills?.onWallpaper = { [weak windowSession] displayId, image in
+            windowSession?.updateWallpaper(image, on: displayId)
+        }
         thumbnailCapture.onCaptureStarted = { [weak self] in self?.environment.onThumbnailCaptureStarted() }
     }
 
@@ -159,50 +170,6 @@ extension OverviewController {
             mutationSession.completeStructuralMutation(mutation)
         }
         return outcome
-    }
-
-    func open() {
-        guard beginOpening() else { return }
-        activateForInteraction()
-        if motionPolicy.animationsEnabled {
-            animator?.startOpenAnimation(displayIds: windowSession.displayIds)
-        }
-    }
-
-    func beginOpening() -> Bool {
-        guard case .closed = state, wmController != nil else { return false }
-
-        focusSession.advancePostCloseHandoffGeneration()
-        focusSession.pendingPostCloseHandoffValidity = nil
-
-        prepareOpenState()
-        windowSession.createWindows(
-            controller: self,
-            monitors: wmController?.workspaceManager.monitors ?? [],
-            palette: presentation.renderPalette
-        )
-        beginOwnedSession()
-
-        if motionPolicy.animationsEnabled {
-            state = .opening
-        } else {
-            state = .open
-            animator?.settle(at: 1)
-        }
-
-        updateWindowDisplays()
-        windowSession.showWindows()
-        return true
-    }
-
-    func resumeOpening() {
-        focusSession.advancePostCloseHandoffGeneration()
-        focusSession.pendingDismissReason = .cancel
-        focusSession.pendingFocusTargetWindow = nil
-        focusSession.pendingPostCloseHandoffValidity = nil
-        state = motionPolicy.animationsEnabled ? .opening : .open
-        projection.settleAnchors(targetWindow: nil)
-        updateWindowDisplays()
     }
 
     func prepareOpenState() {
@@ -247,54 +214,6 @@ extension OverviewController {
             updateWindowDisplays(palette: appearanceChanged ? presentation.renderPalette : nil)
         } else {
             windowSession.updatePalette(presentation.renderPalette)
-        }
-    }
-
-    func dismiss(
-        reason: OverviewDismissReason = .cancel,
-        targetWindow: WindowHandle? = nil,
-        animated: Bool
-    ) {
-        switch state {
-        case .closed:
-            return
-        case .closing:
-            if reason == .externalDeactivation {
-                focusSession.pendingDismissReason = .externalDeactivation
-                focusSession.pendingFocusTargetWindow = nil
-                focusSession.pendingPostCloseHandoffValidity = nil
-            }
-            return
-        case .opening,
-             .open:
-            break
-        }
-
-        if hasActiveDragSession {
-            drag.cancelDrag()
-        }
-
-        mutationSession.releaseViewportPreservation()
-        commitOverviewPans()
-        let resolvedTargetWindow = reason == .selection ? targetWindow : nil
-        if let resolvedTargetWindow {
-            prepareActivation(resolvedTargetWindow)
-        }
-        focusSession.pendingDismissReason = reason
-        focusSession.pendingFocusTargetWindow = resolvedTargetWindow
-        focusSession.pendingPostCloseHandoffValidity = focusSession.currentPostCloseHandoffValidity()
-
-        projection.settleAnchors(targetWindow: resolvedTargetWindow)
-        state = .closing(targetWindow: resolvedTargetWindow)
-        updateWindowDisplays()
-
-        if animated && motionPolicy.animationsEnabled {
-            animator?.startCloseAnimation(
-                targetWindow: resolvedTargetWindow,
-                displayIds: windowSession.displayIds
-            )
-        } else {
-            completeCloseTransition(targetWindow: resolvedTargetWindow)
         }
     }
 
@@ -343,7 +262,7 @@ extension OverviewController {
         windowSession.updateWindowDisplays(state: state, update: update)
     }
 
-    private func updateWindowDisplays(palette: OverviewRenderPalette? = nil) {
+    func updateWindowDisplays(palette: OverviewRenderPalette? = nil) {
         windowSession.updateWindowDisplays(state: state, palette: palette)
     }
 
@@ -359,10 +278,15 @@ extension OverviewController {
              .open:
             break
         }
-        guard let wmController, !windowSession.displayIds.isEmpty else {
-            thumbnailCapture.reconcile(represented: represented, visible: [])
-            return
+        var requests = zoomsWithStills && state.isAnimating ? [] : visiblePreviewRequests()
+        if let request = windowSession.dragPreviewRequest, represented.contains(request.handle) {
+            requests.append(request)
         }
+        thumbnailCapture.reconcile(represented: represented, visible: requests, prioritizing: selectedWindowHandle)
+    }
+
+    func visiblePreviewRequests() -> [OverviewPreviewRequest] {
+        guard let wmController, !windowSession.displayIds.isEmpty else { return [] }
         let screens = NSScreen.screens
         let projections: [OverviewPreviewProjection] = wmController.workspaceManager.monitors.compactMap { monitor in
             guard let layout = projection.layoutsByMonitor[monitor.id] else { return nil }
@@ -372,34 +296,18 @@ extension OverviewController {
                 backingScaleFactor: screens.first(where: { $0.displayId == monitor.displayId })?.backingScaleFactor ?? 1
             )
         }
-        var requests = OverviewThumbnailSizing.captureRequests(projections: projections)
-        if let request = windowSession.dragPreviewRequest, represented.contains(request.handle) {
-            requests.append(request)
-        }
-        thumbnailCapture.reconcile(represented: represented, visible: requests, prioritizing: selectedWindowHandle)
+        return OverviewThumbnailSizing.captureRequests(projections: projections)
+    }
+
+    func hasPreview(for handle: WindowHandle) -> Bool {
+        thumbnailCapture.preview(for: handle) != nil
     }
 
     func onAnimationComplete(state: OverviewState) {
         self.state = state
+        expectsLateResignation = false
         updateWindowDisplays()
-    }
-
-    func completeCloseTransition(targetWindow: WindowHandle?) {
-        guard state.isOpen else { return }
-        let rememberedZoom = Double(projection.scale)
-        focusSession.completeCloseTransition(targetWindow: targetWindow) {
-            animator?.settle(at: 0)
-            state = .closed
-            if let settings = wmController?.settings.overview,
-               abs(settings.zoom - rememberedZoom) > Double(OverviewViewportProjection.zoomEpsilon)
-            {
-                settings.zoom = rememberedZoom
-            }
-            cleanup()
-            endOwnedSession()
-            updateWindowDisplays()
-        }
-        wmController?.layoutRefreshController.collectUnusedWorkspacesIfIdle()
+        windowSession.releaseScreenPictures()
     }
 
     func handleManagedWindowRemoved(_ entry: WindowState) {
@@ -457,12 +365,25 @@ extension OverviewController {
     }
 
     func handleApplicationDidResignActive() {
-        guard state.isOpen else { return }
+        guard state.takesInput else {
+            closing?.relay.applicationResigned()
+            return
+        }
+        guard !expectsLateResignation else {
+            expectsLateResignation = false
+            activateForInteraction()
+            return
+        }
         inputSession.releaseKeyboard()
         dismiss(reason: .externalDeactivation, animated: true)
     }
 
-    private func cleanup() {
+    func cleanup() {
+        stills?.cancel()
+        closing?.cancel()
+        closing = nil
+        opensOnceCovering = false
+        expectsLateResignation = false
         thumbnailCapture.clear()
         wallpaperCache.clear()
         input.reset()
@@ -477,7 +398,7 @@ extension OverviewController {
         windowSession.closeWindows()
     }
 
-    private func endOwnedSession() {
+    func endOwnedSession() {
         inputSession.stop()
         focusSession.previousFrontmostApplicationPID = nil
         focusSession.pendingDismissReason = .cancel

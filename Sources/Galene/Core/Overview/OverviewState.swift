@@ -21,6 +21,17 @@ enum OverviewState {
         }
     }
 
+    var takesInput: Bool {
+        switch self {
+        case .open,
+             .opening:
+            true
+        case .closing,
+             .closed:
+            false
+        }
+    }
+
     var isAnimating: Bool {
         switch self {
         case .opening,
@@ -120,7 +131,7 @@ struct OverviewWindowItem {
     var overviewFrame: CGRect
     let matchesSearch: Bool
     var stackOrder = 0
-    var cornerRadius: CGFloat?
+    var blackFrame: CGRect?
     var isNativeFullscreen = false
     var contentScale: CGFloat = 1
     var isTiled = false

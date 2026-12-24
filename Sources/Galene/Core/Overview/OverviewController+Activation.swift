@@ -41,6 +41,7 @@ extension OverviewController {
         let previousWorkspaceId = workspaceManager.monitorForWorkspace(workspaceId)
             .flatMap { workspaceManager.activeWorkspace(on: $0.id)?.id }
         onPrepareActivation?(handle, workspaceId)
+        overviewSnapshot.bringToFront(handle)
         refreshCachedOverviewProjection(
             affectedWorkspaceIds: Set([previousWorkspaceId, workspaceId].compactMap { $0 }),
             selectedHandle: handle,

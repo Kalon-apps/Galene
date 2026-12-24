@@ -31,6 +31,24 @@ final class OverviewSnapshot {
         dwindleGroupsByWorkspace = [:]
     }
 
+    func bringToFront(_ handle: WindowHandle) {
+        guard let highest = windows.values.map(\.stackOrder).max(), windows[handle] != nil else { return }
+        windows[handle]?.stackOrder = highest + 1
+    }
+
+    func refreshStackOrder() {
+        let order = facts.stackOrder()
+        for (handle, data) in windows { windows[handle]?.stackOrder = order[data.token.windowId] ?? 0 }
+    }
+
+    private func update(_ handle: WindowHandle, from entry: WindowState, frame: CGRect) {
+        windows[handle]?.token = entry.token
+        windows[handle]?.workspaceId = entry.workspaceId
+        windows[handle]?.frame = frame
+        windows[handle]?.floatingPreviewFrame = facts.floatingPreviewFrame(for: entry)
+        windows[handle]?.blackFrame = facts.blackFrame(behind: entry)
+    }
+
     func remove(_ handle: WindowHandle) -> OverviewWindowLayoutData? {
         windows.removeValue(forKey: handle)
     }
@@ -144,16 +162,7 @@ final class OverviewSnapshot {
             if entry.token != data.token || entry.workspaceId != data.workspaceId || frame != data.frame || data
                 .floatingPreviewFrame != facts.floatingPreviewFrame(for: entry)
             {
-                windows[handle] = OverviewWindowLayoutData(
-                    token: entry.token,
-                    workspaceId: entry.workspaceId,
-                    title: data.title,
-                    appName: data.appName,
-                    appIcon: data.appIcon,
-                    frame: frame,
-                    isNativeFullscreen: data.isNativeFullscreen,
-                    floatingPreviewFrame: facts.floatingPreviewFrame(for: entry)
-                )
+                update(handle, from: entry, frame: frame)
             }
         }
         for handle in staleHandles {
@@ -207,6 +216,7 @@ final class OverviewSnapshot {
 
         self.workspaces = workspaces
         windows = windowData
+        refreshStackOrder()
         self.dwindleGroupsByWorkspace = dwindleGroupsByWorkspace
         niriSnapshotsByWorkspace = buildNiriOverviewSnapshots()
     }
@@ -272,16 +282,7 @@ extension OverviewSnapshot {
                 if data.token != entry.token || data.workspaceId != workspaceId || data.frame != frame || data
                     .floatingPreviewFrame != facts.floatingPreviewFrame(for: entry)
                 {
-                    windows[handle] = OverviewWindowLayoutData(
-                        token: entry.token,
-                        workspaceId: workspaceId,
-                        title: data.title,
-                        appName: data.appName,
-                        appIcon: data.appIcon,
-                        frame: frame,
-                        isNativeFullscreen: data.isNativeFullscreen,
-                        floatingPreviewFrame: facts.floatingPreviewFrame(for: entry)
-                    )
+                    update(handle, from: entry, frame: frame)
                 }
             } else {
                 windows[handle] = facts.makeOverviewWindowData(
@@ -328,16 +329,7 @@ extension OverviewSnapshot {
                 if data.token != entry.token || data.workspaceId != workspaceId || data.frame != frame || data
                     .floatingPreviewFrame != facts.floatingPreviewFrame(for: entry)
                 {
-                    windows[handle] = OverviewWindowLayoutData(
-                        token: entry.token,
-                        workspaceId: workspaceId,
-                        title: data.title,
-                        appName: data.appName,
-                        appIcon: data.appIcon,
-                        frame: frame,
-                        isNativeFullscreen: data.isNativeFullscreen,
-                        floatingPreviewFrame: facts.floatingPreviewFrame(for: entry)
-                    )
+                    update(handle, from: entry, frame: frame)
                 }
             } else {
                 windows[handle] = facts.makeOverviewWindowData(

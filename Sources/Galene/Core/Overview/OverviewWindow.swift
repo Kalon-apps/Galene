@@ -6,7 +6,9 @@ import Foundation
 
 @MainActor
 final class OverviewWindow: NSPanel {
-    private let overlayView: OverviewView
+    static let overviewLevel = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.dockWindow)) - 1)
+
+    let overlayView: OverviewView
     private let monitor: Monitor
 
     var monitorId: Monitor.ID {
@@ -64,7 +66,7 @@ final class OverviewWindow: NSPanel {
         isFloatingPanel = true
         isOpaque = false
         backgroundColor = .clear
-        level = .screenSaver
+        level = Self.overviewLevel
         ignoresMouseEvents = false
         hasShadow = false
         hidesOnDeactivate = false
@@ -153,6 +155,12 @@ final class OverviewWindow: NSPanel {
             guard let self else { return }
             self.onStripPan?(self.monitor.id, point, delta)
         }
+    }
+
+    func setAppearance(_ style: OverviewAnimationStyle, isCovering: Bool) {
+        overlayView.animationStyle = style
+        overlayView.isCovering = isCovering
+        if !isCovering { overlayView.layerRenderer.hideSurface() }
     }
 
     override var canBecomeKey: Bool {

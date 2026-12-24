@@ -438,7 +438,7 @@ extension WMController {
                 self?.workspaceManager.entry(for: token)?.axRef != nil && ScreenCapturePermissionMonitor.shared
                     .isGranted
             },
-            isOverviewOpen: { [weak self] in self?.windowActionHandler.overviewState.isOpen == true },
+            isOverviewOpen: { [weak self] in self?.windowActionHandler.overviewState.takesInput == true },
             activate: { [weak self] in self?.activateEdgePicture($0, in: $1) }
         )
         pictures.onPresentationEvent = { [weak self] event in

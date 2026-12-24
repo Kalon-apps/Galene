@@ -76,7 +76,7 @@ final class OverviewInputHandler {
 
     func handleKeyDown(_ event: NSEvent) -> Bool {
         guard let controller else { return false }
-        guard controller.state.isOpen else { return false }
+        guard controller.state.takesInput else { return false }
         guard !windowSession.isTabPickerOpen else { return false }
 
         let result = Self.keyHandlingResult(
@@ -89,10 +89,9 @@ final class OverviewInputHandler {
         guard result.shouldConsume else { return false }
 
         switch controller.state {
-        case .closed:
+        case .closed,
+             .closing:
             return false
-        case .closing:
-            return true
         case .opening:
             switch result.action {
             case .dismissSelection:
@@ -219,7 +218,7 @@ final class OverviewInputHandler {
 
 extension OverviewInputHandler {
     func handleHotkeyInvocation(_ invocation: HotkeyInvocation) -> OverviewHotkeyDisposition {
-        guard state.isOpen else { return .inactive }
+        guard state.takesInput else { return .inactive }
         guard !windowSession.isTabPickerOpen else { return .blocked }
         if let trigger = invocation.trigger, let action = Self.physicalHotkeyAction(for: trigger) {
             guard !trigger.isRepeat else { return .handled }
@@ -253,7 +252,7 @@ extension OverviewInputHandler {
     }
 
     func handleHotkeyCommand(_ command: HotkeyCommand) -> OverviewHotkeyDisposition {
-        guard state.isOpen else { return .inactive }
+        guard state.takesInput else { return .inactive }
         guard !windowSession.isTabPickerOpen else { return .blocked }
 
         switch command {

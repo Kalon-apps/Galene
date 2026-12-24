@@ -674,6 +674,7 @@ final class TrackpadWorkspaceGestureTests: XCTestCase {
         let fixture = try makeFixture(workspaceSwipeEnabled: false)
         fixture.controller.setAnimationsEnabled(true)
         fixture.controller.settings.gestures.overviewGestureEnabled = true
+        fixture.controller.windowActionHandler.overviewStillSource = nil
         return fixture
     }
 

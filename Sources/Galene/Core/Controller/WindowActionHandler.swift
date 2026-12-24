@@ -18,13 +18,17 @@ final class WindowActionHandler {
     private let unminimizeWindow: (AXWindowRef) -> Bool
 
     @ObservationIgnored
+    var overviewStillSource: OverviewStillSource? = OverviewStillSource()
+    @ObservationIgnored
     private var overviewControllerStorage: OverviewController?
     private var overviewController: OverviewController {
         if let overviewControllerStorage {
             return overviewControllerStorage
         }
         guard let controller else { fatal("WindowActionHandler requires controller") }
-        let oc = OverviewController(wmController: controller, motionPolicy: controller.motionPolicy)
+        let oc = OverviewController(
+            wmController: controller, motionPolicy: controller.motionPolicy, stillSource: overviewStillSource
+        )
         oc.onVisibilityChanged = { [weak self] in
             guard let controller = self?.controller else { return }
             controller.niriEdgePictures.reconcileLiveStreams()
@@ -41,6 +45,15 @@ final class WindowActionHandler {
         }
         oc.onCloseWindow = { [weak self] handle in
             self?.closeWindow(handle: handle) ?? false
+        }
+        oc.areWindowsInPlace = { [weak self] workspaceIds in
+            guard let controller = self?.controller, !controller.layoutRefreshController.isRefreshQueued
+            else { return false }
+            return !workspaceIds.contains { workspaceId in
+                controller.workspaceManager.entries(in: workspaceId).contains {
+                    controller.axManager.hasPendingFrameWrite(for: $0.windowId)
+                }
+            }
         }
         overviewControllerStorage = oc
         return oc
@@ -175,7 +188,7 @@ final class WindowActionHandler {
     }
 
     func isOverviewOpen() -> Bool {
-        overviewState.isOpen
+        overviewState.takesInput
     }
 
     private func activateWindowFromOverview(handle: WindowHandle, workspaceId: WorkspaceDescriptor.ID) {

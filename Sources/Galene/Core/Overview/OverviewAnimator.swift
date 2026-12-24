@@ -248,7 +248,7 @@ final class OverviewAnimator {
             controller?.onAnimationComplete(state: .open)
         case let .closing(targetWindow):
             lastProgress = 0
-            controller?.completeCloseTransition(targetWindow: targetWindow)
+            controller?.closingAnimationEnded(targetWindow: targetWindow)
         }
     }
 

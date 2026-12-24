@@ -13,6 +13,8 @@ final class OverviewInputSession {
     private var applicationDidResignObserver: NSObjectProtocol?
     private var screenParametersObserver: NSObjectProtocol?
     private var inputHandler: OverviewInputHandler?
+    private(set) var pressedKeys: Set<UInt16> = []
+    var relay: OverviewInputRelay?
     private var onResignActive: (() -> Void)?
     private var onDisplayChange: (() -> Void)?
 
@@ -62,20 +64,44 @@ final class OverviewInputSession {
         removeApplicationDidResignObserver()
         removeScreenParametersObserver()
         inputHandler = nil
+        relay = nil
+        pressedKeys = []
         onResignActive = nil
         onDisplayChange = nil
     }
 
     private func installLocalEventMonitor() {
         removeLocalEventMonitor()
-        localEventMonitor = environment.addLocalEventMonitor([.keyDown, .magnify]) { [weak self] event in
+        localEventMonitor = environment.addLocalEventMonitor(Self.events) { [weak self] event in
             guard let self else { return event }
-            let handled = if event.type == .magnify {
-                self.inputHandler?.handleMagnification(event) == true
-            } else {
-                self.inputHandler?.handleKeyDown(event) == true
-            }
-            return handled ? nil : event
+            return self.handles(event) ? nil : event
+        }
+    }
+
+    private static let events: NSEvent.EventTypeMask = [
+        .keyDown, .keyUp, .magnify, .leftMouseDown, .leftMouseUp, .leftMouseDragged,
+        .rightMouseDown, .rightMouseUp, .rightMouseDragged, .otherMouseDown, .otherMouseUp, .otherMouseDragged
+    ]
+
+    private func handles(_ event: NSEvent) -> Bool {
+        if let relay, event.window == nil || event.window is OverviewWindow {
+            guard event.type != .magnify else { return true }
+            relay.take(event)
+            return true
+        }
+        switch event.type {
+        case .magnify:
+            return inputHandler?.handleMagnification(event) == true
+        case .keyDown:
+            pressedKeys.insert(event.keyCode)
+            guard inputHandler?.handleKeyDown(event) != true else { return true }
+            pressedKeys.remove(event.keyCode)
+            return false
+        case .keyUp:
+            pressedKeys.remove(event.keyCode)
+            return false
+        default:
+            return false
         }
     }
 

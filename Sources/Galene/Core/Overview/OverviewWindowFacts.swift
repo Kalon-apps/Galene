@@ -27,7 +27,7 @@ final class OverviewWindowFacts {
     ) -> OverviewWindowLayoutData {
         let presentation = appInfoCache.presentation(for: entry, title: environment.windowTitle(entry))
         let title = presentation.title ?? ""
-        return OverviewWindowLayoutData(
+        var data = OverviewWindowLayoutData(
             token: entry.token,
             workspaceId: entry.workspaceId,
             title: title.isEmpty ? (presentation.name ?? "Window") : title,
@@ -36,6 +36,22 @@ final class OverviewWindowFacts {
             frame: preferredFrame ?? windowFrame(entry) ?? .zero,
             isNativeFullscreen: entry.layoutReason == .nativeFullscreen,
             floatingPreviewFrame: floatingPreviewFrame(for: entry)
+        )
+        data.blackFrame = blackFrame(behind: entry)
+        return data
+    }
+
+    func blackFrame(behind entry: WindowState) -> CGRect? {
+        guard let wmController, wmController.coversDisplay(entry),
+              let monitor = wmController.workspaceManager.monitor(for: entry.workspaceId)
+        else { return nil }
+        return wmController.displayCoverBackdrop(for: entry.token, on: monitor)?.frame
+    }
+
+    func stackOrder() -> [Int: Int] {
+        let windowIds = environment.windowsFromFront()
+        return Dictionary(
+            zip(windowIds, windowIds.indices.map { windowIds.count - $0 }), uniquingKeysWith: { front, _ in front }
         )
     }
 

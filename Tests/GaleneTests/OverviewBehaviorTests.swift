@@ -935,7 +935,7 @@ final class OverviewBehaviorTests: XCTestCase {
             }
             XCTAssertTrue(targetWindow === selectedHandle)
             XCTAssertEqual(animationCompletions.count, closeSubmissionCount)
-            XCTAssertEqual(handoffScheduler.count, 0)
+            XCTAssertEqual(handoffScheduler.count, 1)
             XCTAssertTrue(activatedHandles.isEmpty)
 
             closeCompletion.complete()
@@ -1004,7 +1004,7 @@ final class OverviewBehaviorTests: XCTestCase {
             HiddenState(proportionalPosition: .zero, referenceMonitorId: nil, reason: .layoutTransient(.left)),
             for: other.id
         )
-        XCTAssertEqual(handoffScheduler.count, 0)
+        XCTAssertEqual(handoffScheduler.count, 1)
         overview.completeCloseTransition(targetWindow: selected)
         XCTAssertEqual(handoffScheduler.count, 1)
         handoffScheduler.runNext()
@@ -1191,6 +1191,8 @@ final class OverviewBehaviorTests: XCTestCase {
         )
         overview.open()
         overview.onAnimationComplete(state: .open)
+        var activatedHandle: WindowHandle?
+        overview.onActivateWindow = { handle, _ in activatedHandle = handle }
         overview.input.dismissToSelection(animated: true)
 
         overview.invalidateDeferredActionsForServiceStop()
@@ -1198,7 +1200,8 @@ final class OverviewBehaviorTests: XCTestCase {
         guard case .closed = overview.state else {
             return XCTFail("Expected service stop to close the in-flight overview")
         }
-        XCTAssertEqual(handoffScheduler.count, 0)
+        handoffScheduler.runNext()
+        XCTAssertNil(activatedHandle)
     }
 
     func testPostCloseFocusHandoffIsDiscardedAfterNewerFocusIntentDuringClosing() throws {
@@ -2065,7 +2068,9 @@ final class OverviewBehaviorTests: XCTestCase {
         XCTAssertEqual(harness.activations, 0)
         try harness.completeLastTransition()
         XCTAssertFalse(overview.state.isOpen)
-        XCTAssertEqual(harness.handoffScheduler.count, 1)
+        XCTAssertEqual(harness.handoffScheduler.count, 2)
+        harness.handoffScheduler.runNext()
+        XCTAssertTrue(harness.activatedPIDs.isEmpty)
         harness.handoffScheduler.runNext()
         XCTAssertEqual(harness.activatedPIDs, [91_900])
         XCTAssertTrue(activatedHandles.isEmpty)
@@ -2253,7 +2258,8 @@ final class OverviewBehaviorTests: XCTestCase {
         guard case .opening = overview.state else {
             return XCTFail("Expected reversal to remain opening")
         }
-        XCTAssertEqual(harness.handoffScheduler.count, 0)
+        overview.onActivateWindow = { _, _ in XCTFail("A reversed closing hands nothing over") }
+        harness.handoffScheduler.runNext()
         XCTAssertEqual(harness.installed.count, 3)
         try harness.completeLastTransition()
         guard case .open = overview.state else { return XCTFail("Expected reversal to complete open") }
@@ -2377,7 +2383,8 @@ final class OverviewBehaviorTests: XCTestCase {
         XCTAssertEqual(manager.activeWorkspace(on: monitor.id)?.id, destination)
         XCTAssertEqual(view.layout.anchorWorkspaceId, destination)
         XCTAssertEqual(overview.selectedWindowHandle, target)
-        XCTAssertEqual(harness.handoffScheduler.count, 0)
+        overview.onActivateWindow = { _, _ in XCTFail("A reversed closing hands nothing over") }
+        harness.handoffScheduler.runNext()
         while let task = fixture.controller.layoutRefreshController.layoutState.activeRefreshTask { await task.value }
         try harness.completeLastTransition()
         overview.completeCloseTransition(targetWindow: nil)

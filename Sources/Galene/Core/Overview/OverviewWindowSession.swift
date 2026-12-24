@@ -14,6 +14,13 @@ final class OverviewWindowSession {
     var onLayoutsUpdated: (() -> Void)?
     var previewForHandle: ((WindowHandle) -> OverviewPreviewFrame?)?
     var wallpaperForDisplay: ((CGDirectDisplayID, Int) -> CGImage?)?
+    var animationStyle = OverviewAnimationStyle.zoom
+    var isCovering = true
+    private(set) var isHandlingClick = false
+    var holdsCover = false {
+        didSet { for window in windows { window.overlayView.layerRenderer.holdsCover = holdsCover } }
+    }
+
     private var dragPreview: (handle: WindowHandle, ghost: OverviewDragGhost)?
 
     var dragPreviewRequest: OverviewPreviewRequest? {
@@ -80,12 +87,13 @@ final class OverviewWindowSession {
 
         for monitor in monitors {
             let window = OverviewWindow(monitor: monitor, palette: palette)
+            window.setAppearance(animationStyle, isCovering: isCovering)
             window.previewForHandle = previewForHandle
             window.wallpaperForDisplay = wallpaperForDisplay
 
             window.onWindowSelected = { [weak controller, weak self] monitorId, handle in
                 self?.projection.activeInteractionMonitorId = monitorId
-                controller?.input.selectAndActivateWindow(handle)
+                self?.handlingClick { controller?.input.selectAndActivateWindow(handle) }
             }
             window.onWindowClosed = { [weak controller, weak self] monitorId, handle in
                 self?.projection.activeInteractionMonitorId = monitorId
@@ -94,14 +102,14 @@ final class OverviewWindowSession {
             bindRibbonEvents(window, controller: controller)
             window.onWorkspaceSelected = { [weak controller, weak self] monitorId, workspaceId in
                 self?.projection.activeInteractionMonitorId = monitorId
-                controller?.activateWorkspace(workspaceId)
+                self?.handlingClick { controller?.activateWorkspace(workspaceId) }
             }
             window.onOverflowPillPressed = { [weak controller] monitorId, pill in
                 controller?.input.pageStrip(pill, on: monitorId)
             }
             window.onDismiss = { [weak controller, weak self] monitorId in
                 self?.projection.activeInteractionMonitorId = monitorId
-                controller?.input.dismissToSelection(animated: true)
+                self?.handlingClick { controller?.input.dismissToSelection(animated: true) }
             }
             window.onScroll = { [weak controller] monitorId, delta in
                 controller?.input.adjustScrollOffset(by: delta, on: monitorId)
@@ -129,8 +137,8 @@ final class OverviewWindowSession {
             self?.projection.activeInteractionMonitorId = monitorId
             controller?.input.updateSearchQuery("")
         }
-        window.onNewWorkspace = { [weak controller] monitorId in
-            controller?.createWorkspace(on: monitorId)
+        window.onNewWorkspace = { [weak controller, weak self] monitorId in
+            self?.handlingClick { controller?.createWorkspace(on: monitorId) }
         }
         window.onTabSelected = { [weak controller] monitorId, handle in
             controller?.input.selectTab(handle, on: monitorId)
@@ -140,35 +148,44 @@ final class OverviewWindowSession {
         }
     }
 
+    private func handlingClick(_ action: () -> Void) {
+        isHandlingClick = true
+        action()
+        isHandlingClick = false
+    }
+
+    func setTakesClicks(_ takesClicks: Bool) {
+        for window in windows { window.ignoresMouseEvents = !takesClicks }
+    }
+
+    func setInputPassesThrough(_ passes: Bool) {
+        for window in windows { register(window, passingInput: passes) }
+    }
+
+    private func register(_ window: OverviewWindow, passingInput: Bool = false) {
+        ownedWindowRegistry.register(
+            window,
+            surfaceId: "overview-\(String(describing: window.monitorId))",
+            policy: SurfacePolicy(
+                kind: .overview,
+                hitTestPolicy: passingInput ? .passthrough : .interactive,
+                capturePolicy: .included,
+                suppressesManagedFocusRecovery: !passingInput
+            )
+        )
+    }
+
     func showWindows() {
         let primaryWindow = primaryOverviewWindow()
 
         if let primaryWindow {
             primaryWindow.show(asKeyWindow: true)
-            ownedWindowRegistry.register(
-                primaryWindow,
-                surfaceId: "overview-\(String(describing: primaryWindow.monitorId))",
-                policy: SurfacePolicy(
-                    kind: .overview,
-                    hitTestPolicy: .interactive,
-                    capturePolicy: .included,
-                    suppressesManagedFocusRecovery: true
-                )
-            )
+            register(primaryWindow)
         }
 
         for window in windows where primaryWindow == nil || window !== primaryWindow {
             window.show(asKeyWindow: false)
-            ownedWindowRegistry.register(
-                window,
-                surfaceId: "overview-\(String(describing: window.monitorId))",
-                policy: SurfacePolicy(
-                    kind: .overview,
-                    hitTestPolicy: .interactive,
-                    capturePolicy: .included,
-                    suppressesManagedFocusRecovery: true
-                )
-            )
+            register(window)
         }
     }
 
@@ -233,6 +250,32 @@ final class OverviewWindowSession {
         if dragPreview?.handle === handle { dragPreview?.ghost.updatePreview(frame) }
         for window in windows where projection.layoutsByMonitor[window.monitorId]?.window(for: handle) != nil {
             window.updatePreview(frame, for: handle, animated: motionPolicy.animationsEnabled)
+        }
+    }
+
+    func updateStill(_ still: OverviewStill, for handle: WindowHandle) {
+        for window in windows where projection.layoutsByMonitor[window.monitorId]?.window(for: handle) != nil {
+            window.overlayView.layerRenderer.updateStill(still, for: handle)
+        }
+    }
+
+    func updateWallpaper(_ image: CGImage, on displayId: CGDirectDisplayID) {
+        windowsByDisplayId[displayId]?.overlayView.layerRenderer.updateSharpWallpaper(image)
+    }
+
+    func releaseScreenPictures() {
+        for window in windows { window.overlayView.layerRenderer.releaseScreenPictures() }
+    }
+
+    func revealScreen() {
+        for window in windows { window.overlayView.layerRenderer.revealScreen() }
+    }
+
+    func coverScreen() {
+        isCovering = true
+        for window in windows {
+            window.setAppearance(animationStyle, isCovering: true)
+            window.overlayView.updateLayer()
         }
     }
 

@@ -172,7 +172,7 @@ struct OverviewLayoutGeometry {
         item.isNativeFullscreen = windowData.isNativeFullscreen
         item.contentScale = stripScale
         item.stackOrder = windowData.stackOrder
-        item.cornerRadius = windowData.cornerRadius
+        item.blackFrame = windowData.blackFrame
         return item
     }
 

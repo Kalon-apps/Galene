@@ -28,6 +28,7 @@ final class OverviewLayerRenderer {
     let pictures = CALayer()
     var pictureLayers: [WorkspaceDescriptor.ID: CALayer] = [:]
     var sharpWallpaper: CGImage?
+    var holdsCover = false
     let workspaceChrome = CALayer()
     private let cards = CALayer()
     let overflowPills = CALayer()
@@ -175,7 +176,7 @@ final class OverviewLayerRenderer {
         if let activeTransition {
             gripStage(for: layout)
             presentationProgress = activeTransition.value(at: CACurrentMediaTime())
-            if activeTransition.target == 0, presentationProgress == 0 { hideSurface() }
+            if activeTransition.target == 0, presentationProgress == 0, !holdsCover { hideSurface() }
         }
         activeTransition = nil
         reflowTransition = nil
@@ -251,12 +252,16 @@ final class OverviewLayerRenderer {
 
     func updatePreview(_ frame: OverviewPreviewFrame?, for handle: WindowHandle, animated: Bool = true) {
         guard let layers = windowLayers[handle] else { return }
+        defer { if frame != nil, isSettledOpen { layers.updateStill(nil) } }
         layers.updatePreview(frame, animated: animated && previewAnimationsEnabled && !layers.root.isHidden)
     }
 
     func clearPreviews() {
         caret.removeAnimation(forKey: "blink")
-        for layers in windowLayers.values { layers.updatePreview(nil) }
+        for layers in windowLayers.values {
+            layers.updatePreview(nil)
+            layers.updateStill(nil)
+        }
     }
 
     func updateContentsScale(_ scale: CGFloat) {

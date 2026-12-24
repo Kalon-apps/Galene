@@ -137,7 +137,7 @@ extension LayoutRefreshController {
     func collectUnusedWorkspacesIfIdle() {
         guard let controller,
               layoutState.activeRefresh == nil,
-              !controller.isOverviewOpen(),
+              !controller.windowActionHandler.overviewState.isOpen,
               workspaceSwipe.preparation == nil,
               !workspaceSwipe.hasPresentation
         else { return }

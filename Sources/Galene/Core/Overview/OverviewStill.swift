@@ -3,12 +3,24 @@
 
 import CoreGraphics
 
-final class OverviewStill {
+final class OverviewStill: Sendable {
+    enum Detail {
+        case screen
+        case overview
+
+        var captureOptions: UInt32 {
+            let wholeWindow: UInt32 = (1 << 11) | (1 << 15)
+            return self == .overview ? wholeWindow | (1 << 9) : wholeWindow
+        }
+    }
+
     let image: CGImage
     let size: CGSize
+    let cornerRadius: CGFloat?
 
-    init(image: CGImage, size: CGSize) {
+    init(image: CGImage, size: CGSize, cornerRadius: CGFloat? = nil) {
         self.image = image
         self.size = size
+        self.cornerRadius = cornerRadius
     }
 }

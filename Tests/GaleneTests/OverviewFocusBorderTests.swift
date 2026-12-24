@@ -16,7 +16,7 @@ final class OverviewFocusBorderTests: XCTestCase {
         layers.updateGeometry(item, frame: item.overviewFrame, state: state(item, config: config))
         XCTAssertEqual(layers.border.borderWidth, 4)
         XCTAssertEqual(layers.border.frame, CGRect(x: -4, y: -4, width: 208, height: 108))
-        XCTAssertEqual(layers.border.cornerRadius, 12)
+        XCTAssertEqual(layers.border.cornerRadius, WindowCornerRadii.systemDefault.topLeft * 0.5 + 4)
 
         config.enabled = false
         layers.updateGeometry(item, frame: item.overviewFrame, state: state(item, config: config))

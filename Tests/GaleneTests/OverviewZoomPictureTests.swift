@@ -53,6 +53,12 @@ final class OverviewZoomPictureTests: XCTestCase {
         XCTAssertLessThan(try screen.picture(progress: 0).largestDifference(from: try screen.itself(), inset: 1), 8)
     }
 
+    func testAWindowInOurFullScreenKeepsTheBlackAroundIt() throws {
+        let screen = try MadeUpScreen(MadeUpScreen.fullScreenWorkspaces)
+        XCTAssertLessThan(try screen.picture(progress: 0).largestDifference(from: try screen.itself(), inset: 1), 8)
+        try screen.saveSheet([0, 1.0 / 6, 5.0 / 12, 5.0 / 6, 1], as: "sheet-3-full-screen-with-black")
+    }
+
     func testAWindowBeyondTheEdgeIsCutByTheScreenAndWholeInTheOverview() throws {
         let screen = try MadeUpScreen(MadeUpScreen.scrollingWorkspaces)
         let beyond = try XCTUnwrap(screen.workspaces[1].first { $0.frame.maxX > screen.bounds.maxX })
@@ -101,6 +107,7 @@ private final class MadeUpScreen {
         let frame: CGRect
         let color: CGColor?
         var floats = false
+        var black: CGRect?
     }
 
     static let tiledWorkspaces = [[], [
@@ -110,6 +117,12 @@ private final class MadeUpScreen {
         Window(
             frame: CGRect(x: 500, y: 180, width: 200, height: 140),
             color: CGColor(red: 1, green: 0, blue: 1, alpha: 1), floats: true
+        )
+    ], []]
+    static let fullScreenWorkspaces = [[], [
+        Window(
+            frame: CGRect(x: 0, y: 75, width: 800, height: 350), color: CGColor(red: 1, green: 0, blue: 0, alpha: 1),
+            black: CGRect(x: 0, y: 0, width: 800, height: 470)
         )
     ], []]
     static let scrollingWorkspaces = [[
@@ -165,7 +178,9 @@ private final class MadeUpScreen {
         for (windows, handles) in zip(workspaces, handles) {
             for (window, handle) in zip(windows, handles) {
                 let image = try Self.draw(size: window.frame.size) { Self.fill(window, in: $0, at: .zero) }
-                renderer.windowLayers[handle]?.updateStill(OverviewStill(image: image, size: window.frame.size))
+                renderer.windowLayers[handle]?.updateStill(OverviewStill(
+                    image: image, size: window.frame.size, cornerRadius: 0
+                ))
             }
         }
     }
@@ -189,6 +204,10 @@ private final class MadeUpScreen {
         try RenderedPicture(Self.draw(size: bounds.size) { context in
             context.draw(self.wallpaper, in: self.bounds)
             for window in self.workspaces[self.landed] {
+                if let black = window.black {
+                    context.setFillColor(CGColor(gray: 0, alpha: 1))
+                    context.fill(black)
+                }
                 context.saveGState()
                 context.setShadow(
                     offset: CGSize(width: 0, height: -Metrics.windowShadowOffset), blur: Metrics.windowShadowRadius * 2,
@@ -255,7 +274,7 @@ private final class MadeUpScreen {
                     floatingPreviewFrame: window.floats ? window.frame : nil
                 )
                 entry.stackOrder = index + 1
-                entry.cornerRadius = 0
+                entry.blackFrame = window.black
                 data[handle] = entry
             }
         }

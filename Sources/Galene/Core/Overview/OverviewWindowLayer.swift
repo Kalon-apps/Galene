@@ -12,6 +12,7 @@ final class OverviewWindowLayer {
 
     let root = CALayer()
     let thumbnail = CALayer()
+    let black = CALayer()
     private let thumbnailClip = CALayer()
     private let substituteIcon = CALayer()
     private let dimming = CALayer()
@@ -34,6 +35,7 @@ final class OverviewWindowLayer {
     private(set) var preview: OverviewPreviewFrame?
     private(set) var still: OverviewStill?
     private var contentScale: CGFloat = 1
+    private var cornerRadius = WindowCornerRadii.systemDefault.topLeft
     private var showsFocusBorder = false
     private var activeTransition: OverviewNativeTransition?
     private var emphasizedFullscreenCaption = ""
@@ -42,6 +44,9 @@ final class OverviewWindowLayer {
     init() {
         root.backgroundColor = Colors.windowBackground
         root.shadowOpacity = Metrics.windowShadowOpacity
+        root.addSublayer(black)
+        black.backgroundColor = CGColor(gray: 0, alpha: 1)
+        black.isHidden = true
         root.addSublayer(thumbnailClip)
         thumbnailClip.masksToBounds = true
         thumbnailClip.addSublayer(substituteIcon)
@@ -86,7 +91,7 @@ final class OverviewWindowLayer {
             substituteIcon.contents = window.appIcon
         }
         contentScale = window.contentScale
-        updateCorners(window.cornerRadius.map { $0 * window.contentScale } ?? Metrics.windowCornerRadius)
+        updateCorners()
         let fontSize = min(13, max(10, window.overviewFrame.height * 0.055))
         if title.fontSize != fontSize {
             title.font = NSFont.systemFont(ofSize: fontSize)
@@ -108,6 +113,7 @@ final class OverviewWindowLayer {
         root.frame = frame
         root.opacity = Float(window.matchesSearch ? 1 : Self.unmatchedOpacity(state))
         updateShadow()
+        updateBlack(window)
         thumbnailClip.frame = root.bounds
         updateThumbnailGeometry()
         dimming.frame = root.bounds
@@ -245,6 +251,11 @@ final class OverviewWindowLayer {
         guard self.still !== still else { return }
         OverviewRenderer.withoutAnimation {
             self.still = still
+            if let radius = still?.cornerRadius, radius != cornerRadius {
+                cornerRadius = radius
+                updateCorners()
+                updateShadow()
+            }
             finishPreviewReveal()
             updateThumbnailContents()
         }
@@ -282,9 +293,20 @@ final class OverviewWindowLayer {
         thumbnail.frame = OverviewRenderGeometry.aspectFitRect(contentSize: contentSize, in: tile)
     }
 
-    private func updateCorners(_ radius: CGFloat) {
+    private func updateCorners() {
+        let radius = cornerRadius * contentScale
         guard root.cornerRadius != radius else { return }
         for layer in [root, thumbnailClip, dimming, info] { layer.cornerRadius = radius }
+    }
+
+    private func updateBlack(_ window: OverviewWindowItem) {
+        black.isHidden = window.blackFrame == nil
+        guard let area = window.blackFrame, window.originalFrame.width > 0 else { return }
+        let scale = root.bounds.width / window.originalFrame.width
+        black.frame = CGRect(
+            x: (area.minX - window.originalFrame.minX) * scale, y: (area.minY - window.originalFrame.minY) * scale,
+            width: area.width * scale, height: area.height * scale
+        )
     }
 
     private func updateShadow() {

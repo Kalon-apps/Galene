@@ -12,16 +12,16 @@ struct OverviewWorkspaceLayoutItem {
 }
 
 struct OverviewWindowLayoutData {
-    let token: WindowToken
-    let workspaceId: WorkspaceDescriptor.ID
+    var token: WindowToken
+    var workspaceId: WorkspaceDescriptor.ID
     let title: String
     let appName: String
     let appIcon: NSImage?
-    let frame: CGRect
+    var frame: CGRect
     var isNativeFullscreen = false
     var floatingPreviewFrame: CGRect?
     var stackOrder = 0
-    var cornerRadius: CGFloat?
+    var blackFrame: CGRect?
 }
 
 enum OverviewLayoutMetrics {

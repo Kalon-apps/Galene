@@ -17,7 +17,21 @@ extension SkyLight {
         }
     }
 
-    static func captureWallpaper(
+    func sharpWallpaperDeferred(on displayId: CGDirectDisplayID) async throws -> CGImage? {
+        guard let connection = windowInfoConnection(), let capture = surfaces.captureWindowList else { return nil }
+        return try await connection.perform { cid in
+            guard let windows = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]]
+            else { return nil }
+            return Self.captureWallpaper(in: windows, frame: CGDisplayBounds(displayId)) { id in
+                var windowId = id
+                guard let images = capture(cid, &windowId, 1, (1 << 11) | (1 << 8) | (1 << 19))?.takeRetainedValue()
+                else { return nil }
+                return Self.firstCapturedImage(in: images)
+            }
+        }
+    }
+
+    nonisolated static func captureWallpaper(
         in windows: [[String: Any]],
         frame: CGRect,
         capture: (UInt32) -> CGImage?
@@ -30,7 +44,7 @@ extension SkyLight {
         return nil
     }
 
-    private static func wallpaperWindows(in windows: [[String: Any]], frame: CGRect) -> some Collection<(
+    nonisolated private static func wallpaperWindows(in windows: [[String: Any]], frame: CGRect) -> some Collection<(
         id: UInt32,
         frame: CGRect
     )> {
@@ -47,7 +61,7 @@ extension SkyLight {
         }
     }
 
-    private static func hasVisibleWallpaperContent(_ image: CGImage) -> Bool {
+    nonisolated private static func hasVisibleWallpaperContent(_ image: CGImage) -> Bool {
         switch image.alphaInfo {
         case .none,
              .noneSkipFirst,
@@ -68,7 +82,7 @@ extension SkyLight {
         }
     }
 
-    static func crop(_ image: CGImage, from windowFrame: CGRect, to frame: CGRect) -> CGImage? {
+    nonisolated static func crop(_ image: CGImage, from windowFrame: CGRect, to frame: CGRect) -> CGImage? {
         if windowFrame == frame { return image }
         guard covers(image, windowFrame) else {
             return covers(image, frame) ? image : nil
@@ -83,7 +97,7 @@ extension SkyLight {
         return image.cropping(to: rect)
     }
 
-    private static func covers(_ image: CGImage, _ rect: CGRect) -> Bool {
+    nonisolated private static func covers(_ image: CGImage, _ rect: CGRect) -> Bool {
         guard rect.width > 0 else { return false }
         let scale = CGFloat(image.width) / rect.width
         return scale >= 1 && abs(scale - scale.rounded()) < 0.01

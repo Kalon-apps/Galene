@@ -15,6 +15,8 @@ final class OverviewView: NSView {
     }
 
     private(set) var presentationProgress: Double = 0
+    var animationStyle = OverviewAnimationStyle.zoom
+    var isCovering = true
 
     private let displayId: CGDirectDisplayID
 
@@ -407,7 +409,7 @@ extension OverviewView {
     }
 
     private var renderState: OverviewRenderState {
-        OverviewRenderState(
+        var state = OverviewRenderState(
             searchQuery: searchQuery,
             selectedWindowHandle: selectedWindowHandle,
             hoveredWindowHandle: hoveredWindowHandle,
@@ -417,5 +419,8 @@ extension OverviewView {
             palette: palette,
             selection: selection
         )
+        state.animation = animationStyle
+        state.isCovering = isCovering
+        return state
     }
 }

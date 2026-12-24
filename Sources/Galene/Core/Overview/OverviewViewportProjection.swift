@@ -118,6 +118,21 @@ final class OverviewViewportProjection {
         }
     }
 
+    var anchoredWorkspaceIds: Set<WorkspaceDescriptor.ID> {
+        Set(layoutsByMonitor.values.compactMap(\.anchorWorkspaceId))
+    }
+
+    func windowsOnScreen() -> [WindowHandle] {
+        let handles = layoutsByMonitor.values.flatMap { layout -> [WindowHandle] in
+            guard let section = layout.anchorSection else { return [] }
+            return section.windowsFromBack.reversed().filter {
+                $0.isDisplayed && $0.originalFrame.intersects(section.viewportFrame)
+            }.map(\.handle)
+        }
+        guard let selectedWindowHandle, handles.contains(selectedWindowHandle) else { return handles }
+        return [selectedWindowHandle] + handles.filter { $0 != selectedWindowHandle }
+    }
+
     private func projectedLayout(
         for monitor: Monitor,
         niriSnapshotsByWorkspace: [WorkspaceDescriptor.ID: NiriOverviewWorkspaceSnapshot],
@@ -128,26 +143,24 @@ final class OverviewViewportProjection {
         let localizedWindowData = overviewSnapshot.windows
             .filter { workspaceIds.contains($0.value.workspaceId) }
             .mapValues { windowData in
-                OverviewWindowLayoutData(
-                    token: windowData.token,
-                    workspaceId: windowData.workspaceId,
-                    title: windowData.title,
-                    appName: windowData.appName,
-                    appIcon: windowData.appIcon,
-                    frame: OverviewLayoutCalculator.localizedFrame(windowData.frame, to: monitor.frame),
-                    isNativeFullscreen: windowData.isNativeFullscreen,
-                    floatingPreviewFrame: windowData.floatingPreviewFrame.map { OverviewLayoutCalculator.localizedFrame(
-                        $0,
-                        to: monitor.frame
-                    ) }
-                )
+                var localized = windowData
+                localized.frame = OverviewLayoutCalculator.localizedFrame(windowData.frame, to: monitor.frame)
+                localized.floatingPreviewFrame = windowData.floatingPreviewFrame.map {
+                    OverviewLayoutCalculator.localizedFrame($0, to: monitor.frame)
+                }
+                localized.blackFrame = windowData.blackFrame.map {
+                    OverviewLayoutCalculator.localizedFrame($0, to: monitor.frame)
+                }
+                return localized
             }
 
         let viewportFrame = OverviewLayoutCalculator.viewportFrame(for: monitor.frame)
         let layout = OverviewLayoutCalculator(
             screenFrame: viewportFrame,
             scale: scale,
-            topSafeAreaInset: monitor.notchHeight
+            topSafeAreaInset: max(monitor.notchHeight, wmController.map {
+                monitor.frame.maxY - $0.insetWorkingFrame(for: monitor).maxY
+            } ?? 0)
         ).calculateLayout(
             workspaces: workspaces,
             windows: localizedWindowData,

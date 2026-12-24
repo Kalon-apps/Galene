@@ -19,7 +19,7 @@ extension OverviewController {
 
     func commitOpen() {
         activateForInteraction()
-        animator?.startOpenAnimation(displayIds: windowSession.displayIds)
+        startOpening()
     }
 
     func reverseClosingTransition() {

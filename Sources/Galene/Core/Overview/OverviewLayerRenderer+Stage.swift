@@ -71,7 +71,7 @@ extension OverviewLayerRenderer {
         add(movement, forKey: Self.stageKey, to: stage)
         for layer in labelLayers { add(transition.makeLabelFade(state.animation), forKey: Self.fadeKey, to: layer) }
         for layer in surfaceLayers {
-            add(transition.makeSurfaceFade(state.animation), forKey: Self.fadeKey, to: layer)
+            add(transition.makeSurfaceFade(state.animation, revealsScreen: !holdsCover), forKey: Self.fadeKey, to: layer)
         }
         guard state.animation == .zoom, let workspaceId = layout.anchorWorkspaceId,
               let picture = pictureLayers[workspaceId] else { return }
@@ -79,6 +79,18 @@ extension OverviewLayerRenderer {
         corner.fromValue = pictureCornerRadius(of: workspaceId, layout: layout, progress: transition.from)
         corner.toValue = pictureCornerRadius(of: workspaceId, layout: layout, progress: transition.target)
         add(corner, forKey: Self.cornerKey, to: picture)
+    }
+
+    func revealScreen() {
+        for layer in surfaceLayers {
+            let fade = CABasicAnimation(keyPath: "opacity")
+            fade.fromValue = 1
+            fade.toValue = 0
+            fade.duration = OverviewNativeTransition.closeRevealDuration
+            fade.fillMode = .forwards
+            fade.isRemovedOnCompletion = false
+            layer.add(fade, forKey: Self.fadeKey)
+        }
     }
 
     func hideSurface() {
@@ -120,8 +132,32 @@ extension OverviewLayerRenderer {
                 pictureLayers[section.workspaceId] = picture
             }
             picture.frame = section.visibleFrame
-            picture.contents = sharpWallpaper ?? ribbonLayers[section.workspaceId]?.wallpaper.contents
+            picture.contents = pictureContents(of: section.workspaceId)
         }
+    }
+
+    var isSettledOpen: Bool {
+        activeTransition == nil && presentationProgress == 1
+    }
+
+    func updateStill(_ still: OverviewStill, for handle: WindowHandle) {
+        windowLayers[handle]?.updateStill(still)
+    }
+
+    func updateSharpWallpaper(_ image: CGImage?) {
+        sharpWallpaper = image
+        OverviewRenderer.withoutAnimation {
+            for (workspaceId, picture) in pictureLayers { picture.contents = pictureContents(of: workspaceId) }
+        }
+    }
+
+    func releaseScreenPictures() {
+        updateSharpWallpaper(nil)
+        for layers in windowLayers.values where layers.preview != nil { layers.updateStill(nil) }
+    }
+
+    private func pictureContents(of workspaceId: WorkspaceDescriptor.ID) -> Any? {
+        sharpWallpaper ?? ribbonLayers[workspaceId]?.wallpaper.contents
     }
 
     private func pictureCornerRadius(

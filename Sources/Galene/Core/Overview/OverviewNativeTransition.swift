@@ -77,9 +77,9 @@ struct OverviewNativeTransition {
         makeFade { _, progress in style.labelOpacity(at: progress) }
     }
 
-    func makeSurfaceFade(_ style: OverviewAnimationStyle) -> CAKeyframeAnimation {
+    func makeSurfaceFade(_ style: OverviewAnimationStyle, revealsScreen: Bool = true) -> CAKeyframeAnimation {
         makeFade { elapsed, progress in
-            let revealed = target == 0 && style == .zoom
+            let revealed = target == 0 && style == .zoom && revealsScreen
                 ? ((duration - elapsed) / Self.closeRevealDuration).clamped(to: 0 ... 1)
                 : 1
             return style.surfaceOpacity(at: progress) * revealed
