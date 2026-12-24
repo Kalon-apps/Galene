@@ -73,6 +73,22 @@ hotkeys = {
 },
 ```
 
+### Floating windows
+
+*Toggle Focused Window Floating* takes a window out of the tiles and back. A window made to float takes 60 % of the width and 70 % of the height of its display and is centered, so you see at once that it floats. Move or resize it and it comes back to that place the next time you make it float, until Galene is restarted.
+
+Change the size, or switch it off to keep the size of the tile, in Settings → Layouts → Floating, or in `settings.luau`:
+
+```lua
+floating = {
+    resizeOnToggle = true,
+    widthPercent = 60,
+    heightPercent = 70,
+},
+```
+
+Both numbers go from 20 to 100. Windows that float by themselves, such as dialogs, keep their own size.
+
 ## Settings
 
 Everything is in `~/.config/galene`:
@@ -90,6 +106,7 @@ The changes were made from December 2026 on. The Git history has the date of eac
 - **Less in it.** The workspace bar, OmniShell and its widgets, the Dynamic Island, the Hidden Bar, the menu bar icon, the command palette with launcher and clipboard history, Menu Anywhere, app themes, Keep Awake, the drop-down terminal, and the community, welcome and update pages are gone. It never looks for new versions.
 - **Made to work with a separate bar**, such as Kalon. `galenectl subscribe workspace-bar,windows-changed,layout-changed` reports every window that opens, moves, closes or gets the keyboard. The list for bars has one entry per app, always shows empty workspaces and leaves out the apps in `workspaceBar.excludedBundleIDs`.
 - **Move and resize with the pointer.** The modifier for moving also works on floating windows and gives a click without a drag back to the app. A new action resizes the window under the pointer while a modifier is held, without a click.
+- **A size of its own for floating windows.** A tiled window that you make float takes a set share of the display, or the place you last gave it, instead of the size of its tile.
 - **Its own name.** App, command, folders and the name used in scripts are all new, so the settings of the two never mix.
 
 The rest is meant to work as in OmniWM 0.9.6: Niri and Dwindle layouts, tabs and groups, workspaces, several displays, app rules, scratchpads, Overview, the window switcher, gestures, borders and dimming. The [OmniWM documentation](https://omniwm.app) describes these parts well; read `galenectl` where it says `omniwmctl`.
