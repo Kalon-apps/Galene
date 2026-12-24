@@ -1,10 +1,8 @@
-<img src="docs/icon.png" width="96" alt="">
+<img src="docs/icon.png" width="128" alt="A boat with a painted eye lies among the reeds">
 
 # Galene
 
-A tiling window manager for the Mac. It puts your windows side by side, so you don't have to arrange them.
-
-Galene is Greek for a calm sea.
+A tiling window manager for the Mac. It puts your windows side by side, so you don't have to arrange them. *Galene* (γαλήνη) is Greek for a calm sea, and the name of a sea nymph.
 
 It is a changed version of [OmniWM](https://github.com/OmniNull/OmniWM) 0.9.6 by OmniNull and contributors. They did not make this version and do not support it, so please don't send them questions or bug reports about it. It also has nothing to do with the video conferencing server that is called Galène.
 
@@ -22,6 +20,8 @@ The Command Line Tools with Swift 6.3 are enough. Xcode is not needed.
 
 ```bash
 xcode-select --install                  # if you don't have the tools yet
+git clone https://github.com/Kalon-apps/Galene.git
+cd Galene
 Scripts/package-app.sh release dev      # makes dist/Galene.app
 ```
 
