@@ -194,6 +194,7 @@ struct MouseInputState {
     var parkingEdgePressButton: MouseEventHandler.MouseButton?
     var resizeLayout: LayoutType?
     var modifierMouseResize: ModifierMouseResize?
+    var floatingDrag: FloatingDrag?
     var moveLayout: LayoutType?
     var modifierDropFrame: CGRect?
     var awaitsNativeTitleBarDragTarget = false

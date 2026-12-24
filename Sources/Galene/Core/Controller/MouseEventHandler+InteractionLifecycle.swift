@@ -100,6 +100,10 @@ extension MouseEventHandler {
 
     func cancelActiveMouseInteraction() {
         guard let controller else { return }
+        if state.floatingDrag != nil {
+            finishFloatingDrag()
+            return
+        }
         cancelLiveCrossDisplayMove()
         cancelLiveDwindleTabPull()
         cancelLiveDwindleDrag()
@@ -224,6 +228,10 @@ extension MouseEventHandler {
         guard let controller else { return }
         if controller.isOverviewOpen() {
             cancelActiveMouseInteraction()
+            return
+        }
+        if state.floatingDrag != nil {
+            if shouldAcceptInteractionButton(button) { finishFloatingDrag(at: location) }
             return
         }
         if state.isMoving {

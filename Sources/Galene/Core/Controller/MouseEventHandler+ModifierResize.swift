@@ -8,7 +8,12 @@ extension MouseEventHandler {
         let token: WindowToken
         let workspaceId: WorkspaceDescriptor.ID
         let monitorId: Monitor.ID
-        let layout: ActiveLayoutKind
+        let placement: Placement
+
+        enum Placement {
+            case tiled(ActiveLayoutKind)
+            case floating(CGRect)
+        }
     }
 
     func beginModifierMouseResize(at location: CGPoint, modifiers: CGEventFlags, windowIdUnderPointer: Int?) -> Bool {
@@ -41,6 +46,10 @@ extension MouseEventHandler {
         guard let monitor = location.monitorApproximation(in: manager.monitors), monitor.frame.contains(location),
               let workspace = manager.activeWorkspaceOrFirst(on: monitor.id)
         else { return nil }
+        let topmost = windowIdUnderPointer ?? topmostWindowIdProvider(location)
+        if let floating = floatingMouseTarget(windowId: topmost, on: monitor) {
+            return button == .left ? floating : nil
+        }
         let layout = manager.activeLayoutKind(for: workspace.id)
         guard let token = windowGestureTarget(
                   at: location, wsId: workspace.id, layoutType: layout == .dwindle ? .dwindle : .niri
@@ -48,10 +57,23 @@ extension MouseEventHandler {
               let entry = manager.entry(for: token), entry.mode == .tiling, entry.workspaceId == workspace.id,
               controller.isManagedWindowDisplayable(entry),
               button == .left || manager.cachedConstraints(for: token)?.isFixed != true,
-              (windowIdUnderPointer ?? topmostWindowIdProvider(location)) == token.windowId
+              topmost == token.windowId
         else { return nil }
         return ModifierMouseTarget(
-            token: token, workspaceId: workspace.id, monitorId: monitor.id, layout: layout
+            token: token, workspaceId: workspace.id, monitorId: monitor.id, placement: .tiled(layout)
+        )
+    }
+
+    private func floatingMouseTarget(windowId: Int?, on monitor: Monitor) -> ModifierMouseTarget? {
+        guard let windowId, let controller,
+              let entry = controller.workspaceManager.entry(forWindowId: windowId), entry.mode == .floating,
+              controller.isManagedWindowDisplayable(entry), let window = entry.axRef,
+              controller.workspaceManager.monitorIdShowingWorkspace(entry.workspaceId) != nil,
+              let frame = nativeWindowFrameProvider(window)
+              ?? controller.axManager.lastAppliedFrame(for: windowId) ?? entry.floatingState?.lastFrame
+        else { return nil }
+        return ModifierMouseTarget(
+            token: entry.token, workspaceId: entry.workspaceId, monitorId: monitor.id, placement: .floating(frame)
         )
     }
 
@@ -66,12 +88,16 @@ extension MouseEventHandler {
             retireNativeTitleBarDragAtInputBoundary()
             cancelScriptGeometryPress()
         }
-        guard beginModifierDrag(target, source: .mouse(button), at: location) else { return false }
-        if button == .right {
+        switch target.placement {
+        case let .floating(frame):
+            guard beginFloatingDrag(target, startFrame: frame, at: location, source: .mouse(button)) else { return false }
+        case let .tiled(layout):
+            guard beginModifierDrag(target, layout: layout, source: .mouse(button), at: location) else { return false }
+            guard button == .right else { break }
             state.modifierMouseResize = .init(
                 token: target.token, workspaceId: target.workspaceId, monitorId: target.monitorId,
                 monitorRevision: controller.workspaceManager.monitorRevision,
-                layout: target.layout, appliedLocation: location
+                layout: layout, appliedLocation: location
             )
         }
         controller.noteUserAction()
@@ -79,12 +105,13 @@ extension MouseEventHandler {
     }
 
     private func beginModifierDrag(
-        _ target: ModifierMouseTarget, source: MouseInputState.InteractionSource, at location: CGPoint
+        _ target: ModifierMouseTarget, layout: ActiveLayoutKind, source: MouseInputState.InteractionSource,
+        at location: CGPoint
     ) -> Bool {
         let token = target.token
         let workspaceId = target.workspaceId
         let isMove = source == .mouse(.left)
-        switch target.layout {
+        switch layout {
         case .dwindle:
             guard let engine = controller?.dwindleEngine else { return false }
             if isMove {
@@ -109,6 +136,14 @@ extension MouseEventHandler {
     }
 
     func handleModifierMouseMove(at location: CGPoint, released: Bool) {
+        if state.floatingDrag != nil {
+            if released {
+                finishFloatingDrag(at: location)
+            } else {
+                queueFloatingDrag(at: location)
+            }
+            return
+        }
         guard state.isMoving, state.activeInteractionSource == .mouse(.left), let controller else { return }
         let showingDrop = state.modifierDropFrame != nil
         let workspace = state.moveLayout == .dwindle
@@ -162,6 +197,7 @@ extension MouseEventHandler {
     }
 
     func tickModifierMouseResize(on displayId: CGDirectDisplayID) {
+        tickFloatingDrag(on: displayId)
         guard let resize = state.modifierMouseResize, resize.monitorId.displayId == displayId,
               let location = resize.pendingLocation
         else { return }

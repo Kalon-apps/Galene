@@ -108,6 +108,9 @@ extension MouseEventHandler {
     }
 
     func discardNativeTitleBarDrag(for token: WindowToken) {
+        if state.floatingDrag?.token == token {
+            clearFloatingDrag()
+        }
         if state.modifierMouseResize?.token == token {
             cancelModifierMouseResize(settles: false)
         }

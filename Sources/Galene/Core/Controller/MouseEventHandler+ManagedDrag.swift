@@ -76,6 +76,10 @@ extension MouseEventHandler {
             }
         }
 
+        if state.floatingDrag != nil {
+            if shouldAcceptInteractionButton(button) { queueFloatingDrag(at: location) }
+            return
+        }
         if state.isMoving {
             guard shouldAcceptInteractionButton(button) else { return }
             updateActiveMove(at: location)
