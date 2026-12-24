@@ -72,6 +72,19 @@ final class OverviewZoomPictureTests: XCTestCase {
         XCTAssertGreaterThan(expected.maxX, screen.stage.project(rect: screen.landing).maxX)
     }
 
+    func testAWindowIsCutAtTheSamePlaceAllAlong() throws {
+        let screen = try MadeUpScreen(MadeUpScreen.scrollingWorkspaces)
+        let layers = Array(screen.renderer.windowLayers.values)
+        var cuts: [[CGRect]] = []
+        for progress in [0, 0.5, 0.99, 1] {
+            _ = try screen.picture(progress: progress)
+            cuts.append(try layers.map { try XCTUnwrap($0.root.mask).frame })
+        }
+        XCTAssertEqual(Set(cuts.map(\.description)).count, 1)
+        let section = screen.layout.workspaceSections[1]
+        XCTAssertGreaterThan(section.ribbonFrame.maxX, section.visibleFrame.maxX)
+    }
+
     func testTheRunningAnimationShowsTheSamePictureAsItsProgress() throws {
         for (from, target) in [(0.0, 1.0), (1, 0), (0.4, 0), (0.6, 1)] {
             let screen = try MadeUpScreen()
@@ -111,8 +124,14 @@ private final class MadeUpScreen {
     }
 
     static let tiledWorkspaces = [[], [
-        Window(frame: CGRect(x: 10, y: 10, width: 385, height: 480), color: CGColor(red: 1, green: 0, blue: 0, alpha: 1)),
-        Window(frame: CGRect(x: 405, y: 10, width: 385, height: 235), color: CGColor(red: 0, green: 1, blue: 0, alpha: 1)),
+        Window(
+            frame: CGRect(x: 10, y: 10, width: 385, height: 480),
+            color: CGColor(red: 1, green: 0, blue: 0, alpha: 1)
+        ),
+        Window(
+            frame: CGRect(x: 405, y: 10, width: 385, height: 235),
+            color: CGColor(red: 0, green: 1, blue: 0, alpha: 1)
+        ),
         Window(frame: CGRect(x: 405, y: 255, width: 385, height: 235), color: nil),
         Window(
             frame: CGRect(x: 500, y: 180, width: 200, height: 140),
@@ -126,7 +145,10 @@ private final class MadeUpScreen {
         )
     ], []]
     static let scrollingWorkspaces = [[
-        Window(frame: CGRect(x: 10, y: 10, width: 780, height: 480), color: CGColor(red: 1, green: 1, blue: 0, alpha: 1))
+        Window(
+            frame: CGRect(x: 10, y: 10, width: 780, height: 480),
+            color: CGColor(red: 1, green: 1, blue: 0, alpha: 1)
+        )
     ], [
         Window(frame: CGRect(x: 10, y: 10, width: 540, height: 480), color: nil),
         Window(
@@ -138,10 +160,19 @@ private final class MadeUpScreen {
             color: CGColor(red: 1, green: 0, blue: 1, alpha: 1), floats: true
         )
     ], [
-        Window(frame: CGRect(x: 10, y: 10, width: 385, height: 480), color: CGColor(red: 0, green: 1, blue: 1, alpha: 1)),
+        Window(
+            frame: CGRect(x: 10, y: 10, width: 385, height: 480),
+            color: CGColor(red: 0, green: 1, blue: 1, alpha: 1)
+        ),
         Window(frame: CGRect(x: 405, y: 10, width: 385, height: 480), color: nil)
     ]]
 
+    private static let palette = OverviewRenderPalette(
+        backdropColor: SettingsColor(red: 0.05, green: 0.05, blue: 0.08, alpha: 1),
+        normalBorderColor: SettingsColor(red: 0.3, green: 0.3, blue: 0.35, alpha: 0.5),
+        hoveredBorderColor: SettingsColor(red: 0.4, green: 0.6, blue: 1, alpha: 1),
+        selectedBorderColor: SettingsColor(red: 0.3, green: 0.8, blue: 0.4, alpha: 1)
+    )
     let bounds = CGRect(x: 0, y: 0, width: 800, height: 500)
     let workspaces: [[Window]]
     let renderer = OverviewLayerRenderer()
@@ -299,7 +330,7 @@ private final class MadeUpScreen {
     private func state(_ progress: Double) -> OverviewRenderState {
         OverviewRenderState(
             searchQuery: "", selectedWindowHandle: nil, hoveredWindowHandle: nil, closeButtonHovered: false,
-            progress: progress, bounds: bounds, palette: .default
+            progress: progress, bounds: bounds, palette: Self.palette
         )
     }
 

@@ -15,7 +15,7 @@ extension OverviewLayerRenderer {
     }
 
     private var surfaceLayers: [CALayer] {
-        [root] + (glassLayer.map { [$0] } ?? [])
+        [groundLayer, glassLayer, root].compactMap(\.self)
     }
 
     var displayedStage: SpatialCameraTransform {
@@ -71,7 +71,8 @@ extension OverviewLayerRenderer {
         add(movement, forKey: Self.stageKey, to: stage)
         for layer in labelLayers { add(transition.makeLabelFade(state.animation), forKey: Self.fadeKey, to: layer) }
         for layer in surfaceLayers {
-            add(transition.makeSurfaceFade(state.animation, revealsScreen: !holdsCover), forKey: Self.fadeKey, to: layer)
+            let fade = transition.makeSurfaceFade(state.animation, revealsScreen: !holdsCover)
+            add(fade, forKey: Self.fadeKey, to: layer)
         }
         guard state.animation == .zoom, let workspaceId = layout.anchorWorkspaceId,
               let picture = pictureLayers[workspaceId] else { return }
@@ -134,6 +135,9 @@ extension OverviewLayerRenderer {
             picture.frame = section.visibleFrame
             picture.contents = pictureContents(of: section.workspaceId)
         }
+        groundLayer?.contents = sections.lazy.compactMap { [ribbonLayers] in
+            ribbonLayers[$0.workspaceId]?.wallpaper.contents
+        }.first
     }
 
     var isSettledOpen: Bool {

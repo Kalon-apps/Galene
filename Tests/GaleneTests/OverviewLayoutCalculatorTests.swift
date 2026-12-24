@@ -70,10 +70,11 @@ final class OverviewLayoutCalculatorTests: XCTestCase {
 
         for monitor in monitors {
             let layout = try XCTUnwrap(projection.layoutsByMonitor[monitor.id])
-            let reservedTop = monitor.frame.maxY - controller.insetWorkingFrame(for: monitor).maxY
+            let reserved = monitor.frame.maxY - controller.insetWorkingFrame(for: monitor).maxY
+            let top = max(monitor.notchHeight, reserved - OverviewLayoutMetrics.searchBarPadding)
             XCTAssertEqual(
                 layout.searchBarFrame.maxY,
-                monitor.frame.height - max(monitor.notchHeight, reservedTop) - OverviewLayoutMetrics.searchBarPadding * scale
+                monitor.frame.height - top - OverviewLayoutMetrics.searchBarPadding * scale
             )
         }
     }

@@ -132,4 +132,18 @@ final class OverviewOpeningTests: XCTestCase {
         XCTAssertLessThan(level.rawValue, Int(CGWindowLevelForKey(.dockWindow)))
         XCTAssertLessThan(level, .mainMenu)
     }
+
+    func testTheGroundIsOpaqueInTheColourOfTheBackdropAndGoesWithTheRest() async throws {
+        let fixture = try OverviewCameraFixture()
+        defer { fixture.end() }
+        await fixture.openCompletely()
+        fixture.view.updateLayer()
+        let ground = try XCTUnwrap(fixture.layers.groundLayer)
+        XCTAssertEqual(ground.opacity, 1)
+        XCTAssertEqual(ground.backgroundColor?.alpha, 1)
+        XCTAssertEqual(ground.backgroundColor?.components?.prefix(3).map { ($0 * 100).rounded() }, [5, 5, 8])
+        XCTAssertTrue(fixture.panel.contentView?.subviews.first?.layer === ground)
+        fixture.layers.revealScreen()
+        XCTAssertNotNil(ground.animation(forKey: OverviewLayerRenderer.fadeKey))
+    }
 }

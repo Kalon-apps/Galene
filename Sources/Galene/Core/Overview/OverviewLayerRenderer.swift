@@ -13,6 +13,7 @@ final class OverviewLayerRenderer {
     let root = CALayer()
     private let backdropGroup = CALayer()
     weak var glassLayer: CALayer?
+    weak var groundLayer: CALayer?
     private(set) var presentationProgress: Double = 0
     var ribbonMasks: [WindowHandle: CALayer] = [:]
     private let backdrop = CALayer()
@@ -218,6 +219,7 @@ final class OverviewLayerRenderer {
             backdropGroup.frame = root.bounds
             backdrop.frame = root.bounds
             backdrop.backgroundColor = state.palette.backdrop
+            groundLayer?.backgroundColor = state.palette.backdrop.copy(alpha: 1)
             content.frame = root.bounds.offsetBy(dx: 0, dy: -layout.scrollOffset)
             presentStage(layout, state: state)
             if state.progress < 1 { caret.removeAnimation(forKey: "blink") }

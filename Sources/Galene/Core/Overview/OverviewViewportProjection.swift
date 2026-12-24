@@ -159,7 +159,7 @@ final class OverviewViewportProjection {
             screenFrame: viewportFrame,
             scale: scale,
             topSafeAreaInset: max(monitor.notchHeight, wmController.map {
-                monitor.frame.maxY - $0.insetWorkingFrame(for: monitor).maxY
+                monitor.frame.maxY - $0.insetWorkingFrame(for: monitor).maxY - OverviewLayoutMetrics.searchBarPadding
             } ?? 0)
         ).calculateLayout(
             workspaces: workspaces,

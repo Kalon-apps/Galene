@@ -88,9 +88,16 @@ final class OverviewWindow: NSPanel {
         glass.autoresizingMask = [.width, .height]
         overlayView.frame = bounds
         overlayView.autoresizingMask = [.width, .height]
+        let ground = NSView(frame: bounds)
+        ground.wantsLayer = true
+        ground.autoresizingMask = [.width, .height]
+        ground.layer?.opacity = 0
+        ground.layer?.contentsGravity = .resizeAspectFill
+        container.addSubview(ground)
         container.addSubview(glass)
         container.addSubview(overlayView)
         overlayView.layerRenderer.glassLayer = glass.layer
+        overlayView.layerRenderer.groundLayer = ground.layer
         contentView = container
     }
 
