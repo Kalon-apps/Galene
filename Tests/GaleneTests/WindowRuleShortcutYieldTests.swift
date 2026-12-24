@@ -86,6 +86,7 @@ final class WindowRuleShortcutYieldTests: XCTestCase {
         let target = addWindow(to: controller, workspace: workspace, id: 104, bundle: bundle)
         let initial = controller.settings.hyperKeyModifiers
         defer { controller.settings.hyperKeyModifiers = initial }
+        controller.settings.fullScreen.replacesNative = false
         controller.settings.systemHyperTrigger = .none
         let text = "Hyper+H"
 

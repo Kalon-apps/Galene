@@ -417,6 +417,7 @@ final class NamedKeyModeTests: XCTestCase {
     func testANamedModeKeyOverlappingAScriptGlobalShortcutStillRejectsTheReload() async throws {
         let controller = InputControllerTestSupport.controller(for: self)
         controller.settings.hotkeyBindings = []
+        controller.settings.fullScreen.replacesNative = false
         let script = script(for: controller)
         for chord in ["H", "Control+Option+Command+H"] {
             let namedKeys = [

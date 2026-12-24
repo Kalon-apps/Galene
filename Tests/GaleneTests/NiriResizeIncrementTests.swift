@@ -44,6 +44,7 @@ final class NiriResizeIncrementTests: XCTestCase {
     func testScriptBindingsExecuteTheirDeclaredResizeAfterVMDestruction() async throws {
         let fixture = try makeFixture()
         let controller = fixture.controller
+        controller.settings.fullScreen.replacesNative = false
         controller.settings.hotkeyBindings = []
         controller.settings.ipcEnabled = false
         let directory = controller.settings.settingsFileURL.deletingLastPathComponent()
