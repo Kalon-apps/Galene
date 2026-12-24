@@ -113,6 +113,45 @@ final class OverviewOpeningTests: XCTestCase {
         XCTAssertTrue(fixture.transitions.isEmpty)
     }
 
+    func testAWindowThatOpensLaterLiesWhereItLiesOnTheScreen() async throws {
+        for (order, expected) in [
+            ([4_050, 4_001, 4_000], [4_000, 4_001, 4_050]),
+            ([4_001, 4_050, 4_000], [4_000, 4_050, 4_001]),
+            ([4_001, 4_000], [4_000, 4_001, 4_050])
+        ] {
+            let fixture = try OverviewCameraFixture(stills: false)
+            defer { fixture.end() }
+            fixture.windowsFromFront = [4_001, 4_000]
+            fixture.controller.enableDwindleLayout()
+            await fixture.openCompletely()
+            _ = fixture.controller.workspaceManager.addWindow(
+                AXWindowRef(element: AXUIElementCreateApplication(4_050), windowId: 4_050),
+                pid: 4_050, windowId: 4_050, to: fixture.workspaceIds[0], mode: .floating
+            )
+            fixture.windowsFromFront = order
+            fixture.overview.refreshCachedOverviewProjection(affectedWorkspaceIds: [fixture.workspaceIds[0]])
+            func shown() -> [Int] { fixture.view.layout.workspaceSections[0].windowsFromBack.map(\.windowId) }
+            XCTAssertEqual(shown(), expected)
+            fixture.overview.dismiss(reason: .selection, targetWindow: fixture.handles[0][0], animated: true)
+            XCTAssertEqual(shown().last, 4_000)
+        }
+    }
+
+    func testAWindowThatOpensWhileClosingDoesNotCoverTheChosenOne() async throws {
+        let fixture = try OverviewCameraFixture(stills: false)
+        defer { fixture.end() }
+        fixture.windowsFromFront = [4_001, 4_000]
+        fixture.controller.enableDwindleLayout()
+        await fixture.openCompletely()
+        fixture.overview.dismiss(reason: .selection, targetWindow: fixture.handles[0][0], animated: true)
+        _ = fixture.controller.workspaceManager.addWindow(
+            AXWindowRef(element: AXUIElementCreateApplication(4_050), windowId: 4_050),
+            pid: 4_050, windowId: 4_050, to: fixture.workspaceIds[0], mode: .floating
+        )
+        fixture.overview.refreshCachedOverviewProjection(affectedWorkspaceIds: [fixture.workspaceIds[0]])
+        XCTAssertEqual(fixture.view.layout.workspaceSections[0].windowsFromBack.last?.windowId, 4_000)
+    }
+
     func testWithoutPermissionForPicturesTheOverviewFadesAtOnce() throws {
         let fixture = try OverviewCameraFixture()
         defer { fixture.end() }

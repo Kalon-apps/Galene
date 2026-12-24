@@ -14,6 +14,7 @@ final class OverviewSnapshot {
     private(set) var windows: [WindowHandle: OverviewWindowLayoutData] = [:]
     private(set) var niriSnapshotsByWorkspace: [WorkspaceDescriptor.ID: NiriOverviewWorkspaceSnapshot] = [:]
     private(set) var dwindleGroupsByWorkspace: [WorkspaceDescriptor.ID: [OverviewDwindleGroup]] = [:]
+    private var chosenWindow: WindowHandle?
 
     init(wmController: WMController, facts: OverviewWindowFacts) {
         self.wmController = wmController
@@ -29,16 +30,30 @@ final class OverviewSnapshot {
         windows = [:]
         niriSnapshotsByWorkspace = [:]
         dwindleGroupsByWorkspace = [:]
+        chosenWindow = nil
     }
 
     func bringToFront(_ handle: WindowHandle) {
+        chosenWindow = handle
+        raise(handle)
+    }
+
+    private func raise(_ handle: WindowHandle) {
         guard let highest = windows.values.map(\.stackOrder).max(), windows[handle] != nil else { return }
         windows[handle]?.stackOrder = highest + 1
     }
 
-    func refreshStackOrder() {
+    private func refreshStackOrder() {
         let order = facts.stackOrder()
         for (handle, data) in windows { windows[handle]?.stackOrder = order[data.token.windowId] ?? 0 }
+    }
+
+    private func placeNewWindows(besides known: Set<WindowHandle>) {
+        let arrivals = windows.keys.filter { !known.contains($0) }.sorted { $0.windowId < $1.windowId }
+        guard !arrivals.isEmpty else { return }
+        refreshStackOrder()
+        for handle in arrivals where windows[handle]?.stackOrder == 0 { raise(handle) }
+        if let chosenWindow { raise(chosenWindow) }
     }
 
     private func update(_ handle: WindowHandle, from entry: WindowState, frame: CGRect) {
@@ -56,6 +71,7 @@ final class OverviewSnapshot {
     func refresh(affectedWorkspaceIds: Set<WorkspaceDescriptor.ID>, settledNiriFrames: Bool = false) {
         guard let wmController else { return }
         let workspaceManager = wmController.workspaceManager
+        let known = Set(windows.keys)
         refreshWorkspaces(affectedWorkspaceIds: affectedWorkspaceIds, workspaceManager: workspaceManager)
         let projections = refreshEngineProjections(
             affectedWorkspaceIds: affectedWorkspaceIds,
@@ -76,6 +92,7 @@ final class OverviewSnapshot {
                 workspaceId: workspaceId
             )
         }
+        placeNewWindows(besides: known)
     }
 
     private func refreshWorkspaces(
@@ -216,6 +233,7 @@ final class OverviewSnapshot {
 
         self.workspaces = workspaces
         windows = windowData
+        chosenWindow = nil
         refreshStackOrder()
         self.dwindleGroupsByWorkspace = dwindleGroupsByWorkspace
         niriSnapshotsByWorkspace = buildNiriOverviewSnapshots()
