@@ -7,14 +7,16 @@ import AppKit
 final class NativeFullScreenReturn {
     static let step: Duration = .milliseconds(100)
     static let stepsToArrive = 50
+    static let arriving: Duration = .milliseconds(600)
     static let settling: Duration = .milliseconds(300)
+    static let answerTime: TimeInterval = 10
     static let insistence: TimeInterval = 2
     static let recent: TimeInterval = 20
     static let returnsWithinRecent = 3
 
     private struct Journey {
         let covers: Bool
-        var isLeaving = false
+        var askedAt: TimeInterval?
     }
 
     private weak var controller: WMController?
@@ -44,7 +46,7 @@ final class NativeFullScreenReturn {
     func windowReturned(_ token: WindowToken, enteredAs original: WindowToken) {
         guard let journey = journeys.removeValue(forKey: original) else { return }
         tasks.removeValue(forKey: original)?.cancel()
-        guard journey.isLeaving else { return }
+        guard let askedAt = journey.askedAt, now() - askedAt < Self.answerTime else { return }
         returns[token, default: []].append(now())
         if token != original { returns[original] = nil }
         tasks[token] = Task { [weak self] in await self?.settle(token, covers: journey.covers) }
@@ -78,8 +80,8 @@ final class NativeFullScreenReturn {
             }
             guard controller?.workspaceManager.isWindowOnObservedNativeFullscreenSpace(window.windowId) == true
             else { continue }
-            guard await pause(Self.settling), let window = suspendedWindow(enteredAs: original) else { break }
-            journeys[original]?.isLeaving = true
+            guard await pause(Self.arriving), let window = suspendedWindow(enteredAs: original) else { break }
+            journeys[original]?.askedAt = now()
             controller?.commandHandler.leaveNativeFullscreen(window)
             return
         }

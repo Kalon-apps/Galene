@@ -158,6 +158,9 @@ final class NativeFullScreenReplacementTests: XCTestCase {
         XCTAssertTrue(fixture.controller.workspaceManager.markNativeFullscreenSuspended(fixture.token))
         await settle()
         XCTAssertEqual(fixture.asked.count, 1)
+        leave(fixture)
+        await settle()
+        XCTAssertFalse(fixture.covers)
     }
 
     func testGalenesOwnActionForMacOSFullScreenIsNotCaught() async throws {
