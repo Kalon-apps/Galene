@@ -138,6 +138,11 @@ final class PointerResizeKeys {
         }
     }
 
+    private func finish(_ ending: PointerResizeInput.Ending) {
+        onEnding?(ending)
+        end()
+    }
+
     func stop() {
         timer?.invalidate()
         timer = nil
@@ -150,7 +155,7 @@ final class PointerResizeKeys {
     func check() {
         guard let input else { return }
         if input.isActive {
-            if !input.isHeld(in: operations.modifiers()) || isStillWanted?() != true { onEnding?(.kept) }
+            if !input.isHeld(in: operations.modifiers()) || isStillWanted?() != true { finish(.kept) }
             return
         }
         checksSinceEnd += 1
@@ -161,7 +166,7 @@ final class PointerResizeKeys {
     func handle(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             InputTapHealth.recordTapDisabled(mouse: false, byTimeout: type == .tapDisabledByTimeout)
-            onEnding?(.kept)
+            finish(.kept)
             if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
             return Unmanaged.passUnretained(event)
         }
@@ -171,7 +176,7 @@ final class PointerResizeKeys {
             flags: event.flags,
             isRepeat: event.getIntegerValueField(.keyboardEventAutorepeat) != 0
         ) else { return Unmanaged.passUnretained(event) }
-        if let ending = decision.ending { onEnding?(ending) }
+        if let ending = decision.ending { finish(ending) }
         return decision.consumed ? nil : Unmanaged.passUnretained(event)
     }
 
