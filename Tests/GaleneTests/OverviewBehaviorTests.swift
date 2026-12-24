@@ -2800,11 +2800,11 @@ final class OverviewBehaviorTests: XCTestCase {
         XCTAssertTrue(capture.preview(for: handle) === frame)
 
         overview.dismiss(animated: false)
-        XCTAssertTrue(capture.preview(for: handle) === frame)
+        XCTAssertNil(capture.preview(for: handle))
         driver.streams[0].output.offer(frame)
         XCTAssertNil(driver.streams[0].output.take())
         driver.completeAllStarts()
-        XCTAssertTrue(capture.preview(for: handle) === frame)
+        XCTAssertNil(capture.preview(for: handle))
     }
 
     func testReopenedOverviewRejectsPreviousSessionFrames() async throws {

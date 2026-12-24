@@ -385,6 +385,7 @@ extension OverviewController {
         opensOnceCovering = false
         expectsLateResignation = false
         thumbnailCapture.clear()
+        thumbnailCapture.releaseCache()
         wallpaperCache.clear()
         input.reset()
         projection.searchQuery = ""

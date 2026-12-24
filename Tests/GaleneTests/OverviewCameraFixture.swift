@@ -78,6 +78,7 @@ final class OverviewCameraFixture {
     let pictures = Pictures()
     let notificationCenter = NotificationCenter()
     let previews = OverviewPreviewTestDriver()
+    private(set) lazy var capture = previews.makeCapture()
     private(set) var overview: OverviewController!
     private(set) var transitions: [OverviewNativeTransition] = []
     private(set) var focused: [WindowHandle] = []
@@ -129,7 +130,7 @@ final class OverviewCameraFixture {
         }
         overview = OverviewController(
             wmController: controller, motionPolicy: controller.motionPolicy, environment: makeEnvironment(),
-            previewCapture: previews.makeCapture(), stillSource: stills ? pictures.source : nil,
+            previewCapture: capture, stillSource: stills ? pictures.source : nil,
             animationInstaller: { [weak self] _, transition, _ in
                 self?.transitions.append(transition)
                 return true

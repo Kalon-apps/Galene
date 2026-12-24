@@ -72,7 +72,7 @@ final class OverviewDragCaptureIntegrationTests: XCTestCase {
         XCTAssertEqual(fixture.captureStarts.count, 1)
     }
 
-    func testReopenSeedsCardsFromPreviousSessionFramesUntilLiveFramesArrive() async throws {
+    func testNothingIsKeptAfterClosingAndAReopenedCardTakesOnlyLiveFrames() async throws {
         let fixture = try makeFixture()
         defer { fixture.overview.dismiss(animated: false) }
         fixture.overview.open()
@@ -83,12 +83,13 @@ final class OverviewDragCaptureIntegrationTests: XCTestCase {
         try await publish(previous, in: fixture)
         fixture.overview.dismiss(animated: false)
         try await fixture.driver.waitForStops(1)
-        XCTAssertTrue(fixture.capture.preview(for: handle) === previous)
+        XCTAssertNil(fixture.capture.preview(for: handle))
+        XCTAssertEqual(fixture.capture.cachedByteCount, 0)
 
         fixture.overview.open()
 
         let card = try XCTUnwrap(overviewCard(for: handle, in: fixture))
-        XCTAssertTrue(card.preview === previous, "Reopened card must show the previous frame before any stream starts")
+        XCTAssertNil(card.preview)
         try await fixture.driver.waitForStarts(2)
         fixture.driver.completeAllStarts()
         let live = try makeOverviewPreviewFrame()

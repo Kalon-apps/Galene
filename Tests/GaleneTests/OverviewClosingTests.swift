@@ -187,6 +187,25 @@ final class OverviewClosingTests: XCTestCase {
         try await fixture.previews.waitForStops(4)
         XCTAssertEqual(fixture.previews.streams.count, 4)
     }
+
+    func testClosingReleasesEveryPicture() async throws {
+        let fixture = try OverviewCameraFixture()
+        defer { fixture.end() }
+        await fixture.openCompletely()
+        try await fixture.previews.waitForStarts(4)
+        fixture.previews.completeAllStarts()
+        weak let layers: OverviewLayerRenderer? = fixture.layers
+        fixture.previews.streams[0].output.offer(try makeOverviewPreviewFrame())
+        for _ in 0 ..< 200 where fixture.capture.cachedByteCount == 0 { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertGreaterThan(fixture.capture.cachedByteCount, 0)
+        fixture.overview.input.selectAndActivateWindow(fixture.handles[0][0])
+        fixture.finishAnimation()
+        XCTAssertFalse(fixture.overview.isOpen)
+        XCTAssertEqual(fixture.capture.cachedByteCount, 0)
+        try await fixture.previews.waitForStops(4)
+        for _ in 0 ..< 200 where layers != nil { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertNil(layers)
+    }
 }
 
 extension OverviewController {
