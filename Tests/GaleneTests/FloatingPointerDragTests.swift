@@ -178,7 +178,7 @@ final class FloatingPointerDragTests: XCTestCase {
         fixture.handler.finishPointerResize()
         let window = WindowAdmissionTestSupport.axRef(for: fixture.token)
         let observed = CGRect(x: 400, y: 200, width: 350, height: 300)
-        func result(_ reason: AXFrameWriteFailureReason) -> AXFrameApplyResult {
+        func result(_ reason: AXFrameWriteFailureReason?) -> AXFrameApplyResult {
             AXFrameApplyResult(
                 pid: fixture.token.pid, windowId: fixture.token.windowId, expectedWindow: window,
                 targetFrame: asked, currentFrameHint: nil,
@@ -191,6 +191,10 @@ final class FloatingPointerDragTests: XCTestCase {
         fixture.handler.anchorRefusedSize(result(.cancelled), of: drag)
         XCTAssertEqual(fixture.storedFrame, asked)
         fixture.handler.anchorRefusedSize(result(.verificationMismatch), of: drag)
+        XCTAssertEqual(fixture.storedFrame, CGRect(x: 250, y: 200, width: 350, height: 300))
+
+        fixture.base.manager.updateFloatingGeometry(frame: asked, for: fixture.token)
+        fixture.handler.anchorRefusedSize(result(nil), of: drag)
         XCTAssertEqual(fixture.storedFrame, CGRect(x: 250, y: 200, width: 350, height: 300))
 
         fixture.base.manager.updateFloatingGeometry(frame: fixture.frame, for: fixture.token)

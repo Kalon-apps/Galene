@@ -244,8 +244,7 @@ extension MouseEventHandler {
     }
 
     func anchorRefusedSize(_ result: AXFrameApplyResult, of drag: FloatingDrag) {
-        guard result.writeResult.failureReason == .verificationMismatch,
-              let observed = result.writeResult.observedFrame, state.floatingDrag?.token != drag.token,
+        guard let observed = result.refusedFrame, state.floatingDrag?.token != drag.token,
               let entry = controller?.workspaceManager.entry(for: drag.token), entry.mode == .floating,
               let last = entry.floatingState?.lastFrame,
               [result.targetFrame, observed].contains(where: {
