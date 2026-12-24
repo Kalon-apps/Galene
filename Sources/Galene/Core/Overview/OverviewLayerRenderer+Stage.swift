@@ -140,15 +140,13 @@ extension OverviewLayerRenderer {
         }.first
     }
 
-    var isSettledOpen: Bool {
-        activeTransition == nil && presentationProgress == 1
-    }
-
     func updateStill(_ still: OverviewStill, for handle: WindowHandle) {
-        windowLayers[handle]?.updateStill(still)
+        guard let layers = windowLayers[handle], !isSettledOpen || layers.preview == nil else { return }
+        layers.updateStill(still)
     }
 
     func updateSharpWallpaper(_ image: CGImage?) {
+        guard image == nil || !isSettledOpen else { return }
         sharpWallpaper = image
         OverviewRenderer.withoutAnimation {
             for (workspaceId, picture) in pictureLayers { picture.contents = pictureContents(of: workspaceId) }

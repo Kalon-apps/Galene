@@ -16,7 +16,6 @@ final class OverviewClosing {
     func cancel() {
         placement?.cancel()
         reveal?.cancel()
-        relay.stop()
     }
 }
 
@@ -73,13 +72,16 @@ extension OverviewController {
             return
         }
         windowSession.holdsCover = windowSession.animationStyle == .zoom && !areWindowsReady
-        if stills != nil, windowSession.animationStyle == .zoom {
-            stills?.capture(screen: projection.windowsOnScreen(), on: windowSession.displayIds)
-        }
+        captureScreen()
         animator?.startCloseAnimation(targetWindow: resolvedTargetWindow, displayIds: windowSession.displayIds)
         guard case .closing = state else { return }
         CATransaction.flush()
         handOver(to: resolvedTargetWindow)
+    }
+
+    func captureScreen() {
+        guard windowSession.animationStyle == .zoom else { return }
+        stills?.capture(screen: projection.windowsOnScreen(), on: windowSession.displayIds)
     }
 
     func closingAnimationEnded(targetWindow: WindowHandle?) {
@@ -99,10 +101,11 @@ extension OverviewController {
 
     func takeInputBack() {
         guard let closing else { return }
-        expectsLateResignation = !closing.relay.hasSeenResignation
+        expectsLateResignation = closing.relay.expectsResignation
         focusSession.previousFrontmostApplicationPID = closing.relay.destination
             ?? focusSession.previousFrontmostApplicationPID
         closing.cancel()
+        closing.relay.stop()
         self.closing = nil
         inputSession.relay = nil
         focusSession.takeBack()
@@ -118,7 +121,8 @@ extension OverviewController {
     private func handOver(to targetWindow: WindowHandle?) {
         let relay = OverviewInputRelay(
             destination: focusSession.handoffApplicationPID(targetWindow: targetWindow),
-            environment: environment, pressedKeys: inputSession.pressedKeys
+            environment: environment, pressedKeys: inputSession.pressedKeys,
+            startedByClick: windowSession.isHandlingClick
         )
         relay.letClicksThrough = { [weak windowSession] in windowSession?.setTakesClicks(false) }
         let closing = OverviewClosing(relay: relay)
@@ -126,9 +130,8 @@ extension OverviewController {
         inputSession.releaseKeyboard()
         inputSession.relay = relay
         windowSession.setInputPassesThrough(true)
-        let startedByClick = windowSession.isHandlingClick
         if areWindowsReady {
-            relay.windowsAreInPlace(startedByClick: startedByClick)
+            relay.windowsAreInPlace()
         } else {
             closing.placement = Task { [weak self, environment] in
                 var waited: Duration = .zero
@@ -136,7 +139,7 @@ extension OverviewController {
                     await environment.wait(Self.placementCheck)
                     waited += Self.placementCheck
                 }
-                if !Task.isCancelled { relay.windowsAreInPlace(startedByClick: startedByClick) }
+                if !Task.isCancelled { relay.windowsAreInPlace() }
             }
         }
         focusSession.handOver(targetWindow: targetWindow)

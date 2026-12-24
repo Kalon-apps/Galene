@@ -70,6 +70,20 @@ final class OverviewOpeningTests: XCTestCase {
         XCTAssertNotNil(fixture.layers.windowLayers[handle]?.preview)
     }
 
+    func testAPictureThatComesTooLateIsNotKept() async throws {
+        let fixture = try OverviewCameraFixture()
+        defer { fixture.end() }
+        fixture.overview.open()
+        await fixture.pictures.letTheWaitEnd()
+        fixture.finishAnimation()
+        guard case .open = fixture.overview.state else { return XCTFail("The wait is bounded") }
+        fixture.view.updatePreview(try makeOverviewPreviewFrame(), for: fixture.handles[0][0])
+        await fixture.pictures.deliverAll()
+        XCTAssertNil(fixture.layers.sharpWallpaper)
+        XCTAssertNil(fixture.layers.windowLayers[fixture.handles[0][0]]?.still)
+        XCTAssertNotNil(fixture.layers.windowLayers[fixture.handles[0][1]]?.still)
+    }
+
     func testAClosingBeforeAnythingWasShownIsImmediate() async throws {
         let fixture = try OverviewCameraFixture()
         defer { fixture.end() }

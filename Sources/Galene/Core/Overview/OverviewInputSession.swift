@@ -80,7 +80,8 @@ final class OverviewInputSession {
 
     private static let events: NSEvent.EventTypeMask = [
         .keyDown, .keyUp, .magnify, .leftMouseDown, .leftMouseUp, .leftMouseDragged,
-        .rightMouseDown, .rightMouseUp, .rightMouseDragged, .otherMouseDown, .otherMouseUp, .otherMouseDragged
+        .rightMouseDown, .rightMouseUp, .rightMouseDragged, .otherMouseDown, .otherMouseUp, .otherMouseDragged,
+        .scrollWheel
     ]
 
     private func handles(_ event: NSEvent) -> Bool {

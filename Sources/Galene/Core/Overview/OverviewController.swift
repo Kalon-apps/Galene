@@ -33,6 +33,7 @@ final class OverviewController {
     private let thumbnailCapture: OverviewThumbnailCapture
     let stills: OverviewStillSession?
     var opensOnceCovering = false
+    var opensFromScreen = false
     var closing: OverviewClosing?
     var expectsLateResignation = false
     let windowSession: OverviewWindowSession
@@ -278,7 +279,7 @@ extension OverviewController {
              .open:
             break
         }
-        var requests = waitsForStills && state.isAnimating ? [] : visiblePreviewRequests()
+        var requests = opensFromScreen ? [] : visiblePreviewRequests()
         if let request = windowSession.dragPreviewRequest, represented.contains(request.handle) {
             requests.append(request)
         }
@@ -305,6 +306,7 @@ extension OverviewController {
 
     func onAnimationComplete(state: OverviewState) {
         self.state = state
+        opensFromScreen = false
         expectsLateResignation = false
         updateWindowDisplays()
         windowSession.releaseScreenPictures()
@@ -383,6 +385,7 @@ extension OverviewController {
         closing?.cancel()
         closing = nil
         opensOnceCovering = false
+        opensFromScreen = false
         expectsLateResignation = false
         thumbnailCapture.clear()
         thumbnailCapture.releaseCache()

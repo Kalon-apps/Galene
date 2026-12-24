@@ -382,11 +382,13 @@ extension OverviewInputHandler {
     }
 
     func adjustScrollOffset(by delta: CGFloat, on monitorId: Monitor.ID) {
+        guard state.takesInput else { return }
         projection.adjustScrollOffset(by: delta, on: monitorId)
         updateWindowDisplays(update: .immediate, on: monitorId)
     }
 
     func handleScroll(_ event: OverviewScrollInput.Event, on monitorId: Monitor.ID) {
+        guard state.takesInput else { return }
         let suppressed = gestureScrollGate.consumes(event, state: state)
         let tracing = TrackpadScrollTrace.shared.isActive
         let before = tracing ? projection.layoutsByMonitor[monitorId]?.scrollOffset : nil

@@ -50,7 +50,9 @@ final class WindowActionHandler {
             guard let controller = self?.controller, !controller.layoutRefreshController.isRefreshQueued
             else { return false }
             return !workspaceIds.contains { workspaceId in
-                controller.workspaceManager.entries(in: workspaceId).contains {
+                controller.niriLayoutHandler.hasScrollAnimation(for: workspaceId)
+                    || controller.layoutRefreshController.hasDwindleAnimationRunning(in: workspaceId)
+                    || controller.workspaceManager.entries(in: workspaceId).contains {
                     controller.axManager.hasPendingFrameWrite(for: $0.windowId)
                 }
             }

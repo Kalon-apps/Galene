@@ -65,6 +65,9 @@ extension OverviewController {
             resumeOpening()
             focusSession.pendingDismissReason = dismissal.reason
             focusSession.pendingFocusTargetWindow = dismissal.targetWindow
+            projection.settleAnchors(targetWindow: dismissal.targetWindow)
+            updateWindowDisplays()
+            captureScreen()
         case .closing:
             let reason = focusSession.pendingDismissReason
             let targetWindow = focusSession.pendingFocusTargetWindow

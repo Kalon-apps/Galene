@@ -106,6 +106,11 @@ final class OverviewView: NSView {
              .closing:
             break
         }
+        if case .open = state {
+            layerRenderer.isSettledOpen = true
+        } else {
+            layerRenderer.isSettledOpen = false
+        }
         if let palette {
             self.palette = palette
         }

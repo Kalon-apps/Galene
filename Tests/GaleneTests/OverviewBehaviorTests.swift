@@ -2412,7 +2412,7 @@ final class OverviewBehaviorTests: XCTestCase {
         overview.updateInteractiveTransition(cumulativeUnits: 0, timestamp: 10)
         overview.updateInteractiveTransition(cumulativeUnits: -240, timestamp: 10.1)
         XCTAssertEqual(manager.activeWorkspace(on: monitor.id)?.id, fixture.workspaceId)
-        XCTAssertEqual(view.layout.anchorWorkspaceId, fixture.workspaceId)
+        XCTAssertEqual(view.layout.anchorWorkspaceId, destination)
 
         harness.clock.time = 10.6
         overview.endInteractiveTransition(timestamp: 10.6)

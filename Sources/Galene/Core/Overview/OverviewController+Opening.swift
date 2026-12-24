@@ -42,6 +42,7 @@ extension OverviewController {
         prepareOpenState()
         windowSession.animationStyle = style
         windowSession.isCovering = !waitsForStills
+        opensFromScreen = waitsForStills
         windowSession.createWindows(
             controller: self,
             monitors: wmController?.workspaceManager.monitors ?? [],

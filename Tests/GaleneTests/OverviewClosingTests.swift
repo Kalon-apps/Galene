@@ -68,6 +68,7 @@ final class OverviewClosingTests: XCTestCase {
         try fixture.key(kVK_Return, characters: "\r")
         try fixture.key(kVK_Return, down: false, characters: "\r")
         try fixture.key(kVK_Return, characters: "\r")
+        fixture.notificationCenter.post(name: NSApplication.didResignActiveNotification, object: nil)
         fixture.finishAnimation()
         XCTAssertEqual(fixture.sentKeys.map(\.code), [Int64(kVK_Return)])
     }
@@ -77,8 +78,10 @@ final class OverviewClosingTests: XCTestCase {
         defer { fixture.end() }
         fixture.overview.input.selectAndActivateWindow(fixture.handles[0][1])
         try fixture.key(kVK_ANSI_A)
-        XCTAssertTrue(fixture.sentKeys.isEmpty)
-        await fixture.timePasses()
+        fixture.finishAnimation()
+        for _ in 0 ..< 40 { await fixture.timePasses() }
+        XCTAssertTrue(fixture.sentKeys.isEmpty, "Another window of the app could still have the keyboard")
+        for _ in 0 ..< 100 { await fixture.timePasses() }
         XCTAssertEqual(fixture.sentKeys.map(\.pid), [fixture.handles[0][1].pid])
     }
 
@@ -95,7 +98,7 @@ final class OverviewClosingTests: XCTestCase {
         fixture.windowsAreInPlace = true
         await fixture.timePasses()
         XCTAssertEqual(fixture.sentClicks.map(\.type), [.leftMouseDown, .leftMouseUp])
-        XCTAssertEqual(fixture.sentClicks.map(\.location), Array(repeating: CGPoint(x: 300, y: 200), count: 2))
+        XCTAssertEqual(fixture.sentClicks.map(\.location.x), [300, 301])
         XCTAssertEqual(fixture.sentClicks.map(\.overviewTookClicks), [false, false])
         XCTAssertTrue(fixture.panel.ignoresMouseEvents)
     }
@@ -168,6 +171,65 @@ final class OverviewClosingTests: XCTestCase {
         XCTAssertTrue(fixture.sentKeys.isEmpty)
     }
 
+    func testKeysGoToGaleneWhenItWasInFrontBefore() async throws {
+        let fixture = try OverviewCameraFixture(stills: false)
+        defer { fixture.end() }
+        fixture.frontmost = 1
+        await fixture.openCompletely()
+        fixture.overview.dismiss(reason: .cancel, animated: true)
+        try fixture.key(kVK_ANSI_A)
+        await fixture.timePasses()
+        XCTAssertTrue(fixture.sentKeys.isEmpty, "The overview itself would get it")
+        fixture.finishAnimation()
+        await fixture.timePasses()
+        XCTAssertEqual(fixture.sentKeys.map(\.pid), [1])
+    }
+
+    func testADragKeepsItsWayAndAnUnfinishedPressIsHandedOn() async throws {
+        let fixture = try await makeOpenFixture()
+        defer { fixture.end() }
+        fixture.view.onWindowSelected?(fixture.handles[0][1])
+        try fixture.mouse(.leftMouseDown, at: CGPoint(x: 100, y: 100))
+        try fixture.mouse(.leftMouseDragged, at: CGPoint(x: 150, y: 120))
+        try fixture.mouse(.leftMouseUp, at: CGPoint(x: 200, y: 140))
+        XCTAssertEqual(fixture.sentClicks.map(\.type), [.leftMouseDown, .leftMouseDragged, .leftMouseUp])
+        XCTAssertEqual(fixture.sentClicks.map(\.location.x), [100, 150, 200])
+        try fixture.mouse(.leftMouseDown, at: CGPoint(x: 300, y: 300), clickCount: 2)
+        try fixture.mouse(.leftMouseDragged, at: CGPoint(x: 310, y: 300))
+        XCTAssertEqual(fixture.sentClicks.count, 3)
+        fixture.finishAnimation()
+        XCTAssertEqual(fixture.sentClicks.map(\.type).suffix(2), [.leftMouseDown, .leftMouseDragged])
+    }
+
+    func testScrollingWhileClosingMovesNothingInTheOverview() async throws {
+        let fixture = try await makeOpenFixture()
+        defer { fixture.end() }
+        fixture.view.onWindowSelected?(fixture.handles[0][1])
+        let before = fixture.overview.projection.layoutsByMonitor[fixture.monitor.id]?.scrollOffset
+        fixture.overview.input.adjustScrollOffset(by: -200, on: fixture.monitor.id)
+        XCTAssertEqual(fixture.overview.projection.layoutsByMonitor[fixture.monitor.id]?.scrollOffset, before)
+        XCTAssertFalse(fixture.panel.ignoresMouseEvents)
+        XCTAssertTrue(try fixture.scroll())
+        XCTAssertTrue(fixture.panel.ignoresMouseEvents, "The rest of the scrolling belongs to the window")
+    }
+
+    func testAGestureOutOfTheOpenOverviewGetsSharpPicturesAndKeepsTheLiveOnes() async throws {
+        let fixture = try await makeOpenFixture(stills: true)
+        defer { fixture.end() }
+        try await fixture.previews.waitForStarts(4)
+        fixture.previews.completeAllStarts()
+        await fixture.pictures.deliverAll()
+        let asked = fixture.pictures.asked.count
+        XCTAssertTrue(fixture.overview.beginInteractiveTransition())
+        await fixture.pictures.deliverAll()
+        XCTAssertEqual(
+            Set(fixture.pictures.asked.dropFirst(asked)), ["4000 screen", "4001 screen", "wallpaper"]
+        )
+        XCTAssertNotNil(fixture.layers.sharpWallpaper)
+        XCTAssertNotNil(fixture.layers.windowLayers[fixture.handles[0][0]]?.still)
+        XCTAssertTrue(fixture.previews.streams.allSatisfy { $0.stopCount == 0 })
+    }
+
     func testAClickHeldBackDoesNotLandOnTheOverviewThatOpensAgain() async throws {
         let fixture = try await makeOpenFixture()
         defer { fixture.end() }
@@ -177,9 +239,9 @@ final class OverviewClosingTests: XCTestCase {
         try fixture.mouse(.leftMouseUp, at: CGPoint(x: 300, y: 200))
         try fixture.key(kVK_ANSI_A)
         fixture.overview.toggle()
-        for _ in 0 ..< 3 { await fixture.timePasses() }
+        for _ in 0 ..< 130 { await fixture.timePasses() }
         XCTAssertTrue(fixture.sentClicks.isEmpty)
-        XCTAssertEqual(fixture.sentKeys.map(\.pid), [fixture.handles[1][0].pid])
+        XCTAssertTrue(fixture.sentKeys.isEmpty)
         XCTAssertFalse(fixture.panel.ignoresMouseEvents)
     }
 

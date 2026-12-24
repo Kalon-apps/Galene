@@ -30,6 +30,7 @@ final class OverviewLayerRenderer {
     var pictureLayers: [WorkspaceDescriptor.ID: CALayer] = [:]
     var sharpWallpaper: CGImage?
     var holdsCover = false
+    var isSettledOpen = false
     let workspaceChrome = CALayer()
     private let cards = CALayer()
     let overflowPills = CALayer()

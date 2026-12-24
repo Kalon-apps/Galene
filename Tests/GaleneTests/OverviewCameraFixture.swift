@@ -193,6 +193,13 @@ final class OverviewCameraFixture {
         for handoff in due { handoff() }
     }
 
+    func scroll() throws -> Bool {
+        let event = try XCTUnwrap(CGEvent(
+            scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: 40, wheel2: 0, wheel3: 0
+        ))
+        return handleEvent?(try XCTUnwrap(NSEvent(cgEvent: event))) == nil
+    }
+
     func timePasses() async {
         for _ in 0 ..< 10 { await Task.yield() }
         let due = waits
