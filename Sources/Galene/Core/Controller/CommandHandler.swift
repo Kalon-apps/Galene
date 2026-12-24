@@ -61,6 +61,7 @@ final class CommandHandler {
         _ command: HotkeyCommand, source: Source, controller: WMController
     ) -> ExternalCommandResult {
         guard controller.commandsEnabled else { return .ignoredDisabled }
+        if command != .sizing(.resizeWindowUnderPointer) { controller.mouseEventHandler.finishPointerResize() }
         guard !Self.shouldIgnoreCommand(command, isOverviewOpen: controller.isOverviewOpen()) else {
             return .ignoredOverview
         }

@@ -204,6 +204,9 @@ final class PointerResizeTests: XCTestCase {
             ("click", { fixture in
                 _ = fixture.handler.dispatchMouseDown(at: fixture.pointer.location, modifiers: [])
             }),
+            ("another command", { fixture in
+                _ = fixture.base.controller.commandHandler.performCommand(.focus(.right))
+            }),
             ("sleep", { fixture in
                 fixture.base.controller.eventIntake.enqueue(.systemSleep)
                 fixture.base.controller.eventIntake.drainNow()
