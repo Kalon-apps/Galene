@@ -40,6 +40,19 @@ struct OverviewSettingsTab: View {
             .id("Layout")
             .disabled(!settings.overview.enabled)
 
+            Section("Opening and Closing") {
+                Picker("Overview Animation", selection: Bindable(settings.overview).animation) {
+                    ForEach(OverviewAnimationStyle.allCases, id: \.self) { Text($0.displayName).tag($0) }
+                }
+                .id("Overview Animation")
+                .settingsField(.overviewAnimation)
+                SettingsCaption(
+                    "Zoom shrinks the whole workspace into the overview, Fade moves nothing, None shows it at once. Zoom needs Screen Recording; without it the overview fades. With animations off or Reduce Motion on, it is always None."
+                )
+            }
+            .id("Opening and Closing")
+            .disabled(!settings.overview.enabled)
+
             Section("Input") {
                 Toggle("Invert Scrolling Direction", isOn: Bindable(settings.overview).invertScrollDirection)
                     .id("Invert Scrolling Direction")

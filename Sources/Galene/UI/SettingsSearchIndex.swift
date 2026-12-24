@@ -215,6 +215,8 @@ extension SettingsSearchIndex {
         setting("Enable Overview", section: .overview, anchor: "Enable Overview"),
         setting("Layout", section: .overview, anchor: "Layout"),
         setting("Zoom", section: .overview, anchor: "Zoom"),
+        setting("Opening and Closing", section: .overview, anchor: "Opening and Closing"),
+        setting("Overview Animation", section: .overview, anchor: "Overview Animation"),
         setting("Input", section: .overview, anchor: "Input"),
         setting("Invert Scrolling Direction", section: .overview, anchor: "Invert Scrolling Direction"),
         setting("Mouse Wheel Speed", section: .overview, anchor: "Mouse Wheel Speed"),

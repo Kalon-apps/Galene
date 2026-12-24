@@ -129,6 +129,7 @@ extension SettingsExport.Overview {
         Self(
             enabled: true,
             zoom: 1.0,
+            animation: .zoom,
             backdrop: SettingsColor(red: 0.05, green: 0.05, blue: 0.08, alpha: 0),
             windowBorders: SettingsExport.OverviewWindowBorders(
                 normal: SettingsColor(red: 0.3, green: 0.3, blue: 0.35, alpha: 0.5),

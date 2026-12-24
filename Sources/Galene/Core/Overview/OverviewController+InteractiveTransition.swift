@@ -26,7 +26,7 @@ extension OverviewController {
         guard case .closing = state else { return }
         resumeOpening()
         activateForInteraction()
-        if motionPolicy.animationsEnabled {
+        if animates {
             animator?.startOpenAnimation(displayIds: windowSession.displayIds)
         } else {
             animator?.settle(at: 1)
@@ -55,7 +55,7 @@ extension OverviewController {
     }
 
     func beginInteractiveTransition() -> Bool {
-        guard motionPolicy.animationsEnabled, let animator else { return false }
+        guard animates, let animator else { return false }
         guard !animator.isTracking else { return true }
         switch state {
         case .closed:

@@ -11,6 +11,7 @@ final class OverviewSettingsLuauTests: XCTestCase {
 
         XCTAssertEqual(defaults.overview.enabled, true)
         XCTAssertEqual(defaults.overview.zoom, 1.0)
+        XCTAssertEqual(defaults.overview.animation, .zoom)
         XCTAssertEqual(defaults.overview.invertScrollDirection, false)
         XCTAssertEqual(defaults.overview.mouseScrollSpeed, 1)
         XCTAssertNil(defaults.overview.mouseButton)
@@ -33,6 +34,7 @@ final class OverviewSettingsLuauTests: XCTestCase {
         export.overview.windowBorders.hovered = color(0.3, 0.4, 0.5, 0.6)
         export.overview.windowBorders.selected = color(0.4, 0.5, 0.6, 0.7)
         export.overview.matchFocusBorder = false
+        export.overview.animation = .fade
 
         let data = try SettingsLuauDocument.initialSource(export)
         let fields = try SettingsLuauFixture.fields(in: data)
@@ -54,6 +56,8 @@ final class OverviewSettingsLuauTests: XCTestCase {
         XCTAssertEqual(decoded.overview.windowBorders.hovered, export.overview.windowBorders.hovered)
         XCTAssertEqual(decoded.overview.windowBorders.selected, export.overview.windowBorders.selected)
         XCTAssertEqual(decoded.overview.matchFocusBorder, false)
+        XCTAssertEqual(decoded.overview.animation, .fade)
+        XCTAssertEqual(fields["overview"]?["animation"], .string("fade"))
     }
 
     @MainActor
@@ -104,6 +108,16 @@ final class OverviewSettingsLuauTests: XCTestCase {
         let source = String(decoding: try SettingsLuauDocument.initialSource(export), as: UTF8.self)
         XCTAssertFalse(source.contains("matchFocusBorder"))
         XCTAssertEqual(try SettingsLuauFixture.decode(Data(source.utf8)).overview.matchFocusBorder, true)
+    }
+
+    func testMissingAnimationDefaultsToZoomAndAnUnknownOneIsRefused() throws {
+        var export = SettingsExport.defaults()
+        export.overview.animation = nil
+        let source = String(decoding: try SettingsLuauDocument.initialSource(export), as: UTF8.self)
+        XCTAssertEqual(try SettingsLuauFixture.decode(Data(source.utf8)).overview.animation, .zoom)
+        var tree = try SettingsLuauValue.fields(of: .defaults())
+        tree.set(.string("spin"), at: ["overview", "animation"][...])
+        XCTAssertThrowsError(try SettingsLuauDocument(Data(("return " + tree.literal()).utf8)))
     }
 
     func testMissingEnabledDefaultsToOn() throws {
@@ -202,6 +216,7 @@ final class OverviewSettingsLuauTests: XCTestCase {
 
         settings.overview.zoom = 1.25
         settings.overview.invertScrollDirection = true
+        settings.overview.animation = .none
         settings.overview.mouseScrollSpeed = 0.05
         try settings.setOverviewMouseButton(2)
         settings.overview.backdropColor = color(0.1, 0.2, 0.3, 0.4)
@@ -212,6 +227,7 @@ final class OverviewSettingsLuauTests: XCTestCase {
         let persisted = try SettingsLuauDocument(Data(contentsOf: persistence.fileURL)).export
         XCTAssertEqual(persisted.overview.zoom, settings.overview.zoom)
         XCTAssertEqual(persisted.overview.invertScrollDirection, true)
+        XCTAssertEqual(persisted.overview.animation, OverviewAnimationStyle.none)
         XCTAssertEqual(persisted.overview.mouseScrollSpeed, 0.05)
         XCTAssertEqual(persisted.overview.mouseButton, 2)
         XCTAssertEqual(persisted.overview.backdrop, settings.overview.backdropColor)

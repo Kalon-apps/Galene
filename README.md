@@ -109,6 +109,20 @@ fullScreen = {
 
 In the splitting layout, another tiled window that opens or takes the focus ends the full screen; floating windows and dialogs lie in front of it. In the scrolling layout it stays in the strip. `galenectl query windows --fields window-id,display,covers-display` tells which window is in front in this way.
 
+### Opening and closing the overview
+
+The workspace in front shrinks as one picture until all workspaces are in view, and closing goes the same way back into the one you chose. While it closes, keys and clicks already belong to the real windows. The Dock and a separate bar stay above and do not move.
+
+Choose how it opens in Settings → Overview → Overview Animation, or in `settings.luau`:
+
+```lua
+overview = {
+    animation = "zoom",
+},
+```
+
+`"zoom"` is the default, `"fade"` moves nothing, and `"none"` shows the overview at once. Zoom needs Screen Recording; without it the overview fades. With animations switched off or Reduce Motion on, it is always there at once.
+
 ## Settings
 
 Everything is in `~/.config/galene`:
@@ -128,6 +142,7 @@ The changes were made from December 2026 on. The Git history has the date of eac
 - **Move and resize with the pointer.** The modifier for moving also works on floating windows and gives a click without a drag back to the app. A new action resizes the window under the pointer while a modifier is held, without a click.
 - **A size of its own for floating windows.** A tiled window that you make float takes a set share of the display, or the place you last gave it, instead of the size of its tile.
 - **Full screen that stays in its workspace.** A window fills its display without a space of its own; the green button, Control+Command+F and apps that go full screen by themselves can use it.
+- **An overview that zooms.** Each workspace is one picture, wallpaper and windows together, and only its size and place change on the way in and out. Fade and None are there too.
 - **Its own name.** App, command, folders and the name used in scripts are all new, so the settings of the two never mix.
 
 The rest is meant to work as in OmniWM 0.9.6: Niri and Dwindle layouts, tabs and groups, workspaces, several displays, app rules, scratchpads, Overview, the window switcher, gestures, borders and dimming. The [OmniWM documentation](https://omniwm.app) describes these parts well; read `galenectl` where it says `omniwmctl`.

@@ -68,12 +68,12 @@ extension OverviewController {
         state = .closing(targetWindow: resolvedTargetWindow)
         updateWindowDisplays()
 
-        guard animated, motionPolicy.animationsEnabled else {
+        guard animated, animates else {
             completeCloseTransition(targetWindow: resolvedTargetWindow)
             return
         }
         windowSession.holdsCover = windowSession.animationStyle == .zoom && !areWindowsReady
-        if zoomsWithStills {
+        if stills != nil, windowSession.animationStyle == .zoom {
             stills?.capture(screen: projection.windowsOnScreen(), on: windowSession.displayIds)
         }
         animator?.startCloseAnimation(targetWindow: resolvedTargetWindow, displayIds: windowSession.displayIds)

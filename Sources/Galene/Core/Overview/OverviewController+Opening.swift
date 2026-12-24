@@ -11,7 +11,7 @@ extension OverviewController {
     }
 
     func startOpening() {
-        guard motionPolicy.animationsEnabled else { return }
+        guard animates else { return }
         guard windowSession.isCovering else {
             opensOnceCovering = true
             return
@@ -19,8 +19,18 @@ extension OverviewController {
         animator?.startOpenAnimation(displayIds: windowSession.displayIds)
     }
 
-    var zoomsWithStills: Bool {
-        stills != nil && windowSession.animationStyle == .zoom
+    var style: OverviewAnimationStyle {
+        guard motionPolicy.animationsEnabled else { return .none }
+        let chosen = wmController?.settings.overview.animation ?? .zoom
+        return chosen == .zoom && stills?.isAvailable == false ? .fade : chosen
+    }
+
+    var animates: Bool {
+        style != .none
+    }
+
+    var waitsForStills: Bool {
+        stills?.isAvailable == true && animates
     }
 
     func beginOpening() -> Bool {
@@ -30,8 +40,8 @@ extension OverviewController {
         focusSession.pendingPostCloseHandoffValidity = nil
 
         prepareOpenState()
-        windowSession.animationStyle = stills?.isAvailable == false ? .fade : .zoom
-        windowSession.isCovering = !(motionPolicy.animationsEnabled && zoomsWithStills)
+        windowSession.animationStyle = style
+        windowSession.isCovering = !waitsForStills
         windowSession.createWindows(
             controller: self,
             monitors: wmController?.workspaceManager.monitors ?? [],
@@ -39,7 +49,7 @@ extension OverviewController {
         )
         beginOwnedSession()
 
-        if motionPolicy.animationsEnabled {
+        if animates {
             state = .opening
         } else {
             state = .open
@@ -48,18 +58,20 @@ extension OverviewController {
 
         updateWindowDisplays()
         windowSession.showWindows()
-        if !windowSession.isCovering { captureScreen() }
+        captureStills()
         return true
     }
 
-    private func captureScreen() {
+    private func captureStills() {
+        let missing = visiblePreviewRequests().map(\.handle).filter { !hasPreview(for: $0) }
+        guard windowSession.animationStyle == .zoom else {
+            stills?.capture(screen: missing, as: .overview) { [weak self] in self?.coverScreen() }
+            return
+        }
         let onScreen = projection.windowsOnScreen()
-        let neighbours = visiblePreviewRequests().map(\.handle).filter {
-            !onScreen.contains($0) && !hasPreview(for: $0)
-        }
-        stills?.capture(screen: onScreen, on: windowSession.displayIds, overview: neighbours) { [weak self] in
-            self?.coverScreen()
-        }
+        stills?.capture(
+            screen: onScreen, on: windowSession.displayIds, overview: missing.filter { !onScreen.contains($0) }
+        ) { [weak self] in self?.coverScreen() }
     }
 
     private func coverScreen() {
@@ -77,7 +89,7 @@ extension OverviewController {
         focusSession.pendingDismissReason = .cancel
         focusSession.pendingFocusTargetWindow = nil
         focusSession.pendingPostCloseHandoffValidity = nil
-        state = motionPolicy.animationsEnabled ? .opening : .open
+        state = animates ? .opening : .open
         projection.settleAnchors(targetWindow: nil)
         updateWindowDisplays()
     }

@@ -228,6 +228,7 @@ extension SettingsFileModel {
     private func overviewForExport() -> SettingsExport.Overview {
         var overview = overview
         overview.enabled = overview.enabled ?? true
+        overview.animation = overview.animation ?? .zoom
         overview.matchFocusBorder = overview.matchFocusBorder ?? true
         overview.invertScrollDirection = overview.invertScrollDirection ?? false
         overview.mouseScrollSpeed = overview.mouseScrollSpeed ?? 1

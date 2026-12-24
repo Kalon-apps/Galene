@@ -6,6 +6,14 @@ enum OverviewAnimationStyle: String, CaseIterable, Codable, Sendable {
     case fade
     case none
 
+    var displayName: String {
+        switch self {
+        case .zoom: "Zoom"
+        case .fade: "Fade"
+        case .none: "None"
+        }
+    }
+
     func surfaceOpacity(at progress: Double) -> Double {
         self == .fade ? progress.clamped(to: 0 ... 1) : 1
     }

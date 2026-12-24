@@ -134,6 +134,7 @@ struct SettingsExport: Equatable {
     struct Overview: Codable, Equatable {
         var enabled: Bool?
         var zoom: Double
+        var animation: OverviewAnimationStyle?
         var backdrop: SettingsColor
         var windowBorders: OverviewWindowBorders
         var matchFocusBorder: Bool?

@@ -41,7 +41,8 @@ extension MouseEventHandler {
     }
 
     var overviewGestureInteractive: Bool {
-        controller?.motionPolicy.animationsEnabled == true
+        guard let controller, controller.motionPolicy.animationsEnabled else { return false }
+        return controller.settings.overview.animation != .none
     }
 
     func dispatchMouseMoved(

@@ -46,7 +46,8 @@ final class OverviewStillSession {
 
     func capture(
         screen windows: [WindowHandle],
-        on displayIds: [CGDirectDisplayID],
+        as detail: OverviewStill.Detail = .screen,
+        on displayIds: [CGDirectDisplayID] = [],
         overview neighbours: [WindowHandle] = [],
         whenReady: @escaping () -> Void = {}
     ) {
@@ -57,12 +58,12 @@ final class OverviewStillSession {
         }
         self.whenReady = whenReady
         capture = Task { [weak self, source] in
-            if let first = windows.first { await self?.take(first, .screen, from: source) }
+            if let first = windows.first { await self?.take(first, detail, from: source) }
             for displayId in displayIds {
                 guard !Task.isCancelled, let image = await source.wallpaper(displayId) else { continue }
                 if !Task.isCancelled { self?.onWallpaper(displayId, image) }
             }
-            for handle in windows.dropFirst() { await self?.take(handle, .screen, from: source) }
+            for handle in windows.dropFirst() { await self?.take(handle, detail, from: source) }
             guard !Task.isCancelled else { return }
             self?.finishWaiting()
             for handle in neighbours { await self?.take(handle, .overview, from: source) }

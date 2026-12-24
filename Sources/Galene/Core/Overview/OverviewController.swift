@@ -278,7 +278,7 @@ extension OverviewController {
              .open:
             break
         }
-        var requests = zoomsWithStills && state.isAnimating ? [] : visiblePreviewRequests()
+        var requests = waitsForStills && state.isAnimating ? [] : visiblePreviewRequests()
         if let request = windowSession.dragPreviewRequest, represented.contains(request.handle) {
             requests.append(request)
         }

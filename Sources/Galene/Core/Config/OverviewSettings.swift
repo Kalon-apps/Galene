@@ -16,6 +16,10 @@ final class OverviewSettings {
         didSet { onChange?() }
     }
 
+    var animation = OverviewSettings.defaults.animation ?? .zoom {
+        didSet { onChange?() }
+    }
+
     var invertScrollDirection = false {
         didSet { onChange?() }
     }
@@ -52,6 +56,7 @@ final class OverviewSettings {
         SettingsExport.Overview(
             enabled: enabled,
             zoom: zoom,
+            animation: animation,
             backdrop: backdropColor,
             windowBorders: SettingsExport.OverviewWindowBorders(
                 normal: normalBorderColor,
@@ -68,6 +73,7 @@ final class OverviewSettings {
     func apply(_ values: SettingsExport.Overview, baseline: SettingsExport.Overview) {
         enabled = values.enabled ?? baseline.enabled ?? true
         zoom = Self.validatedZoom(values.zoom)
+        animation = values.animation ?? baseline.animation ?? .zoom
         invertScrollDirection = values.invertScrollDirection ?? false
         mouseScrollSpeed = Self.validatedMouseScrollSpeed(values.mouseScrollSpeed ?? 1)
         mouseButton = values.mouseButton

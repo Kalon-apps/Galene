@@ -298,6 +298,7 @@ export type GaleneSettings = {
         visibleContainerCount: number?,
     }?,
     overview: {
+        animation: string?,
         backdrop: {
             alpha: number?,
             blue: number?,
