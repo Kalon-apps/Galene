@@ -152,8 +152,15 @@ struct WorldView {
     func parkingEdgeMasks(with covers: [Monitor.ID: WindowToken]) -> [DesiredParkingEdgeMask] {
         let masks = parkingEdgeMasks()
         guard !covers.isEmpty else { return masks }
-        return masks.filter { covers[$0.key.monitorId] == nil } + monitors.flatMap { monitor in
-            covers[monitor.id].map { controller.displayCoverMargins(for: $0, on: monitor) } ?? []
+        return masks.filter { covers[$0.key.monitorId] == nil }
+    }
+
+    func displayCoverBackdrops(for covers: [Monitor.ID: WindowToken]) -> [DesiredDisplayCoverBackdrop] {
+        guard !covers.isEmpty else { return [] }
+        return monitors.compactMap { monitor in
+            guard let cover = covers[monitor.id], spaceTopology.isDisplayShowingFullscreenSpace(on: monitor) != true
+            else { return nil }
+            return controller.displayCoverBackdrop(for: cover, on: monitor)
         }
     }
 

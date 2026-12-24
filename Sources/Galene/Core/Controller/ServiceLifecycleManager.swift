@@ -384,6 +384,7 @@ extension ServiceLifecycleManager {
         controller.axEventHandler.releaseFocusLossRescan(windowId: result.windowId)
         controller.axEventHandler.clearTerminalFrameFailure(windowId: result.windowId)
         controller.mouseEventHandler.handleNativeTitleBarDragFrameApplySucceeded(result)
+        controller.fitDisplayCover(after: result)
         guard confirmedFrame != nil else { return }
         controller.relaxObservedSizeEvidence(afterVerifiedWrite: result)
         controller.surfaceReconciler.handleVerifiedFrameApplySuccess(result)

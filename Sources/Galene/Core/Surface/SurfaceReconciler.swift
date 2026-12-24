@@ -26,6 +26,7 @@ final class SurfaceReconciler {
     var frameRegistrationsAvailableForTesting: Bool?
     fileprivate let borderApplier: BorderSurfaceApplier
     private let parkingEdgeMaskManager = ParkingEdgeMaskManager()
+    private let displayCoverBackdropManager = DisplayCoverBackdropManager()
     private let applyTabRails: TabRailApply
     private let applyNativeFullscreenPlaceholders: NativeFullscreenPlaceholderApply
     let overlaysBelow: @MainActor (CGWindowID, CGWindowID?, CGWindowID?) -> (ring: Bool, rail: Bool)?
@@ -272,6 +273,7 @@ extension SurfaceReconciler {
         if forceOrdering {
             applyTabRails(controller, appliedScene.tabRails, true)
             applyNativeFullscreenPlaceholders(controller, appliedScene.placeholders, true)
+            displayCoverBackdropManager.apply(appliedScene.displayCoverBackdrops, forceOrdering: true)
         }
         appliedScene.border = outcome.didApply ? desiredBorder : nil
         if outcome.needsWindowLevelRetry {
@@ -316,6 +318,7 @@ extension SurfaceReconciler {
             applyNativeFullscreenPlaceholders(controller, desired.placeholders, forceOrdering)
         }
         parkingEdgeMaskManager.apply(desired.parkingEdgeMasks)
+        displayCoverBackdropManager.apply(desired.displayCoverBackdrops, forceOrdering: forceOrdering)
         appliedScene = desired
         controller.publishPointerEdgeTopology()
         if !borderOutcome.didApply {
@@ -434,6 +437,7 @@ extension SurfaceReconciler {
         restoreInactiveDimming()
         cleanupBorder()
         parkingEdgeMaskManager.removeAll()
+        displayCoverBackdropManager.removeAll()
         nativeFullscreenState.cleanup()
         appliedScene = .empty
         controller?.scriptLayoutObserver?.layoutBaseline = .waitingForServices

@@ -5,19 +5,20 @@ import AppKit
 import GaleneIPC
 
 struct DisplayCoverFit {
+    let area: CGRect
     var avoidsNotchStrip = false
     var size: CGSize?
 }
 
 extension WMController {
     @discardableResult
-    func toggleDisplayCover(of token: WindowToken) -> Bool {
+    func toggleDisplayCover(of token: WindowToken, comingFrom place: CGRect? = nil) -> Bool {
         guard let entry = workspaceManager.entry(for: token), canCoverDisplay(entry) else { return false }
-        displayCoverFits[token]?.size = nil
+        displayCoverFits[token] = nil
         StretchedWindows.insert(entry.windowId)
         switch entry.mode {
         case .floating:
-            return toggleFloatingDisplayCover(of: entry)
+            return toggleFloatingDisplayCover(of: entry, comingFrom: place)
         case .tiling:
             switch workspaceManager.activeLayoutKind(for: entry.workspaceId) {
             case .dwindle:
@@ -55,24 +56,24 @@ extension WMController {
     }
 
     func displayCoverFrame(for token: WindowToken, on monitor: Monitor) -> CGRect {
-        let fit = displayCoverFits[token] ?? DisplayCoverFit()
+        let fit = displayCoverFit(for: token, on: monitor)
         let area = fit.avoidsNotchStrip ? monitor.visibleFrame : displayCoverArea(on: monitor)
         guard let size = fit.size else { return area }
         return FloatingFrameGeometry.centered(size, at: area.center, in: area)
     }
 
-    func displayCoverMargins(for token: WindowToken, on monitor: Monitor) -> [DesiredParkingEdgeMask] {
+    func displayCoverBackdrop(for token: WindowToken, on monitor: Monitor) -> DesiredDisplayCoverBackdrop? {
         let area = displayCoverArea(on: monitor)
-        let frame = displayCoverFrame(for: token, on: monitor)
-        let margins: [(ParkingEdgeMaskKey.Side, CGRect)] = [
-            (.top, CGRect(x: area.minX, y: frame.maxY, width: area.width, height: area.maxY - frame.maxY)),
-            (.bottom, CGRect(x: area.minX, y: area.minY, width: area.width, height: frame.minY - area.minY)),
-            (.left, CGRect(x: area.minX, y: frame.minY, width: frame.minX - area.minX, height: frame.height)),
-            (.right, CGRect(x: frame.maxX, y: frame.minY, width: area.maxX - frame.maxX, height: frame.height))
-        ]
-        return margins.filter { $0.1.width >= 1 && $0.1.height >= 1 }.map { side, frame in
-            DesiredParkingEdgeMask(key: ParkingEdgeMaskKey(monitorId: monitor.id, side: side), frame: frame)
-        }
+        guard !displayCoverFrame(for: token, on: monitor)
+            .approximatelyEqual(to: area, tolerance: FrameTolerance.frameWrite)
+        else { return nil }
+        return DesiredDisplayCoverBackdrop(monitorId: monitor.id, windowId: token.windowId, frame: area)
+    }
+
+    private func displayCoverFit(for token: WindowToken, on monitor: Monitor) -> DisplayCoverFit {
+        let area = displayCoverArea(on: monitor)
+        guard let fit = displayCoverFits[token], fit.area == area else { return DisplayCoverFit(area: area) }
+        return fit
     }
 
     private func displayCoverArea(on monitor: Monitor) -> CGRect {
@@ -93,7 +94,7 @@ extension WMController {
         guard result.targetFrame.approximatelyEqual(to: target, tolerance: FrameTolerance.frameWrite),
               !observed.approximatelyEqual(to: target, tolerance: FrameTolerance.frameWrite)
         else { return }
-        var fit = displayCoverFits[entry.token] ?? DisplayCoverFit()
+        var fit = displayCoverFit(for: entry.token, on: monitor)
         if !fit.avoidsNotchStrip, target.maxY > monitor.visibleFrame.maxY {
             fit.avoidsNotchStrip = true
         } else if fit.size == nil, !observed.size.isWithinFrameTolerance(of: target.size) {
@@ -108,7 +109,38 @@ extension WMController {
     func refreshDisplayCover(of token: WindowToken) {
         guard let entry = workspaceManager.entry(for: token), coversDisplay(entry), canCoverDisplay(entry)
         else { return }
+        displayCoverFits[token] = nil
+        axManager.forceApplyNextFrame(for: entry.windowId)
         placeDisplayCover(entry)
+    }
+
+    func displayCoverWasDragged(_ entry: borrowing WindowState, to frame: CGRect) {
+        guard !axManager.isAwaitingFrameWrite(entry.windowId),
+              displayCoverFrame(for: entry.token)?.approximatelyEqual(
+                  to: frame, tolerance: FrameTolerance.frameWrite
+              ) == false
+        else { return }
+        let pressed = mouseEventHandler.pressedMouseButtonsProvider()
+        guard pressed & MouseEventHandler.MouseButton.left.pressedMask == 0 else {
+            draggedDisplayCover = entry.token
+            return
+        }
+        refreshDisplayCover(of: entry.token)
+    }
+
+    func returnDraggedDisplayCover() {
+        guard let token = draggedDisplayCover else { return }
+        draggedDisplayCover = nil
+        refreshDisplayCover(of: token)
+    }
+
+    func rekeyDisplayCover(from old: WindowToken, to new: WindowToken) {
+        displayCoverFits[new] = displayCoverFits.removeValue(forKey: old)
+        if StretchedWindows.contains(old.windowId) {
+            StretchedWindows.remove(old.windowId)
+            StretchedWindows.insert(new.windowId)
+        }
+        nativeFullScreenReturn.windowRekeyed(from: old, to: new)
     }
 
     private func placeDisplayCover(_ entry: WindowState) {
@@ -134,12 +166,12 @@ extension WMController {
         }
     }
 
-    private func toggleFloatingDisplayCover(of entry: WindowState, focuses: Bool = true) -> Bool {
+    private func toggleFloatingDisplayCover(
+        of entry: WindowState, comingFrom place: CGRect? = nil, focuses: Bool = true
+    ) -> Bool {
         let covers = !workspaceManager.isFloatingDisplayCover(entry)
-        if covers, !axManager.isAwaitingFrameWrite(entry.windowId) || entry.floatingState == nil,
-           let live = liveFrame(for: entry)
-        {
-            workspaceManager.updateFloatingGeometry(frame: live, for: entry.token)
+        if covers, let place = place ?? livePlace(of: entry) {
+            workspaceManager.updateFloatingGeometry(frame: place, for: entry.token)
         }
         guard workspaceManager.setFloatingDisplayCover(covers, for: entry.token) else { return false }
         placeFloatingDisplayCover(entry)
@@ -147,6 +179,11 @@ extension WMController {
         surfaceReconciler.noteWorldChanged()
         publishManagedFullscreenChange()
         return true
+    }
+
+    private func livePlace(of entry: WindowState) -> CGRect? {
+        guard !axManager.isAwaitingFrameWrite(entry.windowId) || entry.floatingState == nil else { return nil }
+        return liveFrame(for: entry)
     }
 
     private func placeFloatingDisplayCover(_ entry: WindowState) {

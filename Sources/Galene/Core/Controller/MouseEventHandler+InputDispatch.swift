@@ -159,6 +159,7 @@ extension MouseEventHandler {
         markNativeTitleBarDragFallbackReleased(button: button, at: location)
         finishNativeTitleBarDragIfNeeded(button: button)
         if button == .left {
+            controller?.returnDraggedDisplayCover()
             endCarriedWindowMove(at: location)
             runDeferredClickScroll()
             if !state.isMoving, !state.isResizing, let controller {

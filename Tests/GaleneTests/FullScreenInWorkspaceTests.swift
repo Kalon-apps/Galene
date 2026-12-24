@@ -316,21 +316,113 @@ final class FullScreenInWorkspaceTests: XCTestCase {
         let fixture = try makeFixture()
         let token = fixture.addTile()
         let monitor = fixture.applyNotch(32)
-        fixture.toggle(token)
-        fixture.refuse(token, asked: monitor.frame, observed: monitor.visibleFrame)
-        func margins() -> [ParkingEdgeMaskKey.Side: CGRect] {
-            Dictionary(uniqueKeysWithValues: fixture.controller.displayCoverMargins(for: token, on: monitor)
-                .map { ($0.key.side, $0.frame) })
+        let world = WorldView(controller: fixture.controller)
+        func backdrops() -> [DesiredDisplayCoverBackdrop] {
+            world.displayCoverBackdrops(for: world.displayCovers())
         }
-        XCTAssertEqual(margins(), [.top: CGRect(x: 0, y: 868, width: 1600, height: 32)])
-        fixture.refuse(token, asked: monitor.visibleFrame, observed: CGRect(x: 0, y: 0, width: 1400, height: 868))
-        XCTAssertEqual(margins(), [
-            .top: CGRect(x: 0, y: 868, width: 1600, height: 32),
-            .left: CGRect(x: 0, y: 0, width: 100, height: 868),
-            .right: CGRect(x: 1500, y: 0, width: 100, height: 868)
-        ])
+        fixture.toggle(token)
+        XCTAssertEqual(backdrops(), [])
+        fixture.refuse(token, asked: monitor.frame, observed: monitor.visibleFrame)
+        let black = DesiredDisplayCoverBackdrop(monitorId: monitor.id, windowId: token.windowId, frame: monitor.frame)
+        XCTAssertEqual(backdrops(), [black])
+        fixture.showFullscreenSpace(true)
+        XCTAssertEqual(backdrops(), [])
+        fixture.showFullscreenSpace(false)
+        XCTAssertEqual(backdrops(), [black])
         fixture.controller.settings.fullScreen.coversNotchStrip = false
-        XCTAssertNil(margins()[.top])
+        XCTAssertEqual(backdrops(), [])
+    }
+
+    func testTheBlackLiesAmongTheWindowsAndTakesNoClicks() {
+        let panel = DisplayCoverBackdropPanel(monitorId: Monitor.ID(displayId: 1))
+        defer { panel.destroy() }
+        XCTAssertEqual(panel.level, .normal)
+        XCTAssertTrue(panel.ignoresMouseEvents)
+        XCTAssertFalse(panel.canBecomeKey)
+        XCTAssertFalse(panel.collectionBehavior.contains(.fullScreenAuxiliary))
+        XCTAssertFalse(panel.collectionBehavior.contains(.canJoinAllSpaces))
+    }
+
+    func testAWindowThatSnapsToItsOwnGridIsCenteredToo() throws {
+        let fixture = try makeFixture()
+        let token = fixture.addTile()
+        let display = fixture.base.monitors[0].frame
+        fixture.toggle(token)
+        fixture.controller.serviceLifecycleManager.handleFrameApplySucceeded(fixture.answer(
+            token, asked: display, observed: CGRect(x: 0, y: 10, width: 1592, height: 890)
+        ))
+        XCTAssertEqual(
+            fixture.controller.displayCoverFrame(for: token), CGRect(x: 4, y: 5, width: 1592, height: 890)
+        )
+    }
+
+    func testARefusalCountsOnlyForTheDisplayAndTheAttemptItBelongsTo() throws {
+        let fixture = try makeFixture()
+        let token = fixture.addTile()
+        let display = fixture.base.monitors[0].frame
+        let smaller = CGRect(x: 0, y: 0, width: 1400, height: 900)
+        fixture.toggle(token)
+        fixture.refuse(token, asked: display, observed: smaller)
+        XCTAssertEqual(fixture.controller.displayCoverFrame(for: token)?.width, 1400)
+        XCTAssertEqual(
+            fixture.controller.displayCoverFrame(for: token, on: fixture.base.monitors[1]),
+            fixture.base.monitors[1].frame
+        )
+        fixture.controller.refreshDisplayCover(of: token)
+        XCTAssertEqual(fixture.controller.displayCoverFrame(for: token), display)
+        fixture.refuse(token, asked: display, observed: smaller)
+        fixture.toggle(token)
+        fixture.toggle(token)
+        XCTAssertEqual(fixture.controller.displayCoverFrame(for: token), display)
+    }
+
+    func testDraggingItByTheTitleBarPutsItBackAndKeepsTheOldPlace() throws {
+        let fixture = try makeFixture()
+        let place = CGRect(x: 220, y: 130, width: 640, height: 410)
+        let token = fixture.addFloating(at: place)
+        let display = fixture.base.monitors[0].frame
+        fixture.toggle(token)
+        fixture.controller.axManager.cancelPendingFrameJobs(
+            [(pid: token.pid, windowId: token.windowId)], reason: "test"
+        )
+        fixture.controller.mouseEventHandler.pressedMouseButtonsProvider = { 1 }
+        fixture.observe(token, at: display)
+        XCTAssertNil(fixture.controller.draggedDisplayCover)
+        fixture.observe(token, at: display.offsetBy(dx: 6, dy: -9))
+        XCTAssertTrue(fixture.covers(token))
+        XCTAssertEqual(fixture.controller.draggedDisplayCover, token)
+        fixture.controller.returnDraggedDisplayCover()
+        XCTAssertNil(fixture.controller.draggedDisplayCover)
+        XCTAssertEqual(fixture.floatingTarget(token), display)
+        fixture.toggle(token)
+        XCTAssertEqual(fixture.floatingTarget(token), place)
+    }
+
+    func testAWindowBroughtBackRemembersThePlaceItHadBefore() throws {
+        let fixture = try makeFixture()
+        let place = CGRect(x: 220, y: 130, width: 640, height: 410)
+        let token = fixture.addFloating(at: place)
+        let nearlyFull = CGRect(x: 0, y: 0, width: 1590, height: 880)
+        fixture.controller.axManager.confirmFrameWrite(for: token.windowId, frame: nearlyFull)
+        XCTAssertTrue(fixture.controller.toggleDisplayCover(of: token, comingFrom: place))
+        fixture.toggle(token)
+        XCTAssertEqual(fixture.floatingTarget(token), place)
+    }
+
+    func testAWindowThatGetsANewIdentityKeepsWhatIsKnownAboutIt() throws {
+        let fixture = try makeFixture()
+        let token = fixture.addTile()
+        let new = WindowToken(pid: token.pid, windowId: token.windowId + 500)
+        fixture.toggle(token)
+        fixture.refuse(
+            token, asked: fixture.base.monitors[0].frame, observed: CGRect(x: 0, y: 0, width: 1400, height: 900)
+        )
+        fixture.controller.rekeyDisplayCover(from: token, to: new)
+        defer { StretchedWindows.remove(new.windowId) }
+        XCTAssertFalse(StretchedWindows.contains(token.windowId))
+        XCTAssertTrue(StretchedWindows.contains(new.windowId))
+        XCTAssertNil(fixture.controller.displayCoverFits[token])
+        XCTAssertEqual(fixture.controller.displayCoverFits[new]?.size?.width, 1400)
     }
 
     func testTheDisplayItCoversIsNotDimmed() throws {
@@ -446,16 +538,35 @@ final class FullScreenInWorkspaceTests: XCTestCase {
             return monitor
         }
 
+        func showFullscreenSpace(_ isShown: Bool) {
+            let display = base.monitors[0]
+            base.manager.commitSpaceTopology(SpaceTopology(
+                displays: [.init(
+                    displayIdentifier: display.displayUUID ?? String(display.displayId), spaceIds: [1, 2],
+                    currentSpaceId: isShown ? 2 : 1
+                )],
+                activeSpaceId: isShown ? 2 : 1, fullscreenSpaceIds: [2], windowSpace: [:]
+            ))
+        }
+
         func refuse(_ token: WindowToken, asked: CGRect, observed: CGRect) {
-            controller.fitDisplayCover(after: AXFrameApplyResult(
+            controller.fitDisplayCover(
+                after: answer(token, asked: asked, observed: observed, reason: .verificationMismatch)
+            )
+        }
+
+        func answer(
+            _ token: WindowToken, asked: CGRect, observed: CGRect, reason: AXFrameWriteFailureReason? = nil
+        ) -> AXFrameApplyResult {
+            AXFrameApplyResult(
                 pid: token.pid, windowId: token.windowId,
                 expectedWindow: WindowAdmissionTestSupport.axRef(for: token),
                 targetFrame: asked, currentFrameHint: nil,
                 writeResult: AXFrameWriteResult(
                     observedFrame: observed, writeOrder: .sizeThenPosition, sizeError: .success,
-                    positionError: .success, failureReason: .verificationMismatch
+                    positionError: .success, failureReason: reason
                 )
-            ))
+            )
         }
     }
 

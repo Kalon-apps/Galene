@@ -16,6 +16,12 @@ extension AXEventHandler {
         guard controller.workspaceManager.hiddenState(for: token) == nil else {
             return
         }
+        if !isUserPlaced, controller.workspaceManager.isFloatingDisplayCover(entry) {
+            if entry.layoutReason == .standard, secondsSincePointerDrag() < 1 {
+                controller.displayCoverWasDragged(entry, to: frame)
+            }
+            return
+        }
 
         let center = frame.center
         guard WMController.isMeaningfulAdmissionFrame(frame),

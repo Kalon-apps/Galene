@@ -30,6 +30,7 @@ enum SurfaceDerivation {
             bars: world.workspaceBarProjections(),
             parkingEdgeMasks: world.parkingEdgeMasks(with: covers),
             displayCovers: covers,
+            displayCoverBackdrops: world.displayCoverBackdrops(for: covers),
             niriColumns: niriColumnsForIPC || niriColumnsAreScriptOnly
                 ? world.niriColumnSummaries(usesLiveBackingScale: niriColumnsForIPC) : [:],
             niriColumnsAreScriptOnly: niriColumnsAreScriptOnly

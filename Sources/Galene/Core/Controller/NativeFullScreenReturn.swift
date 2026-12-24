@@ -16,6 +16,7 @@ final class NativeFullScreenReturn {
 
     private struct Journey {
         let covers: Bool
+        let place: CGRect?
         var askedAt: TimeInterval?
     }
 
@@ -38,7 +39,7 @@ final class NativeFullScreenReturn {
               let entry = controller.workspaceManager.entry(for: token), entry.axRef != nil,
               !isInsisting(token), !showsWebContent(token.pid)
         else { return }
-        journeys[token] = Journey(covers: !controller.coversDisplay(entry))
+        journeys[token] = Journey(covers: !controller.coversDisplay(entry), place: place(of: entry))
         tasks[token]?.cancel()
         tasks[token] = Task { [weak self] in await self?.bringBack(token) }
     }
@@ -47,9 +48,14 @@ final class NativeFullScreenReturn {
         guard let journey = journeys.removeValue(forKey: original) else { return }
         tasks.removeValue(forKey: original)?.cancel()
         guard let askedAt = journey.askedAt, now() - askedAt < Self.answerTime else { return }
+        windowRekeyed(from: original, to: token)
         returns[token, default: []].append(now())
-        if token != original { returns[original] = nil }
-        tasks[token] = Task { [weak self] in await self?.settle(token, covers: journey.covers) }
+        tasks[token] = Task { [weak self] in await self?.settle(token, after: journey) }
+    }
+
+    func windowRekeyed(from old: WindowToken, to new: WindowToken) {
+        guard old != new, let earlier = returns.removeValue(forKey: old) else { return }
+        returns[new] = earlier + (returns[new] ?? [])
     }
 
     func windowRemoved(_ token: WindowToken) {
@@ -63,6 +69,14 @@ final class NativeFullScreenReturn {
         tasks.removeAll()
         journeys.removeAll()
         returns.removeAll()
+    }
+
+    private func place(of entry: WindowState) -> CGRect? {
+        guard entry.mode == .floating, let frame = entry.floatingState?.lastFrame,
+              let monitor = controller?.workspaceManager.monitor(for: entry.workspaceId),
+              !frame.size.isWithinFrameTolerance(of: monitor.frame.size)
+        else { return nil }
+        return frame
     }
 
     private func isInsisting(_ token: WindowToken) -> Bool {
@@ -88,17 +102,19 @@ final class NativeFullScreenReturn {
         journeys[original] = nil
     }
 
-    private func settle(_ token: WindowToken, covers: Bool) async {
+    private func settle(_ token: WindowToken, after journey: Journey) async {
         guard await pause(Self.settling), let controller, let entry = controller.workspaceManager.entry(for: token)
         else { return }
-        if controller.coversDisplay(entry) != covers { controller.toggleDisplayCover(of: token) }
-        guard covers, await pause(.seconds(1)) else { return }
+        if controller.coversDisplay(entry) != journey.covers {
+            controller.toggleDisplayCover(of: token, comingFrom: journey.place)
+        }
+        guard journey.covers, await pause(.seconds(1)) else { return }
         controller.refreshDisplayCover(of: token)
         tasks[token] = nil
     }
 
     private func suspendedWindow(enteredAs original: WindowToken) -> WindowToken? {
-        guard let record = controller?.workspaceManager.nativeFullscreenRecord(for: original),
+        guard let record = controller?.workspaceManager.nativeFullscreenRecord(originalToken: original),
               record.transition == .suspended
         else { return nil }
         return record.currentToken

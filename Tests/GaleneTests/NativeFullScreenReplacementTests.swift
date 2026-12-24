@@ -141,6 +141,23 @@ final class NativeFullScreenReplacementTests: XCTestCase {
         XCTAssertEqual(fixture.asked.count, 1)
     }
 
+    func testAnAppThatSwapsItsWindowOnTheWayInIsBroughtBackToo() async throws {
+        let fixture = try makeReturnFixture()
+        let manager = fixture.controller.workspaceManager
+        let new = WindowToken(pid: fixture.token.pid, windowId: fixture.token.windowId + 1)
+        enter(fixture)
+        XCTAssertNotNil(manager.rekeyWindow(
+            from: fixture.token, to: new, newAXRef: WindowAdmissionTestSupport.axRef(for: new)
+        ))
+        commit(space: 2, windowId: new.windowId, fixture)
+        await settle()
+        XCTAssertEqual(fixture.asked.count, 1)
+        commit(space: 1, windowId: new.windowId, fixture)
+        manager.restoreNativeFullscreenRecord(for: new)
+        await settle()
+        XCTAssertEqual(manager.entry(for: new).map { fixture.controller.coversDisplay($0) }, true)
+    }
+
     func testItsOwnButtonAlsoTakesTheAppOutOfFullScreen() async throws {
         let fixture = try makeReturnFixture()
         for expected in [true, false] {
@@ -355,10 +372,10 @@ final class NativeFullScreenReplacementTests: XCTestCase {
         fixture.controller.workspaceManager.restoreNativeFullscreenRecord(for: fixture.token)
     }
 
-    private func commit(space: UInt64, _ fixture: ReturnFixture) {
+    private func commit(space: UInt64, windowId: Int? = nil, _ fixture: ReturnFixture) {
         fixture.controller.workspaceManager.commitSpaceTopology(SpaceTopology(
             displays: [.init(displayIdentifier: "test-display", spaceIds: [1, 2], currentSpaceId: space)],
-            activeSpaceId: space, fullscreenSpaceIds: [2], windowSpace: [fixture.token.windowId: space]
+            activeSpaceId: space, fullscreenSpaceIds: [2], windowSpace: [windowId ?? fixture.token.windowId: space]
         ))
     }
 }

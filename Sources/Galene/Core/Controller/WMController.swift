@@ -58,6 +58,7 @@ final class WMController {
     @ObservationIgnored var scriptLayoutObserver: ConfigScriptEventObservers?
     @ObservationIgnored lazy var nativeFullScreenReturn = NativeFullScreenReturn(controller: self)
     @ObservationIgnored var displayCoverFits: [WindowToken: DisplayCoverFit] = [:]
+    @ObservationIgnored var draggedDisplayCover: WindowToken?
     @ObservationIgnored var fullScreenButtonFrame: (AXUIElement) -> CGRect? = FullScreenButton.frame
     @ObservationIgnored var menuBarHidesItself: () -> Bool = {
         UserDefaults.standard.bool(forKey: "_HIHideMenuBar")

@@ -83,6 +83,7 @@ struct DesiredSurfaceScene: Equatable {
     var bars: [WorkspaceBarProjection] = []
     var parkingEdgeMasks: [DesiredParkingEdgeMask] = []
     var displayCovers: [Monitor.ID: WindowToken] = [:]
+    var displayCoverBackdrops: [DesiredDisplayCoverBackdrop] = []
     var niriColumns: [WorkspaceDescriptor.ID: NiriColumnSummary] = [:]
     var niriColumnsAreScriptOnly = false
 

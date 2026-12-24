@@ -51,6 +51,9 @@ extension WMController {
 
     func applyFullScreenSettings() {
         updateHotkeyBindings(settings.hotkeyBindings)
+        for token in workspaceManager.displayCovers().values {
+            refreshDisplayCover(of: token)
+        }
         workspaceManager.invalidateAllLayouts()
         layoutRefreshController.requestRelayout(reason: .monitorSettingsChanged)
     }
