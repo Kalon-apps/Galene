@@ -31,7 +31,7 @@ struct DwindleResizeMatch: ~Copyable {
     let child: DwindleNode
 }
 
-enum DwindleResizeEdgePolicy {
+enum ResizeEdgePolicy {
     case exact
     case nearestMovable
 }
@@ -43,7 +43,7 @@ extension DwindleLayoutEngine {
         startLocation: CGPoint,
         in workspaceId: WorkspaceDescriptor.ID,
         innerGap: CGFloat,
-        edgePolicy: DwindleResizeEdgePolicy = .exact,
+        edgePolicy: ResizeEdgePolicy = .exact,
         allowsCentered: Bool = false
     ) -> Bool {
         guard interactiveResize == nil else { return false }
@@ -189,7 +189,7 @@ extension DwindleLayoutEngine {
         from leaf: DwindleNode,
         edges: ResizeEdge,
         axis: DwindleOrientation,
-        policy: DwindleResizeEdgePolicy,
+        policy: ResizeEdgePolicy,
         workspaceId: WorkspaceDescriptor.ID
     ) -> (axis: DwindleInteractiveResize.Axis, edge: ResizeEdge)? {
         let (firstEdge, secondEdge): (ResizeEdge, ResizeEdge) = switch axis {

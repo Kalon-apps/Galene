@@ -80,6 +80,18 @@ struct InteractiveResize {
     enum WindowBaseline {
         case fixedPixels(CGFloat)
         case weight(CGFloat)
+        case shared(StackSpan, neighbour: StackSpan)
+    }
+
+    struct StackSpan {
+        let windowId: NodeId
+        let size: WeightedSize
+        let length: CGFloat
+        let limits: ClosedRange<CGFloat>
+
+        func resized(to newLength: CGFloat) -> WeightedSize {
+            if case let .auto(weight) = size { .auto(weight: weight * newLength / length) } else { .fixed(newLength) }
+        }
     }
 
     let windowId: NodeId

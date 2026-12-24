@@ -28,6 +28,7 @@ extension NiriLayoutEngine {
         let delta = context.delta
         let monitorFrame = context.monitorFrame
         let gaps = context.gaps
+        if resizeSharedEdge(of: windowNode, in: column, context: context) { return true }
         var changed = false
         if resize.edges.hasVertical,
            case let .weight(originalHeight)? = resize.originalWindowBaseline
@@ -64,6 +65,7 @@ extension NiriLayoutEngine {
         let delta = context.delta
         let monitorFrame = context.monitorFrame
         let gaps = context.gaps
+        if resizeSharedEdge(of: windowNode, in: column, context: context) { return true }
         var changed = false
         if resize.edges.hasHorizontal, let windowBaseline = resize.originalWindowBaseline {
             var dx = delta.x
@@ -103,6 +105,8 @@ extension NiriLayoutEngine {
                     windowNode.windowWidth = .auto(weight: constrainedWidth / pixelsPerWeight)
                     changed = true
                 }
+            case .shared:
+                break
             }
         }
         return changed

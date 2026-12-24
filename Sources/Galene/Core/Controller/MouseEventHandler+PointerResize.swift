@@ -71,7 +71,7 @@ extension MouseEventHandler {
             guard let start = resize.niriStart, controller.niriEngine?.restoreSizes(from: start) == true
             else { return }
             controller.workspaceManager.withNiriViewportState(for: resize.workspaceId) {
-                $0.jumpOffset(to: start.viewOffset)
+                if $0.activeColumnIndex == start.activeColumnIndex { $0.jumpOffset(to: start.viewOffset) }
             }
             controller.layoutRefreshController.renderInteractiveResize(for: resize.workspaceId)
         }

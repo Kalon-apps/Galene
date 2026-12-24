@@ -125,7 +125,7 @@ extension MouseEventHandler {
         controller.niriLayoutHandler.cancelActiveAnimations(for: target.workspaceId, finishFocusWarp: false)
         return engine.resizeStart(
             for: window, in: target.workspaceId,
-            viewOffset: controller.workspaceManager.niriViewportState(for: target.workspaceId).viewOffset
+            viewport: controller.workspaceManager.niriViewportState(for: target.workspaceId)
         )
     }
 
@@ -156,7 +156,10 @@ extension MouseEventHandler {
                     window: window, engine: engine, wsId: workspaceId, at: location, source: source
                 )
             }
-            return beginNiriResize(window: window, engine: engine, wsId: workspaceId, at: location, source: source)
+            return beginNiriResize(
+                window: window, engine: engine, wsId: workspaceId, at: location,
+                edgePolicy: source == .heldShortcut ? .nearestMovable : .exact, source: source
+            )
         }
     }
 

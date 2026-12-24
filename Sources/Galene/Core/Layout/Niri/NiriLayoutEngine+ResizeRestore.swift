@@ -4,18 +4,17 @@
 import CoreGraphics
 
 struct NiriResizeStart {
-    let windowId: NodeId
     let columnId: NodeId
     let workspaceId: WorkspaceDescriptor.ID
     let viewOffset: CGFloat
+    let activeColumnIndex: Int
     fileprivate let sizing: NiriContainerSizingState
     fileprivate let cachedSize: CGSize
     fileprivate let targetWidth: CGFloat?
     fileprivate let targetHeight: CGFloat?
     fileprivate let fittedWidth: CGFloat?
     fileprivate let fittedHeight: CGFloat?
-    fileprivate let windowHeight: WeightedSize
-    fileprivate let windowWidth: WeightedSize
+    fileprivate let windowSizes: [NodeId: (height: WeightedSize, width: WeightedSize)]
     fileprivate let manualWidthColumnCount: Int?
     fileprivate let manualHeightColumnCount: Int?
     fileprivate let isShrunkToFit: Bool
@@ -23,23 +22,24 @@ struct NiriResizeStart {
 
 extension NiriLayoutEngine {
     func resizeStart(
-        for window: NiriWindow, in workspaceId: WorkspaceDescriptor.ID, viewOffset: CGFloat
+        for window: NiriWindow, in workspaceId: WorkspaceDescriptor.ID, viewport: ViewportState
     ) -> NiriResizeStart? {
         guard let column = window.parent as? NiriContainer else { return nil }
         let workspace = ensureState(for: workspaceId)
         return NiriResizeStart(
-            windowId: window.id,
             columnId: column.id,
             workspaceId: workspaceId,
-            viewOffset: viewOffset,
+            viewOffset: viewport.viewOffset,
+            activeColumnIndex: viewport.activeColumnIndex,
             sizing: containerSizingState(for: column),
             cachedSize: CGSize(width: column.cachedWidth, height: column.cachedHeight),
             targetWidth: column.targetWidth,
             targetHeight: column.targetHeight,
             fittedWidth: column.fittedWidth,
             fittedHeight: column.fittedHeight,
-            windowHeight: window.height,
-            windowWidth: window.windowWidth,
+            windowSizes: Dictionary(uniqueKeysWithValues: column.windowNodes.map {
+                ($0.id, (height: $0.height, width: $0.windowWidth))
+            }),
             manualWidthColumnCount: workspace.manualWidthColumnCount,
             manualHeightColumnCount: workspace.manualHeightColumnCount,
             isShrunkToFit: workspace.shrinkToFitColumnIds.contains(column.id)
@@ -48,8 +48,7 @@ extension NiriLayoutEngine {
 
     @discardableResult
     func restoreSizes(from start: NiriResizeStart) -> Bool {
-        guard let window = findNode(by: start.windowId, in: start.workspaceId) as? NiriWindow,
-              let column = window.parent as? NiriContainer, column.id == start.columnId
+        guard let column = findNode(by: start.columnId, in: start.workspaceId) as? NiriContainer
         else { return false }
         applyContainerSizingState(start.sizing, to: column)
         column.cachedWidth = start.cachedSize.width
@@ -58,8 +57,11 @@ extension NiriLayoutEngine {
         column.targetHeight = start.targetHeight
         column.fittedWidth = start.fittedWidth
         column.fittedHeight = start.fittedHeight
-        window.height = start.windowHeight
-        window.windowWidth = start.windowWidth
+        for window in column.windowNodes {
+            guard let sizes = start.windowSizes[window.id] else { continue }
+            window.height = sizes.height
+            window.windowWidth = sizes.width
+        }
         let workspace = ensureState(for: start.workspaceId)
         workspace.manualWidthColumnCount = start.manualWidthColumnCount
         workspace.manualHeightColumnCount = start.manualHeightColumnCount

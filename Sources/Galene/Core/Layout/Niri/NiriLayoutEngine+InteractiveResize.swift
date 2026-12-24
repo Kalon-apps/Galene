@@ -164,19 +164,23 @@ extension NiriLayoutEngine {
         startLocation: CGPoint,
         in workspaceId: WorkspaceDescriptor.ID,
         orientation: Monitor.Orientation,
-        viewOffset: CGFloat? = nil
+        viewOffset: CGFloat? = nil,
+        edgePolicy: ResizeEdgePolicy = .exact
     ) -> Bool {
         guard let target = interactiveResizeTarget(windowId: windowId, in: workspaceId) else { return false }
+        let movable = edgePolicy == .nearestMovable
+            ? movableStackEdges(edges, of: target, orientation: orientation) : (edges, nil)
         beginInteractiveResize(
-            target: target, edges: edges, startLocation: startLocation,
-            orientation: orientation, viewOffset: viewOffset
+            target: target, edges: movable.0, startLocation: startLocation,
+            orientation: orientation, viewOffset: viewOffset, sharedBaseline: movable.1
         )
         return true
     }
 
     func beginInteractiveResize(
         target: borrowing InteractiveResizeTarget, edges: ResizeEdge, startLocation: CGPoint,
-        orientation: Monitor.Orientation, viewOffset: CGFloat?
+        orientation: Monitor.Orientation, viewOffset: CGFloat?,
+        sharedBaseline: InteractiveResize.WindowBaseline? = nil
     ) {
         let workspaceId = target.workspaceId
         let columnIndex = target.columnIndex
@@ -198,7 +202,7 @@ extension NiriLayoutEngine {
             windowId: windowNode.id,
             workspaceId: workspaceId,
             originalContainerSpan: baseline.containerSpan,
-            originalWindowBaseline: baseline.window,
+            originalWindowBaseline: sharedBaseline ?? baseline.window,
             edges: edges,
             startMouseLocation: startLocation,
             columnIndex: columnIndex,

@@ -100,6 +100,54 @@ final class PointerResizeTests: XCTestCase {
         }
     }
 
+    func testInAStackOnlyTheEdgeBetweenTheWindowsFollowsThePointer() throws {
+        for resizesFirst in [true, false] {
+            for fromTop in [true, false] {
+                let fixture = try makeFixture(.niri)
+                try CrossDisplayDragTests().stack(
+                    fixture.second, onto: fixture.first, in: fixture.base.source, fixture.base
+                )
+                fixture.base.layout()
+                let token = resizesFirst ? fixture.first : fixture.second
+                let other = resizesFirst ? fixture.second : fixture.first
+                let frame = try fixture.frame(token)
+                let otherFrame = try fixture.frame(other)
+                let start = CGPoint(x: frame.maxX - 20, y: fromTop ? frame.maxY - 20 : frame.minY + 20)
+                fixture.pointer.location = start
+                fixture.pointer.windowId = token.windowId
+                XCTAssertEqual(fixture.press(), .executed)
+                for travel: CGFloat in [60, -100] {
+                    fixture.pointer.location = CGPoint(x: start.x, y: start.y + travel)
+                    fixture.handler.tickModifierMouseResize(on: fixture.monitor.displayId)
+                    let isBelow = frame.minY < otherFrame.minY
+                    let moved = try fixture.frame(token)
+                    XCTAssertEqual(isBelow ? moved.maxY - frame.maxY : moved.minY - frame.minY, travel, accuracy: 1)
+                    XCTAssertEqual(isBelow ? moved.minY : moved.maxY, isBelow ? frame.minY : frame.maxY, accuracy: 1)
+                    let made = try fixture.frame(other)
+                    XCTAssertEqual(
+                        isBelow ? made.minY - otherFrame.minY : made.maxY - otherFrame.maxY, travel, accuracy: 1
+                    )
+                }
+                fixture.handler.finishPointerResize(restoring: true)
+                XCTAssertEqual(try fixture.frame(token), frame)
+                XCTAssertEqual(try fixture.frame(other), otherFrame)
+            }
+        }
+    }
+
+    func testAWindowAloneInItsColumnKeepsItsShareOfTheHeight() throws {
+        let fixture = try makeFixture(.niri)
+        let node = try XCTUnwrap(fixture.base.niriNode(fixture.first))
+        let height = node.height
+        let frame = try fixture.frame(fixture.first)
+        fixture.pointer.location = CGPoint(x: frame.maxX - 20, y: frame.minY + 20)
+        XCTAssertEqual(fixture.press(), .executed)
+        fixture.pointer.location.y += 200
+        fixture.handler.tickModifierMouseResize(on: fixture.monitor.displayId)
+        fixture.handler.finishPointerResize()
+        XCTAssertEqual(node.height, height)
+    }
+
     func testAFloatingWindowIsResizedAndEscapePutsItBack() throws {
         let fixture = try FloatingPointerDragTests.makeFixture(in: self)
         let pointer = Pointer()

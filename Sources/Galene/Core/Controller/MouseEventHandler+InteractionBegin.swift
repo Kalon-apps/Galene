@@ -44,6 +44,7 @@ extension MouseEventHandler {
         engine: NiriLayoutEngine,
         wsId: WorkspaceDescriptor.ID,
         at location: CGPoint,
+        edgePolicy: ResizeEdgePolicy = .exact,
         source: MouseInputState.InteractionSource
     ) -> Bool {
         guard let controller,
@@ -52,7 +53,6 @@ extension MouseEventHandler {
               engine.interactiveResizeTarget(windowId: tiledWindow.id, in: wsId) != nil
         else { return false }
 
-        let edges = resizeEdges(for: location, in: frame)
         let orientation = resolvedNiriOrientation(
             engine: engine,
             workspaceId: wsId,
@@ -62,12 +62,13 @@ extension MouseEventHandler {
         let currentViewOffset = controller.workspaceManager.niriViewportState(for: wsId).viewOffset
         guard engine.interactiveResizeBegin(
             windowId: tiledWindow.id,
-            edges: edges,
+            edges: resizeEdges(for: location, in: frame),
             startLocation: location,
             in: wsId,
             orientation: orientation,
-            viewOffset: currentViewOffset
-        ) else { return false }
+            viewOffset: currentViewOffset,
+            edgePolicy: edgePolicy
+        ), let edges = engine.interactiveResize?.edges else { return false }
 
         state.isResizing = true
         state.resizeLayout = .niri
@@ -104,7 +105,7 @@ extension MouseEventHandler {
         engine: DwindleLayoutEngine,
         wsId: WorkspaceDescriptor.ID,
         at location: CGPoint,
-        edgePolicy: DwindleResizeEdgePolicy = .exact,
+        edgePolicy: ResizeEdgePolicy = .exact,
         source: MouseInputState.InteractionSource
     ) -> Bool {
         guard let controller,
