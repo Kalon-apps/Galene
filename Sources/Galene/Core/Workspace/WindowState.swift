@@ -131,6 +131,7 @@ struct FloatingState: Equatable {
     var normalizedOrigin: CGPoint?
     var referenceMonitorId: Monitor.ID?
     var restoreToFloating: Bool
+    var isUserPlaced = false
 }
 
 enum WindowTarget: Equatable, Sendable {

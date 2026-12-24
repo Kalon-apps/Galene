@@ -79,6 +79,7 @@ enum WMEvent: Equatable {
         frame: CGRect,
         normalizedOrigin: CGPoint?,
         restoreToFloating: Bool,
+        isUserPlaced: Bool = false,
         source: WMEventSource
     )
     case floatingStateChanged(
@@ -333,7 +334,7 @@ extension WMEvent {
              let .windowRemoved(token, _, _),
              let .workspaceAssigned(token, _, _, _, _),
              let .windowModeChanged(token, _, _, _, _),
-             let .floatingGeometryUpdated(token, _, _, _, _, _, _),
+             let .floatingGeometryUpdated(token, _, _, _, _, _, _, _),
              let .floatingStateChanged(token, _, _, _),
              let .manualLayoutOverrideChanged(token, _, _, _),
              let .windowAdmissionHintsChanged(token, _, _, _),
@@ -396,7 +397,7 @@ extension WMEvent {
             "workspace_assigned token=\(token) from=\(from?.uuidString ?? "nil") to=\(to.uuidString)"
         case let .windowModeChanged(token, workspaceId, _, mode, _):
             "window_mode_changed token=\(token) workspace=\(workspaceId.uuidString) mode=\(mode)"
-        case let .floatingGeometryUpdated(token, workspaceId, _, frame, _, restoreToFloating, _):
+        case let .floatingGeometryUpdated(token, workspaceId, _, frame, _, restoreToFloating, _, _):
             "floating_geometry_updated token=\(token) workspace=\(workspaceId.uuidString) frame=\(frame.debugDescription) restore=\(restoreToFloating)"
         case let .floatingStateChanged(token, workspaceId, state, _):
             "floating_state_changed token=\(token) workspace=\(workspaceId.uuidString) state=\(state != nil)"

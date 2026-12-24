@@ -16,7 +16,8 @@ extension WMController {
         let targetFrame = FloatingFrameGeometry.clamped(frame, in: monitor.visibleFrame)
         withRuntimeFrameJobCancellationSuppressed {
             workspaceManager.updateFloatingGeometry(
-                frame: targetFrame, for: entry.token, referenceMonitor: monitor, restoreToFloating: true
+                frame: targetFrame, for: entry.token, referenceMonitor: monitor, restoreToFloating: true,
+                isUserPlaced: true
             )
         }
         guard !workspaceManager.isHiddenInCorner(entry.token),
@@ -26,12 +27,16 @@ extension WMController {
         return true
     }
 
-    private func applyFloatingWindowFrame(_ frame: CGRect, to entry: WindowState) {
+    private func applyFloatingWindowFrame(
+        _ frame: CGRect,
+        to entry: WindowState,
+        terminalObserver: AXManager.FrameApplicationTerminalObserver? = nil
+    ) {
         guard let axRef = entry.axRef else { return }
         axManager.forceApplyNextFrame(for: entry.windowId)
-        axManager.applyFramesParallel([
-            .init(pid: entry.pid, window: axRef, frame: frame)
-        ])
+        axManager.applyFramesParallel(
+            [.init(pid: entry.pid, window: axRef, frame: frame)], terminalObserver: terminalObserver
+        )
     }
 
     func liveFrame(for entry: WindowState) -> CGRect? {
@@ -150,7 +155,8 @@ extension WMController {
         preferredMonitor: Monitor? = nil,
         applyFloatingFrame: Bool? = nil,
         observedFrame: CGRect? = nil,
-        allowLiveFrameFallback: Bool = true
+        allowLiveFrameFallback: Bool = true,
+        toggledFrame: CGRect? = nil
     ) -> Bool {
         guard let entry = workspaceManager.entry(for: token) else { return false }
         let currentMode = entry.mode
@@ -170,7 +176,8 @@ extension WMController {
                 currentFrame: currentFrame,
                 referenceMonitor: referenceMonitor,
                 allowLiveFrameFallback: allowLiveFrameFallback,
-                applyFloatingFrame: applyFloatingFrame
+                applyFloatingFrame: applyFloatingFrame,
+                toggledFrame: toggledFrame
             )
         case (.floating, .tiling):
             return restoreWindowToTiling(entry, currentFrame: currentFrame, referenceMonitor: referenceMonitor)
@@ -185,10 +192,11 @@ extension WMController {
         currentFrame: CGRect?,
         referenceMonitor: Monitor?,
         allowLiveFrameFallback: Bool,
-        applyFloatingFrame: Bool?
+        applyFloatingFrame: Bool?,
+        toggledFrame: CGRect?
     ) -> Bool {
         let token = entry.token
-        let targetFrame = initialFloatingFrame(
+        let targetFrame = toggledFrame ?? initialFloatingFrame(
             for: entry,
             preferredMonitor: referenceMonitor,
             sourceFrame: currentFrame,
@@ -201,7 +209,8 @@ extension WMController {
                 frame: targetFrame,
                 for: token,
                 referenceMonitor: referenceMonitor,
-                restoreToFloating: true
+                restoreToFloating: true,
+                isUserPlaced: toggledFrame == nil ? false : nil
             )
             let isActive = shouldApplyFloatingFrameImmediately(for: entry.workspaceId)
             guard applyFloatingFrame ?? isActive else { return true }
@@ -212,7 +221,11 @@ extension WMController {
                     entry, monitor: referenceMonitor, hiddenState: hidden
                 )
             } else {
-                applyFloatingWindowFrame(targetFrame, to: entry)
+                var observer: AXManager.FrameApplicationTerminalObserver?
+                if toggledFrame != nil {
+                    observer = { [weak self] result in self?.centerRefusedSize(result, of: token) }
+                }
+                applyFloatingWindowFrame(targetFrame, to: entry, terminalObserver: observer)
             }
         }
         return true
@@ -227,7 +240,7 @@ extension WMController {
         if let currentFrame, isNiriStrip(entry.workspaceId) {
             niriEngine?.noteStripGlide(for: token, from: currentFrame)
         }
-        if let currentFrame {
+        if let currentFrame, entry.floatingState?.isUserPlaced != true {
             workspaceManager.updateFloatingGeometry(
                 frame: currentFrame,
                 for: token,
@@ -246,5 +259,37 @@ extension WMController {
             }
         }
         return true
+    }
+}
+
+extension WMController {
+    func toggledFloatingFrame(for entry: WindowState) -> (frame: CGRect, monitor: Monitor)? {
+        let sizes = settings.floating.export()
+        guard sizes.resizeOnToggle, let monitor = workspaceManager.monitor(for: entry.workspaceId) else { return nil }
+        let area = insetWorkingFrame(for: monitor)
+        let remembered = entry.floatingState?.isUserPlaced == true
+            ? workspaceManager.resolvedFloatingFrame(for: entry.token, preferredMonitor: monitor) : nil
+        let limits = workspaceManager.cachedConstraints(for: entry.token, maxAge: .infinity) ?? .unconstrained
+        let wanted = remembered?.size ?? sizes.size(in: area.size)
+        let size = limits.clamped(
+            CGSize(width: min(wanted.width, area.width), height: min(wanted.height, area.height))
+        )
+        return (FloatingFrameGeometry.centered(size, at: (remembered ?? area).center, in: area), monitor)
+    }
+
+    func centerRefusedSize(_ result: AXFrameApplyResult, of token: WindowToken) {
+        guard let observed = result.refusedFrame,
+              let entry = workspaceManager.entry(for: token), entry.mode == .floating,
+              let last = entry.floatingState?.lastFrame,
+              [result.targetFrame, observed].contains(where: {
+                  last.approximatelyEqual(to: $0, tolerance: FrameTolerance.frameWrite)
+              }),
+              let monitor = workspaceManager.monitor(for: entry.workspaceId)
+        else { return }
+        let frame = FloatingFrameGeometry.centered(
+            observed.size, at: result.targetFrame.center, in: insetWorkingFrame(for: monitor)
+        )
+        workspaceManager.updateFloatingGeometry(frame: frame, for: token, referenceMonitor: monitor)
+        applyFloatingWindowFrame(frame, to: entry)
     }
 }

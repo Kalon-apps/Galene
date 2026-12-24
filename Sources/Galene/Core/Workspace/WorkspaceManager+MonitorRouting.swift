@@ -137,7 +137,8 @@ extension WorkspaceManager {
                 lastFrame: frame,
                 normalizedOrigin: existingState.normalizedOrigin,
                 referenceMonitorId: targetMonitor.id,
-                restoreToFloating: existingState.restoreToFloating
+                restoreToFloating: existingState.restoreToFloating,
+                isUserPlaced: existingState.isUserPlaced
             )
         }
         return states

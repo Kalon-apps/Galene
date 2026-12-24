@@ -37,13 +37,16 @@ extension WindowModel {
                 setLifetimeAuthority(.axTopLevelInventory, for: token)
             }
 
-        case let .floatingGeometryUpdated(token, _, referenceMonitorId, frame, normalizedOrigin, restoreToFloating, _):
+        case let .floatingGeometryUpdated(
+            token, _, referenceMonitorId, frame, normalizedOrigin, restoreToFloating, isUserPlaced, _
+        ):
             setFloatingState(
                 .init(
                     lastFrame: frame,
                     normalizedOrigin: normalizedOrigin,
                     referenceMonitorId: referenceMonitorId,
-                    restoreToFloating: restoreToFloating
+                    restoreToFloating: restoreToFloating,
+                    isUserPlaced: isUserPlaced
                 ),
                 for: token
             )

@@ -167,7 +167,8 @@ extension AXEventHandler {
             frame: frame,
             for: entry.token,
             referenceMonitor: manager.monitor(for: entry.workspaceId),
-            restoreToFloating: true
+            restoreToFloating: true,
+            isUserPlaced: false
         )
         controller.layoutRefreshController.requestRelayout(
             reason: .windowRuleReevaluation, affectedWorkspaceIds: [entry.workspaceId], suppressWindowActivation: true

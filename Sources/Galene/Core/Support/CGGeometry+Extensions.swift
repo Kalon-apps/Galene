@@ -37,6 +37,15 @@ enum FloatingFrameGeometry {
         let clampedY = min(max(frame.origin.y, visibleFrame.minY), max(maxY, visibleFrame.minY))
         return CGRect(origin: CGPoint(x: clampedX, y: clampedY), size: frame.size)
     }
+
+    static func centered(_ size: CGSize, at center: CGPoint, in area: CGRect) -> CGRect {
+        let origin = CGPoint(
+            x: (center.x - size.width / 2).rounded(), y: (center.y - size.height / 2).rounded()
+        )
+        var frame = clamped(CGRect(origin: origin, size: size), in: area)
+        frame.origin.y = min(frame.origin.y, area.maxY - size.height)
+        return frame
+    }
 }
 
 enum FrameTolerance {

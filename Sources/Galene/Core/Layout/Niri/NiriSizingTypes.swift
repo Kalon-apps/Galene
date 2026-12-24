@@ -171,6 +171,10 @@ struct WindowSizeConstraints: Equatable, Sendable {
         return result
     }
 
+    func clamped(_ size: CGSize) -> CGSize {
+        CGSize(width: clampWidth(size.width), height: clampHeight(size.height))
+    }
+
     private static func normalizedMinDimension(_ value: CGFloat) -> CGFloat {
         guard value.isFinite else { return 1 }
         return max(1, value)

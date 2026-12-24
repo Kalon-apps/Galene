@@ -48,7 +48,8 @@ extension WMController {
             frame: frame,
             for: token,
             referenceMonitor: referenceMonitor,
-            restoreToFloating: true
+            restoreToFloating: true,
+            isUserPlaced: false
         )
         if workspaceManager.manualLayoutOverride(for: token) != .forceFloat {
             workspaceManager.setManualLayoutOverride(.forceFloat, for: token)

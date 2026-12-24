@@ -138,7 +138,7 @@ extension StateReducer {
     static func reduceFloatingState(_ event: WMEvent, context: ReductionContext, plan: inout ActionPlan) {
         let existingEntry = context.existingEntry
         switch event {
-        case let .floatingGeometryUpdated(_, workspaceId, referenceMonitorId, frame, _, restoreToFloating, _):
+        case let .floatingGeometryUpdated(_, workspaceId, referenceMonitorId, frame, _, restoreToFloating, _, _):
             plan.lifecyclePhase = .floating
             var observedState = baseObservedState(
                 from: existingEntry,

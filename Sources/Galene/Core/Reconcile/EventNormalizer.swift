@@ -106,6 +106,7 @@ enum EventNormalizer {
             frame,
             normalizedOrigin,
             restoreToFloating,
+            isUserPlaced,
             source
         ):
             return .floatingGeometryUpdated(
@@ -118,6 +119,7 @@ enum EventNormalizer {
                 frame: frame,
                 normalizedOrigin: normalizedOrigin,
                 restoreToFloating: restoreToFloating,
+                isUserPlaced: isUserPlaced,
                 source: source
             )
         default:

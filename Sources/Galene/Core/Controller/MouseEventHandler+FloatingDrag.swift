@@ -262,7 +262,7 @@ extension MouseEventHandler {
               let entry = controller.workspaceManager.entry(for: drag.token)
         else { return }
         controller.axEventHandler.updateFloatingWindowGeometryAndMonitorMembership(
-            entry: entry, frame: drag.appliedFrame
+            entry: entry, frame: drag.appliedFrame, isUserPlaced: true
         )
     }
 }

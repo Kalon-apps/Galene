@@ -8,7 +8,8 @@ extension AXEventHandler {
     func updateFloatingWindowGeometryAndMonitorMembership(
         entry: borrowing WindowState,
         frame: CGRect,
-        sampledDisplay: ScreenCoordinateSpace.DisplayGeometry? = nil
+        sampledDisplay: ScreenCoordinateSpace.DisplayGeometry? = nil,
+        isUserPlaced: Bool = false
     ) {
         guard let controller else { return }
         let token = entry.token
@@ -38,10 +39,13 @@ extension AXEventHandler {
             guard committedFrame == sampledDisplay.frame else { return }
         }
 
+        let differs = showsUserPlacement(frame, of: entry)
+        let placedByUser = isUserPlaced || differs
         controller.workspaceManager.updateFloatingGeometry(
             frame: frame,
             for: token,
-            referenceMonitor: targetMonitor
+            referenceMonitor: targetMonitor,
+            isUserPlaced: placedByUser ? true : nil
         )
         guard !controller.workspaceManager.isScratchpadToken(token),
               controller.workspaceManager.monitorId(for: entry.workspaceId) != targetMonitor.id,
@@ -59,5 +63,13 @@ extension AXEventHandler {
             toWorkspaceId: targetWorkspace.id,
             onMonitor: targetMonitor
         )
+    }
+
+    private func showsUserPlacement(_ frame: CGRect, of entry: borrowing WindowState) -> Bool {
+        guard let controller, entry.layoutReason == .standard,
+              !controller.axManager.isAwaitingFrameWrite(entry.windowId),
+              let last = entry.floatingState?.lastFrame
+        else { return false }
+        return !last.approximatelyEqual(to: frame, tolerance: FrameTolerance.frameWrite)
     }
 }

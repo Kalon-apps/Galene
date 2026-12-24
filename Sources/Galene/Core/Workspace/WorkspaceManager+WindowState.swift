@@ -178,7 +178,8 @@ extension WorkspaceManager {
         frame: CGRect,
         for token: WindowToken,
         referenceMonitor: Monitor? = nil,
-        restoreToFloating: Bool = true
+        restoreToFloating: Bool = true,
+        isUserPlaced: Bool? = nil
     ) {
         guard let entry = entry(for: token) else { return }
 
@@ -191,11 +192,13 @@ extension WorkspaceManager {
             in: referenceVisibleFrame
         )
 
+        let isUserPlaced = isUserPlaced ?? entry.floatingState?.isUserPlaced ?? false
         let state = FloatingState(
             lastFrame: frame,
             normalizedOrigin: normalizedOrigin,
             referenceMonitorId: resolvedReferenceMonitor?.id,
-            restoreToFloating: restoreToFloating
+            restoreToFloating: restoreToFloating,
+            isUserPlaced: isUserPlaced
         )
         guard entry.floatingState != state || entry.observedState.frame != frame else { return }
 
@@ -207,6 +210,7 @@ extension WorkspaceManager {
                 frame: frame,
                 normalizedOrigin: normalizedOrigin,
                 restoreToFloating: restoreToFloating,
+                isUserPlaced: isUserPlaced,
                 source: .workspaceManager
             )
         )

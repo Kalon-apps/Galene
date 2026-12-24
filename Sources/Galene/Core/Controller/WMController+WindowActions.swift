@@ -107,12 +107,14 @@ extension WMController {
             return
         }
 
+        let toggled = admission.mode == .floating && entry.mode == .tiling ? toggledFloatingFrame(for: entry) : nil
         _ = transitionWindowMode(
             for: token,
             to: admission.mode,
-            preferredMonitor: preferredMonitor ?? monitorForInteraction(),
+            preferredMonitor: toggled?.monitor ?? preferredMonitor ?? monitorForInteraction(),
             applyFloatingFrame: true,
-            observedFrame: admission.geometry?.frame
+            observedFrame: admission.geometry?.frame,
+            toggledFrame: toggled?.frame
         )
         finishWindowOverrideTracking(token)
         layoutRefreshController.requestRelayout(

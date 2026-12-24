@@ -5,6 +5,15 @@ import CoreGraphics
 import Foundation
 
 extension AXFrameApplyResult {
+    var refusedFrame: CGRect? {
+        guard writeResult.failureReason == nil || writeResult.failureReason == .verificationMismatch,
+              let observed = writeResult.observedFrame,
+              abs(observed.width - targetFrame.width) > FrameTolerance.frameWrite
+              || abs(observed.height - targetFrame.height) > FrameTolerance.frameWrite
+        else { return nil }
+        return observed
+    }
+
     static func successfulNoOpFrameApplyResult(
         requestId: AXFrameRequestId,
         target: AXFrameApplicationTarget,
