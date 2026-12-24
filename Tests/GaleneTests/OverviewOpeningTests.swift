@@ -151,6 +151,19 @@ final class OverviewOpeningTests: XCTestCase {
         XCTAssertEqual(transition.initialVelocity, 2 * 0.6 / 0.06, accuracy: 0.5)
     }
 
+    func testTheWholeWayOfTheFingersDecidesWhereAReleasedGestureGoes() async throws {
+        let fixture = try OverviewCameraFixture()
+        defer { fixture.end() }
+        XCTAssertTrue(fixture.overview.beginInteractiveTransition())
+        fixture.overview.updateInteractiveTransition(cumulativeUnits: 0, timestamp: 1)
+        fixture.overview.updateInteractiveTransition(cumulativeUnits: 200, timestamp: 1.05)
+        await fixture.pictures.deliverAll()
+        XCTAssertEqual(fixture.overview.transitionProgress, 0)
+        fixture.overview.endInteractiveTransition(timestamp: 2)
+        XCTAssertEqual(fixture.transitions.map(\.target), [1])
+        XCTAssertEqual(fixture.transitions.first?.initialVelocity, 0)
+    }
+
     func testAGestureReleasedBeforeThePicturesAreThereStartsAtTheScreen() async throws {
         let fixture = try OverviewCameraFixture()
         defer { fixture.end() }

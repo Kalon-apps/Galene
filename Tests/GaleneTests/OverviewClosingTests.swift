@@ -143,6 +143,7 @@ final class OverviewClosingTests: XCTestCase {
         fixture.finishAnimation()
         fixture.view.onWindowSelected?(fixture.handles[0][0])
         try fixture.mouse(.leftMouseUp, at: CGPoint(x: 10, y: 10))
+        try fixture.mouse(.mouseMoved, at: CGPoint(x: 9, y: 12), clickCount: 0)
         try fixture.mouse(.mouseMoved, at: CGPoint(x: 13, y: 12), clickCount: 0)
         XCTAssertFalse(fixture.panel.ignoresMouseEvents, "A double click may tremble")
         try fixture.mouse(.leftMouseDown, at: CGPoint(x: 13, y: 12))
