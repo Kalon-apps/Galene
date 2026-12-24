@@ -378,15 +378,19 @@ struct NiriContainerLayoutFrames {
         for sizingMode: SizingMode,
         position pos: CGFloat,
         span: CGFloat,
-        layoutFrames: NiriLayoutFrames
+        layoutFrames: NiriLayoutFrames,
+        coverFrame: CGRect? = nil
     ) -> NiriWindowLayout {
         let frame: CGRect
         let renderedBaseFrame: CGRect
         let resolvedSpan: CGFloat
         switch sizingMode {
         case .fullscreen:
-            frame = layoutFrames.canonicalFullscreenRect.roundedToPhysicalPixels(scale: layoutFrames.scale)
-            renderedBaseFrame = layoutFrames.renderedFullscreenRect
+            let canonical = coverFrame ?? layoutFrames.canonicalFullscreenRect
+            frame = canonical.roundedToPhysicalPixels(scale: layoutFrames.scale)
+            renderedBaseFrame = frame.offsetBy(
+                dx: layoutFrames.renderedFullscreenRect.minX - layoutFrames.canonicalFullscreenRect.minX, dy: 0
+            )
             resolvedSpan = switch orientation {
             case .horizontal: frame.height
             case .vertical: frame.width

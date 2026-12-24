@@ -90,7 +90,7 @@ extension WorkspaceManager {
         requestId: UInt64?,
         trace: FocusPipelineTrace.Activation?
     ) -> Bool {
-        let previous = trace == nil ? nil : nativeManagedFocusToken
+        let previous = nativeManagedFocusToken
         let changed = applyFocusReconcileEvent(
             .managedFocusConfirmed(
                 token: token,
@@ -100,10 +100,13 @@ extension WorkspaceManager {
                 source: .workspaceManager
             )
         )
-        if let trace, previous != token, nativeManagedFocusToken == token {
-            FocusPipelineTrace.record(.activationCommit(
-                trace, token: token, requestId: requestId, timeNs: DispatchTime.now().uptimeNanoseconds
-            ))
+        if previous != token, nativeManagedFocusToken == token {
+            if let trace {
+                FocusPipelineTrace.record(.activationCommit(
+                    trace, token: token, requestId: requestId, timeNs: DispatchTime.now().uptimeNanoseconds
+                ))
+            }
+            onManagedFocusConfirmed?(token, workspaceId)
         }
         return changed
     }

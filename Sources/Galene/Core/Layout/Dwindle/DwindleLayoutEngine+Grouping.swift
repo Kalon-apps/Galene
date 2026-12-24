@@ -98,7 +98,7 @@ extension DwindleLayoutEngine {
         _ = tile.activate(token)
         let member = tile.remove(at: memberIndex)
         state.leafByToken.removeValue(forKey: token)
-        let newTile = DwindleTile(token: member.token, fullscreen: member.isFullscreen)
+        let newTile = DwindleTile(members: [member], activeIndex: 0)
         let newLeaf = splitLeaf(
             leaf,
             tiles: (new: newTile, existing: tile),

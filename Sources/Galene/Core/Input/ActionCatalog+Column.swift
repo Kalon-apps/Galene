@@ -23,7 +23,8 @@ extension ActionCatalog {
     static func appendFullscreenBindings(_ specs: inout [ActionSpec]) {
         specs.append(contentsOf: [
             IPCFullscreenCommand.managed.actionSpec(),
-            IPCFullscreenCommand.native.actionSpec()
+            IPCFullscreenCommand.native.actionSpec(),
+            IPCFullscreenCommand.workspace.actionSpec()
         ])
     }
 

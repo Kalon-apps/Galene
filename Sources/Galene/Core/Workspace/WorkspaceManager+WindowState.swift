@@ -182,6 +182,7 @@ extension WorkspaceManager {
         isUserPlaced: Bool? = nil
     ) {
         guard let entry = entry(for: token) else { return }
+        if isUserPlaced == nil, isFloatingDisplayCover(entry) { return }
 
         let resolvedReferenceMonitor = referenceMonitor
             ?? frame.center.monitorApproximation(in: monitors)
@@ -216,7 +217,35 @@ extension WorkspaceManager {
         )
     }
 
+    func isFloatingDisplayCover(_ entry: borrowing WindowState) -> Bool {
+        guard entry.mode == .floating else { return false }
+        return entry.floatingState?.coversDisplay == true
+    }
+
+    @discardableResult
+    func setFloatingDisplayCover(_ covers: Bool, for token: WindowToken) -> Bool {
+        guard let entry = entry(for: token), entry.mode == .floating, var state = entry.floatingState,
+              state.coversDisplay != covers
+        else { return false }
+        state.coversDisplay = covers
+        setFloatingState(state, for: token)
+        return true
+    }
+
     func resolvedFloatingFrame(
+        for token: WindowToken,
+        preferredMonitor: Monitor? = nil
+    ) -> CGRect? {
+        if let entry = entry(for: token), isFloatingDisplayCover(entry),
+           let monitor = preferredMonitor ?? monitor(for: entry.workspaceId),
+           let frame = displayCoverFrame?(token, monitor)
+        {
+            return frame
+        }
+        return resolvedFloatingPlace(for: token, preferredMonitor: preferredMonitor)
+    }
+
+    func resolvedFloatingPlace(
         for token: WindowToken,
         preferredMonitor: Monitor? = nil
     ) -> CGRect? {

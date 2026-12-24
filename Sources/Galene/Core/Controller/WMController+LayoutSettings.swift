@@ -172,7 +172,10 @@ extension WMController {
 
     var niriEngine: NiriLayoutEngine? {
         get { workspaceManager.niriEngine }
-        set { workspaceManager.niriEngine = newValue }
+        set {
+            newValue?.displayCoverFrame = { [weak self] in self?.displayCoverFrame(for: $0) }
+            workspaceManager.niriEngine = newValue
+        }
     }
 
     var dwindleEngine: DwindleLayoutEngine? {
@@ -181,6 +184,7 @@ extension WMController {
             if let current = workspaceManager.dwindleEngine, current !== newValue {
                 layoutRefreshController.stopAllDwindleAnimations()
             }
+            newValue?.displayCoverFrame = { [weak self] in self?.displayCoverFrame(for: $0) }
             workspaceManager.dwindleEngine = newValue
         }
     }

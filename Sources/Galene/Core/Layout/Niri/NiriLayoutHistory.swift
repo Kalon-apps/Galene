@@ -9,12 +9,14 @@ struct NiriWindowSpans: Equatable {
     let windowWidth: WeightedSize
     let savedHeight: WeightedSize?
     let sizingMode: SizingMode
+    let coversDisplay: Bool
 
     init(_ window: NiriWindow, in column: NiriContainer) {
         height = window.height
         windowWidth = window.windowWidth
         savedHeight = window.savedHeight
         sizingMode = window.sizingMode
+        coversDisplay = window.coversDisplay
     }
 
     func restore(_ window: NiriWindow, engine: NiriLayoutEngine) {
@@ -22,6 +24,7 @@ struct NiriWindowSpans: Equatable {
         window.windowWidth = windowWidth
         window.savedHeight = savedHeight
         engine.setSizingMode(sizingMode, for: window)
+        window.coversDisplay = coversDisplay
     }
 }
 

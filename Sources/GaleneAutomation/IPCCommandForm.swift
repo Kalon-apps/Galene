@@ -150,6 +150,7 @@ package struct IPCCommandForm: Sendable {
         ),
         .init(.fullscreen(.managed)),
         .init(.fullscreen(.native)),
+        .init(.fullscreen(.workspace)),
         .init(.toggleOverview),
         .init(.keyboardMode(.togglePause)),
         .init(.keyboardMode(.beginPrefix)),

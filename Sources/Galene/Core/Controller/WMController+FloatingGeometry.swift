@@ -27,7 +27,7 @@ extension WMController {
         return true
     }
 
-    private func applyFloatingWindowFrame(
+    func applyFloatingWindowFrame(
         _ frame: CGRect,
         to entry: WindowState,
         terminalObserver: AXManager.FrameApplicationTerminalObserver? = nil
@@ -89,7 +89,7 @@ extension WMController {
         return placed
     }
 
-    private func shouldApplyFloatingFrameImmediately(
+    func shouldApplyFloatingFrameImmediately(
         for workspaceId: WorkspaceDescriptor.ID
     ) -> Bool {
         guard let monitor = workspaceManager.monitor(for: workspaceId) else { return false }
@@ -242,7 +242,8 @@ extension WMController {
         if let currentFrame, isNiriStrip(entry.workspaceId) {
             niriEngine?.noteStripGlide(for: token, from: currentFrame)
         }
-        if let currentFrame, !keepsRememberedPlace(of: entry) {
+        let leavesDisplay = workspaceManager.setFloatingDisplayCover(false, for: token)
+        if let currentFrame, !leavesDisplay, !keepsRememberedPlace(of: entry) {
             workspaceManager.updateFloatingGeometry(
                 frame: currentFrame,
                 for: token,

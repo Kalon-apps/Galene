@@ -144,6 +144,7 @@ final class NiriWorkspaceState {
         if nodesByToken[window.token] === window {
             nodesByToken.removeValue(forKey: window.token)
             if let onFullscreenChange, window.isFullscreen { onFullscreenChange(window.token, true) }
+            if window.coversDisplay { window.leaveDisplay() }
         }
     }
 }

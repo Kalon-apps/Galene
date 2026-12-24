@@ -152,6 +152,7 @@ final class IPCCommandWireShapeTests: XCTestCase {
         #"{"arguments":{"strength":1},"name":"set-inactive-dimming-strength"}"#,
         #"{"name":"toggle-fullscreen"}"#,
         #"{"name":"toggle-native-fullscreen"}"#,
+        #"{"name":"toggle-fullscreen-in-workspace"}"#,
         #"{"name":"toggle-overview"}"#,
         #"{"name":"toggle-shortcut-pause"}"#,
         #"{"name":"begin-prefix"}"#,

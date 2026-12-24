@@ -254,7 +254,8 @@ extension NiriLayoutEngine {
                 for: sizingMode,
                 position: pos,
                 span: span,
-                layoutFrames: layoutFrames
+                layoutFrames: layoutFrames,
+                coverFrame: window.coversDisplay ? displayCoverFrame?(window.token) : nil
             )
             let renderedFrame = window.applyLayout(
                 layout,

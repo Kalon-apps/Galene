@@ -74,6 +74,7 @@ extension WorkspaceManager {
         let previousWorkspace = windowQueries.workspace(for: token)
         guard previousWorkspace != workspace else { return }
         quietArrivalTokens.remove(token)
+        setFloatingDisplayCover(false, for: token)
         if let originalToken = nativeFullscreenOriginalToken(forCurrentToken: token),
            var record = nativeFullscreenRecordsByOriginalToken[originalToken],
            record.currentToken == token,

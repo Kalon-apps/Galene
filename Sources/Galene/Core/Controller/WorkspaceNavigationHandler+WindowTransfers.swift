@@ -83,6 +83,7 @@ extension WorkspaceNavigationHandler {
         controller: WMController
     ) {
         let workspaceManager = controller.workspaceManager
+        workspaceManager.setFloatingDisplayCover(false, for: token)
         guard let monitor = workspaceManager.monitor(for: workspaceId),
               let state = workspaceManager.floatingState(for: token),
               state.referenceMonitorId != monitor.id,

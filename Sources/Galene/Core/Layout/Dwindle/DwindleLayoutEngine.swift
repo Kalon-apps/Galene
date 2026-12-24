@@ -11,10 +11,15 @@ final class DwindleLayoutEngine {
         let fullscreenArea: CGRect
         let excludedTokens: Set<WindowToken>
         let settings: DwindleSettings
+        var displayCoverFrame: ((WindowToken) -> CGRect?)?
+
+        func fullscreenFrame(for member: DwindleTileMember) -> CGRect {
+            (member.coversDisplay ? displayCoverFrame?(member.token) : nil) ?? fullscreenArea
+        }
 
         func frame(for member: DwindleTileMember, in rect: CGRect) -> CGRect {
             if member.isFullscreen {
-                return fullscreenArea
+                return fullscreenFrame(for: member)
             }
             return DwindleGapCalculator.applyGaps(
                 nodeRect: rect,
@@ -31,6 +36,7 @@ final class DwindleLayoutEngine {
     var tabRailWidth: CGFloat = 12
     var animationClock: AnimationClock?
     var onFullscreenChange: ((WindowToken, Bool) -> Void)?
+    var displayCoverFrame: ((WindowToken) -> CGRect?)?
     var isMutationSanctioned = true
 
     var interactiveResize: DwindleInteractiveResize?
@@ -144,6 +150,7 @@ final class DwindleLayoutEngine {
 
         let preservedConstraints = windowConstraints[token]
         let preservedFullscreen = isWindowFullscreen(token, in: workspaceId)
+            && !coversDisplay(token, in: workspaceId)
 
         removeWindow(token: token, from: workspaceId)
 

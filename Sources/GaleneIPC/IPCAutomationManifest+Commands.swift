@@ -148,6 +148,7 @@ extension IPCAutomationManifest {
         .inactiveDimming(.setStrength): "Set the Dim Inactive Windows strength from 0 to 1, and save it.",
         .fullscreen(.managed): "Toggle Galene-managed fullscreen.",
         .fullscreen(.native): "Toggle native macOS fullscreen.",
+        .fullscreen(.workspace): "Cover the whole display without leaving the workspace, or go back.",
         .toggleOverview: "Toggle the overview surface.",
         .keyboardMode(.togglePause): "Pause or resume Galene shortcuts so their keys reach the focused app.",
         .keyboardMode(.beginPrefix): "Arm the prefix: the next mode key runs its Galene command.",

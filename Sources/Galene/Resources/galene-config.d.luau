@@ -685,6 +685,7 @@ export type ConfigCommands = {
     read toggleFloatingFocus: () -> ConfigAction,
     read toggleFocusedWindowFloating: () -> ConfigAction,
     read toggleFullscreen: () -> ConfigAction,
+    read toggleFullscreenInWorkspace: () -> ConfigAction,
     read toggleInactiveDimming: () -> ConfigAction,
     read toggleNativeFullscreen: () -> ConfigAction,
     read toggleOverview: () -> ConfigAction,

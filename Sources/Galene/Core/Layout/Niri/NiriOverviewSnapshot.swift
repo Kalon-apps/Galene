@@ -136,7 +136,8 @@ extension NiriLayoutEngine {
         var position = frames.secondaryStart(gap: secondaryGap)
         let tiles = column.windows.enumerated().map { index, window in
             let layout = frames.windowLayout(
-                for: window.sizingMode, position: position, span: spans[index].value, layoutFrames: context.frames
+                for: window.sizingMode, position: position, span: spans[index].value, layoutFrames: context.frames,
+                coverFrame: window.coversDisplay ? displayCoverFrame?(window.token) : nil
             )
             if !isTabbed { position += spans[index].value + secondaryGap }
             let isViewportAnchored = isSingleWindowFit || window.sizingMode != .normal

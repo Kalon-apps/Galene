@@ -30,7 +30,11 @@ extension DwindleLayoutHandler {
     }
 
     @discardableResult
-    func toggleFullscreen(for token: WindowToken, in workspaceId: WorkspaceDescriptor.ID) -> Bool {
+    func toggleFullscreen(
+        for token: WindowToken,
+        in workspaceId: WorkspaceDescriptor.ID,
+        coveringDisplay: Bool = false
+    ) -> Bool {
         guard let controller, let engine = controller.dwindleEngine,
               controller.workspaceManager.activeLayoutKind(for: workspaceId) == .dwindle,
               let monitor = controller.workspaceManager.monitor(for: workspaceId)
@@ -39,10 +43,22 @@ extension DwindleLayoutHandler {
             applyResolvedSettings(controller.resolvedDwindleSettings(for: monitor), to: engine)
             let before = engine.layoutSnapshot(in: workspaceId)
             defer { engine.recordLayoutChange(in: workspaceId, since: before) }
-            guard engine.toggleFullscreen(for: token, in: workspaceId) else { return false }
+            guard engine.toggleFullscreen(for: token, in: workspaceId, coveringDisplay: coveringDisplay)
+            else { return false }
             completeFullscreenToggle(for: token, in: workspaceId, controller: controller)
             return true
         }
+    }
+
+    func endDisplayCover(of token: WindowToken, in workspaceId: WorkspaceDescriptor.ID) {
+        guard let controller, let engine = controller.dwindleEngine else { return }
+        controller.workspaceManager.withEngineMutationScope(in: workspaceId) {
+            let before = engine.layoutSnapshot(in: workspaceId)
+            _ = engine.toggleFullscreen(for: token, in: workspaceId)
+            engine.recordLayoutChange(in: workspaceId, since: before)
+        }
+        controller.layoutRefreshController.requestLayoutCommandRelayout(affectedWorkspaceIds: [workspaceId])
+        controller.publishManagedFullscreenChange()
     }
 
     private func completeFullscreenToggle(

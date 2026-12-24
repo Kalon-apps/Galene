@@ -26,9 +26,14 @@ extension NiriLayoutEngine {
     func toggleFullscreen(
         _ window: NiriWindow,
         context: borrowing NiriInteractionContext,
-        state: inout ViewportState
+        state: inout ViewportState,
+        coveringDisplay: Bool = false
     ) -> Bool {
         assertSanctionedMutation()
+        if coveringDisplay, window.isFullscreen, !window.coversDisplay {
+            window.coversDisplay = true
+            return false
+        }
         if window.sizingMode != .fullscreen {
             if window.sizingMode == .normal {
                 window.savedHeight = window.height
@@ -38,6 +43,7 @@ extension NiriLayoutEngine {
                 window.stopMoveAnimations()
             }
             setSizingMode(.fullscreen, for: window)
+            window.coversDisplay = coveringDisplay
             return false
         }
 

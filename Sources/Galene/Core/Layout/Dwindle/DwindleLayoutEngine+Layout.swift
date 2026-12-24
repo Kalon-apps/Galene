@@ -34,7 +34,8 @@ extension DwindleLayoutEngine {
             tilingArea: tilingArea,
             fullscreenArea: fullscreenArea,
             excludedTokens: excludedTokens,
-            settings: calculationSettings
+            settings: calculationSettings,
+            displayCoverFrame: displayCoverFrame
         )
         if state.root.projectedVisibleLeafCount == 1 {
             calculateSingleWindowLayout(
@@ -62,7 +63,7 @@ extension DwindleLayoutEngine {
         {
             let rect: CGRect
             if active.isFullscreen {
-                rect = calculation.fullscreenArea
+                rect = calculation.fullscreenFrame(for: active)
             } else {
                 rect = singleWindowRect(
                     screen: calculation.tilingArea,

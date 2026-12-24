@@ -8,7 +8,13 @@ import QuartzCore
 final class NiriWindow: NiriNode {
     var token: WindowToken
 
-    var sizingMode: SizingMode = .normal
+    var sizingMode: SizingMode = .normal {
+        didSet {
+            if sizingMode != .fullscreen { coversDisplay = false }
+        }
+    }
+
+    var coversDisplay = false
 
     var height: WeightedSize = .default {
         didSet {
@@ -191,6 +197,12 @@ final class NiriWindow: NiriNode {
 
     var isMaximized: Bool {
         sizingMode == .maximized
+    }
+
+    func leaveDisplay() {
+        height = savedHeight ?? height
+        savedHeight = nil
+        sizingMode = .normal
     }
 
     func renderOffset(at time: TimeInterval = CACurrentMediaTime()) -> CGPoint {

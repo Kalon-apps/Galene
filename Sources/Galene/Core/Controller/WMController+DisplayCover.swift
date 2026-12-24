@@ -1,0 +1,135 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
+
+import AppKit
+import GaleneIPC
+
+struct DisplayCoverFit {
+    var avoidsNotchStrip = false
+    var size: CGSize?
+}
+
+extension WMController {
+    func toggleFullScreenInWorkspace() -> ExternalCommandResult {
+        guard let token = focusedManagedTokenForCommand() else { return .notFound }
+        return toggleDisplayCover(of: token) ? .executed : .noChange
+    }
+
+    @discardableResult
+    func toggleDisplayCover(of token: WindowToken) -> Bool {
+        guard let entry = workspaceManager.entry(for: token), canCoverDisplay(entry) else { return false }
+        displayCoverFits[token]?.size = nil
+        switch entry.mode {
+        case .floating:
+            return toggleFloatingDisplayCover(of: entry)
+        case .tiling:
+            switch workspaceManager.activeLayoutKind(for: entry.workspaceId) {
+            case .dwindle:
+                return dwindleLayoutHandler.toggleFullscreen(for: token, in: entry.workspaceId, coveringDisplay: true)
+            case .niri:
+                guard let handle = workspaceManager.handle(for: token) else { return false }
+                return niriLayoutHandler.toggleFullscreen(on: .window(handle), coveringDisplay: true)
+            }
+        }
+    }
+
+    func canCoverDisplay(_ entry: WindowState) -> Bool {
+        entry.axRef != nil && entry.layoutReason == .standard && !workspaceManager.isWindowSuppressedByMacOS(entry)
+            && !workspaceManager.hasPendingNativeFullscreenTransition(for: entry.token)
+            && workspaceManager.monitor(for: entry.workspaceId) != nil
+    }
+
+    func coversDisplay(_ entry: borrowing WindowState) -> Bool {
+        switch entry.mode {
+        case .floating:
+            return workspaceManager.isFloatingDisplayCover(entry)
+        case .tiling:
+            switch workspaceManager.activeLayoutKind(for: entry.workspaceId) {
+            case .dwindle: return dwindleEngine?.coversDisplay(entry.token, in: entry.workspaceId) == true
+            case .niri: return niriEngine?.coversDisplay(entry.token, in: entry.workspaceId) == true
+            }
+        }
+    }
+
+    func displayCoverFrame(for token: WindowToken) -> CGRect? {
+        guard let workspaceId = workspaceManager.workspace(for: token),
+              let monitor = workspaceManager.monitor(for: workspaceId)
+        else { return nil }
+        return displayCoverFrame(for: token, on: monitor)
+    }
+
+    func displayCoverFrame(for token: WindowToken, on monitor: Monitor) -> CGRect {
+        let fit = displayCoverFits[token] ?? DisplayCoverFit()
+        var area = monitor.visibleFrame
+        if settings.fullScreen.coversNotchStrip, !fit.avoidsNotchStrip, menuBarHidesItself() {
+            area.size.height = monitor.frame.maxY - area.minY
+        }
+        guard let size = fit.size else { return area }
+        return FloatingFrameGeometry.centered(size, at: area.center, in: area)
+    }
+
+    func fitDisplayCover(after result: AXFrameApplyResult) {
+        guard let observed = result.writeResult.observedFrame,
+              result.writeResult.failureReason == nil || result.writeResult.failureReason == .verificationMismatch,
+              let entry = workspaceManager.entry(forPid: result.pid, windowId: result.windowId), coversDisplay(entry),
+              let monitor = workspaceManager.monitor(for: entry.workspaceId)
+        else { return }
+        let target = displayCoverFrame(for: entry.token, on: monitor)
+        guard result.targetFrame.approximatelyEqual(to: target, tolerance: FrameTolerance.frameWrite),
+              !observed.approximatelyEqual(to: target, tolerance: FrameTolerance.frameWrite)
+        else { return }
+        var fit = displayCoverFits[entry.token] ?? DisplayCoverFit()
+        if !fit.avoidsNotchStrip, target.maxY > monitor.visibleFrame.maxY {
+            fit.avoidsNotchStrip = true
+        } else if fit.size == nil, !observed.size.isWithinFrameTolerance(of: target.size) {
+            fit.size = observed.size
+        } else {
+            return
+        }
+        displayCoverFits[entry.token] = fit
+        if entry.mode == .floating {
+            placeFloatingDisplayCover(entry)
+        } else {
+            workspaceManager.invalidateAllLayouts()
+            layoutRefreshController.requestLayoutCommandRelayout(affectedWorkspaceIds: [entry.workspaceId])
+        }
+    }
+
+    func endDisplayCover(behind token: WindowToken, in workspaceId: WorkspaceDescriptor.ID) {
+        guard let focused = workspaceManager.entry(for: token), focused.mode == .tiling else { return }
+        if workspaceManager.activeLayoutKind(for: workspaceId) == .dwindle,
+           let cover = dwindleEngine?.displayCover(in: workspaceId), cover != token
+        {
+            dwindleLayoutHandler.endDisplayCover(of: cover, in: workspaceId)
+        }
+        for entry in workspaceManager.floatingEntries(in: workspaceId)
+            where workspaceManager.isFloatingDisplayCover(entry)
+        {
+            _ = toggleFloatingDisplayCover(of: entry, focuses: false)
+        }
+    }
+
+    private func toggleFloatingDisplayCover(of entry: WindowState, focuses: Bool = true) -> Bool {
+        let covers = !workspaceManager.isFloatingDisplayCover(entry)
+        if covers, !axManager.isAwaitingFrameWrite(entry.windowId) || entry.floatingState == nil,
+           let live = liveFrame(for: entry)
+        {
+            workspaceManager.updateFloatingGeometry(frame: live, for: entry.token)
+        }
+        guard workspaceManager.setFloatingDisplayCover(covers, for: entry.token) else { return false }
+        placeFloatingDisplayCover(entry)
+        if focuses { focusWindow(entry.token) }
+        surfaceReconciler.noteWorldChanged()
+        publishManagedFullscreenChange()
+        return true
+    }
+
+    private func placeFloatingDisplayCover(_ entry: WindowState) {
+        guard shouldApplyFloatingFrameImmediately(for: entry.workspaceId),
+              !workspaceManager.isHiddenInCorner(entry.token),
+              let monitor = workspaceManager.monitor(for: entry.workspaceId),
+              let frame = workspaceManager.resolvedFloatingFrame(for: entry.token, preferredMonitor: monitor)
+        else { return }
+        applyFloatingWindowFrame(frame, to: entry)
+    }
+}

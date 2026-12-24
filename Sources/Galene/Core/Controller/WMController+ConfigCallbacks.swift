@@ -225,6 +225,7 @@ extension HotkeyCommand {
              .toggleFloatingFocus: .relative
         case .windowState,
              .fullscreen(.native),
+             .fullscreen(.workspace),
              .windowMark,
              .scratchpad(.assign),
              .workspace(.moveTo),

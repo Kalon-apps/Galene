@@ -11,6 +11,7 @@ extension IPCFullscreenCommand {
         switch self {
         case .managed: "Toggle Galene Fullscreen"
         case .native: "Toggle Native Fullscreen"
+        case .workspace: "Full Screen in Workspace"
         }
     }
 
@@ -23,6 +24,9 @@ extension IPCFullscreenCommand {
             binding = KeyBinding(keyCode: UInt32(kVK_Return), modifiers: UInt32(optionKey))
         case .native:
             id = "toggleNativeFullscreen"
+            binding = .unassigned
+        case .workspace:
+            id = "toggleFullscreenInWorkspace"
             binding = .unassigned
         }
         return ActionCatalog.action(

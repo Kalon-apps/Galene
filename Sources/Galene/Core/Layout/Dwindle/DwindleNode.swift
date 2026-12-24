@@ -10,7 +10,13 @@ typealias DwindleTileId = UUID
 
 struct DwindleTileMember: Equatable {
     var token: WindowToken
-    var isFullscreen: Bool
+    var isFullscreen: Bool {
+        didSet {
+            if !isFullscreen { coversDisplay = false }
+        }
+    }
+
+    var coversDisplay = false
 }
 
 final class DwindleTile {
@@ -51,6 +57,9 @@ final class DwindleTile {
             let member = restored[range.lowerBound + index]
             if members[index].isFullscreen != member.isFullscreen {
                 members[index].isFullscreen = member.isFullscreen
+            }
+            if members[index].coversDisplay != member.coversDisplay {
+                members[index].coversDisplay = member.coversDisplay
             }
             if member.token == activeToken { activeIndex = index }
         }
@@ -114,10 +123,12 @@ final class DwindleTile {
     }
 
     @discardableResult
-    func toggleFullscreen(for token: WindowToken) -> Bool {
+    func toggleFullscreen(for token: WindowToken, coveringDisplay: Bool = false) -> Bool {
         guard let index = memberIndex(for: token) else { return false }
-        members[index].isFullscreen.toggle()
-        return members[index].isFullscreen
+        let turnsOn = !members[index].isFullscreen || (coveringDisplay && !members[index].coversDisplay)
+        members[index].isFullscreen = turnsOn
+        members[index].coversDisplay = turnsOn && coveringDisplay
+        return turnsOn
     }
 
     func setFullscreen(_ fullscreen: Bool, for token: WindowToken) {

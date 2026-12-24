@@ -171,6 +171,8 @@ extension CommandHandler {
             toggleFullscreen()
         case .native:
             toggleNativeFullscreenForFocused()
+        case .workspace:
+            return controller.toggleFullScreenInWorkspace()
         }
         return .executed
     }

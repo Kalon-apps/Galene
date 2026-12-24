@@ -6,12 +6,15 @@ import Foundation
 import QuartzCore
 
 extension NiriLayoutHandler {
-    func toggleFullscreen() {
+    @discardableResult
+    func toggleFullscreen(on target: WindowTarget = .focused, coveringDisplay: Bool = false) -> Bool {
         let toggled = performWindowSizing(
-            on: .focused,
+            on: target,
             focusesWindowAfterLayout: true
         ) { engine, windowNode, context, state in
-            let restoredViewport = engine.toggleFullscreen(windowNode, context: context, state: &state)
+            let restoredViewport = engine.toggleFullscreen(
+                windowNode, context: context, state: &state, coveringDisplay: coveringDisplay
+            )
             if windowNode.sizingMode == .normal, !restoredViewport {
                 engine.recoverSettledCoverage(
                     context: context, state: &state,
@@ -23,6 +26,7 @@ extension NiriLayoutHandler {
         if toggled {
             controller?.publishManagedFullscreenChange()
         }
+        return toggled
     }
 
     func cycleSize(forward: Bool) {

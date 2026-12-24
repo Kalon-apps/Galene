@@ -127,7 +127,14 @@ extension WMController {
             self?.layoutRefreshController.recordWindowPresence(handle)
             self?.axEventHandler.probeUnresolvedNativeFocus(after: handle.token)
         }
+        workspaceManager.displayCoverFrame = { [weak self] token, monitor in
+            self?.displayCoverFrame(for: token, on: monitor)
+        }
+        workspaceManager.onManagedFocusConfirmed = { [weak self] token, workspaceId in
+            self?.endDisplayCover(behind: token, in: workspaceId)
+        }
         workspaceManager.onWindowRemoved = { [weak self] entry in
+            self?.displayCoverFits[entry.token] = nil
             self?.windowMarkRegistry.retire(entry.token)
             self?.windowActionHandlerStorage?.handleOverviewWindowRemoved(entry)
             self?.layoutRefreshController.workspaceSwipe.windowRemoved(entry.token)

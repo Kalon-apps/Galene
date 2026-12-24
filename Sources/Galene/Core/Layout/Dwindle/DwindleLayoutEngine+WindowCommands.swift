@@ -158,14 +158,19 @@ extension DwindleLayoutEngine {
         return handle
     }
 
-    func toggleFullscreen(for token: WindowToken, in workspaceId: WorkspaceDescriptor.ID) -> Bool {
+    func toggleFullscreen(
+        for token: WindowToken,
+        in workspaceId: WorkspaceDescriptor.ID,
+        coveringDisplay: Bool = false
+    ) -> Bool {
         assertSanctionedMutation()
         guard let state = existingState(for: workspaceId),
               let tile = state.leafByToken[token]?.tile,
               visibleMember(in: tile, excluding: state.excludedTokens)?.token == token
         else { return false }
-        let fullscreen = tile.toggleFullscreen(for: token)
-        onFullscreenChange?(token, !fullscreen)
+        let previous = isWindowFullscreen(token, in: workspaceId)
+        let fullscreen = tile.toggleFullscreen(for: token, coveringDisplay: coveringDisplay)
+        if previous != fullscreen { onFullscreenChange?(token, previous) }
         return true
     }
 }

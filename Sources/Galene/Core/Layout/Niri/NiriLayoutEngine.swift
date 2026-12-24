@@ -67,6 +67,7 @@ final class NiriLayoutEngine {
 
     var windowMovementAnimationConfig: SpringConfig = .niriWindowMovement
     var animationClock: AnimationClock?
+    var displayCoverFrame: ((WindowToken) -> CGRect?)?
     var onFullscreenChange: ((WindowToken, Bool) -> Void)? {
         didSet {
             for state in states.values { state.onFullscreenChange = onFullscreenChange }
@@ -260,6 +261,10 @@ final class NiriLayoutEngine {
 
     func isWindowFullscreen(_ token: WindowToken, in workspaceId: WorkspaceDescriptor.ID) -> Bool {
         states[workspaceId]?.nodesByToken[token]?.isFullscreen ?? false
+    }
+
+    func coversDisplay(_ token: WindowToken, in workspaceId: WorkspaceDescriptor.ID) -> Bool {
+        states[workspaceId]?.nodesByToken[token]?.coversDisplay ?? false
     }
 
     func column(of node: NiriNode) -> NiriContainer? {

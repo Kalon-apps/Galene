@@ -18,6 +18,18 @@ extension DwindleLayoutEngine {
         existingState(for: workspaceId)?.isWindowFullscreen(token) == true
     }
 
+    func coversDisplay(_ token: WindowToken, in workspaceId: WorkspaceDescriptor.ID) -> Bool {
+        existingState(for: workspaceId)?.leafByToken[token]?.tile?.member(for: token)?.coversDisplay == true
+    }
+
+    func displayCover(in workspaceId: WorkspaceDescriptor.ID) -> WindowToken? {
+        guard let state = existingState(for: workspaceId) else { return nil }
+        for (token, leaf) in state.leafByToken where leaf.tile?.activeMember.token == token {
+            if leaf.tile?.activeMember.coversDisplay == true, !state.excludedTokens.contains(token) { return token }
+        }
+        return nil
+    }
+
     func fullscreenTokens(in workspaceId: WorkspaceDescriptor.ID) -> Set<WindowToken> {
         guard let state = existingState(for: workspaceId) else { return [] }
         return Set(state.leafByToken.keys.filter { token in

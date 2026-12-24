@@ -56,6 +56,11 @@ final class WMController {
     @ObservationIgnored var scriptLifecycleObservers = ConfigScriptLifecycleObservers()
     @ObservationIgnored var scriptModeObserver: ConfigScriptEventObservers?
     @ObservationIgnored var scriptLayoutObserver: ConfigScriptEventObservers?
+    @ObservationIgnored var displayCoverFits: [WindowToken: DisplayCoverFit] = [:]
+    @ObservationIgnored var menuBarHidesItself: () -> Bool = {
+        UserDefaults.standard.bool(forKey: "_HIHideMenuBar")
+    }
+
     @ObservationIgnored
     var userActionCount: UInt64 = 0
     let secureInputMonitor = SecureInputMonitor()

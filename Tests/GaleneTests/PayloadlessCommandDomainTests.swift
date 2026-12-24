@@ -26,6 +26,14 @@ final class PayloadlessCommandDomainTests: XCTestCase {
             ipcName: .fullscreen(.native)
         )
         XCTAssertEqual(ActionCatalog.spec(for: "toggleNativeFullscreen")?.category, .layout)
+        try assertSpec(
+            command: .fullscreen(.workspace),
+            id: "toggleFullscreenInWorkspace",
+            title: "Full Screen in Workspace",
+            binding: .unassigned,
+            ipcName: .fullscreen(.workspace)
+        )
+        XCTAssertEqual(ActionCatalog.spec(for: "toggleFullscreenInWorkspace")?.category, .layout)
     }
 
     func testWindowStateActionsPreserveMetadataAndBindings() throws {

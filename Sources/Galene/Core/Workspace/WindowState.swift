@@ -132,6 +132,7 @@ struct FloatingState: Equatable {
     var referenceMonitorId: Monitor.ID?
     var restoreToFloating: Bool
     var isUserPlaced = false
+    var coversDisplay = false
 }
 
 enum WindowTarget: Equatable, Sendable {

@@ -347,6 +347,7 @@ extension ServiceLifecycleManager {
                 targetFrame: result.targetFrame, applied: false
             )
             controller?.mouseEventHandler.handleNativeTitleBarDragFrameApplyTerminated(result)
+            controller?.fitDisplayCover(after: result)
             controller?.axEventHandler.releaseFocusLossRescan(windowId: result.windowId)
         }
         controller.axManager.onFrameApplySucceeded = { [weak self] result in

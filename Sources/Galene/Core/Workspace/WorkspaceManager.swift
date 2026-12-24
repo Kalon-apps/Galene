@@ -84,7 +84,9 @@ final class WorkspaceManager {
     }
 
     var onWindowPresenceObserved: ((WindowHandle) -> Void)?
+    var onManagedFocusConfirmed: ((WindowToken, WorkspaceDescriptor.ID) -> Void)?
     var onWindowRemoved: ((WindowState) -> Void)?
+    var displayCoverFrame: ((WindowToken, Monitor) -> CGRect?)?
     var onRuleShortcutFactsChanged: ((WindowToken) -> Void)?
     var onDeferredWorkspaceMonitorMove: ((WorkspaceMonitorMoveOutcome) -> Void)?
     var onAnimationMotionsWillBeRemoved: ((Set<WorkspaceDescriptor.ID>) -> Void)?

@@ -86,6 +86,7 @@ set-inactive-dimming-direction
 set-inactive-dimming-strength
 toggle-fullscreen
 toggle-native-fullscreen
+toggle-fullscreen-in-workspace
 toggle-overview
 toggle-shortcut-pause
 begin-prefix

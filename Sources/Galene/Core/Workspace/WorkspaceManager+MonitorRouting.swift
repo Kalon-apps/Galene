@@ -129,7 +129,7 @@ extension WorkspaceManager {
                   entry.layoutReason == .standard,
                   !isScratchpadToken(entry.token),
                   let existingState = entry.floatingState,
-                  let frame = resolvedFloatingFrame(for: entry.token, preferredMonitor: targetMonitor)
+                  let frame = resolvedFloatingPlace(for: entry.token, preferredMonitor: targetMonitor)
             else {
                 continue
             }
@@ -138,7 +138,8 @@ extension WorkspaceManager {
                 normalizedOrigin: existingState.normalizedOrigin,
                 referenceMonitorId: targetMonitor.id,
                 restoreToFloating: existingState.restoreToFloating,
-                isUserPlaced: existingState.isUserPlaced
+                isUserPlaced: existingState.isUserPlaced,
+                coversDisplay: existingState.coversDisplay
             )
         }
         return states

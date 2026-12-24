@@ -63,6 +63,7 @@ constexpr std::array commandGroups{
     CommandGroup{"toggleFloatingFocus", 21, false},
     CommandGroup{"toggleFocusedWindowFloating", 30, false},
     CommandGroup{"toggleFullscreen", 17, false},
+    CommandGroup{"toggleFullscreenInWorkspace", 30, false},
     CommandGroup{"toggleInactiveDimming", 23, false},
     CommandGroup{"toggleNativeFullscreen", 24, false},
     CommandGroup{"toggleOverview", 15, false},

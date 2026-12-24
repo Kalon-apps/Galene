@@ -101,8 +101,9 @@ extension DwindleLayoutEngine {
         in tile: DwindleTile,
         state: DwindleWorkspaceState
     ) -> (member: DwindleTileMember, excluded: Bool) {
-        let member = tile.remove(at: index)
+        var member = tile.remove(at: index)
         if let onFullscreenChange, member.isFullscreen { onFullscreenChange(token, true) }
+        if member.coversDisplay { member.isFullscreen = false }
         state.leafByToken.removeValue(forKey: token)
         state.pendingMovementFrameSeeds.removeValue(forKey: token)
         return (member, state.excludedTokens.remove(token) != nil)
@@ -121,6 +122,7 @@ extension DwindleLayoutEngine {
         if let onFullscreenChange {
             for member in tile.members where member.isFullscreen { onFullscreenChange(member.token, true) }
         }
+        for member in tile.members where member.coversDisplay { tile.setFullscreen(false, for: member.token) }
         let tokens = tile.members.map(\.token)
         let excluded = state.excludedTokens.intersection(tokens)
         for member in tokens {
@@ -221,6 +223,10 @@ extension DwindleLayoutEngine {
               let tile = leaf.tile
         else { return nil }
 
+        if coversDisplay(partnerToken, in: workspaceId) {
+            tile.setFullscreen(false, for: partnerToken)
+            onFullscreenChange?(partnerToken, true)
+        }
         let outgoing: DwindleTransferredTile
         if wholeTile || tile.members.count == 1 {
             let tokens = tile.members.map(\.token)

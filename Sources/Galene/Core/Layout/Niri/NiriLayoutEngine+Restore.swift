@@ -92,9 +92,9 @@ extension NiriLayoutEngine {
 
     private func persistedWindowState(for window: NiriWindow) -> PersistedNiriWindowState {
         PersistedNiriWindowState(
-            sizingMode: window.sizingMode,
-            height: window.height,
-            savedHeight: window.savedHeight,
+            sizingMode: window.coversDisplay ? .normal : window.sizingMode,
+            height: window.coversDisplay ? window.savedHeight ?? window.height : window.height,
+            savedHeight: window.coversDisplay ? nil : window.savedHeight,
             windowWidth: window.windowWidth
         )
     }
