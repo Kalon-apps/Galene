@@ -285,6 +285,10 @@ extension InputTapThread {
         return evaluateLeftMouse(type: type, event: event, snap: filterSnapshot, handBack: handBack)
     }
 
+    nonisolated func forgetHeldLeftPress() {
+        if heldLeftPress != nil { clearLeftMovePress() }
+    }
+
     nonisolated func clearLeftMovePress() {
         holdLeftPress(nil)
         updateFilterSnapshot {

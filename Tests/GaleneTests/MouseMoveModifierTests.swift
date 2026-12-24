@@ -300,6 +300,19 @@ final class MouseMoveModifierTests: XCTestCase {
         }
     }
 
+    func testAPressThatTimedOutTheWatcherIsNotSentTwice() throws {
+        try withMoveTap(.dwindle) { fixture, tap in
+            let down = try event(.leftMouseDown, at: fixture.startFrame.center, on: fixture.moved)
+            down.flags = .maskAlternate
+            let up = try event(.leftMouseUp, at: fixture.startFrame.center, on: fixture.moved)
+            XCTAssertNil(tap.evaluateTap(type: .leftMouseDown, event: down))
+            let notice = try XCTUnwrap(CGEvent(source: nil))
+            _ = MouseEventHandler.sessionTapCallback(OpaquePointer(bitPattern: 1)!, .tapDisabledByTimeout, notice, nil)
+            XCTAssertNil(tap.heldLeftPress)
+            XCTAssertTrue(tap.evaluateTap(type: .leftMouseUp, event: up) === up)
+        }
+    }
+
     private func withMoveTap(
         _ kind: TrackpadWindowMoveFrameTests.MoveKind,
         run: (TrackpadWindowMoveFrameTests.Fixture, InputTapThread) throws -> Void
