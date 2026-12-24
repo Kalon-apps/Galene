@@ -42,6 +42,7 @@ final class AppAXContext {
     private let focusedWindowObserverCallbackKey: UInt?
     let callbackGeneration: UInt64
     let writeMetricsToken: AXWriteMetrics.ContextToken
+    private var exitWatch: (any DispatchSourceProcess)?
 
     private var windowOperationState: AppAXWindowOperationState {
         AppAXWindowOperationState(
@@ -87,6 +88,14 @@ final class AppAXContext {
             app: nsApp.localizedName,
             bundleId: nsApp.bundleIdentifier
         )
+    }
+
+    /// Calls `onExit` once the process has ended, also when it ended before.
+    func watchExit(_ onExit: @escaping @MainActor @Sendable () -> Void) {
+        let watch = DispatchSource.makeProcessSource(identifier: pid, eventMask: .exit, queue: .main)
+        watch.setEventHandler { MainActor.assumeIsolated(onExit) }
+        watch.activate()
+        exitWatch = watch
     }
 
     func registerCallbacks(serviceGeneration: UInt64) -> Bool {
@@ -219,6 +228,8 @@ final class AppAXContext {
 
     func destroy() {
         cancelRetryRaise()
+        exitWatch?.cancel()
+        exitWatch = nil
         if thread != nil {
             WindowAdmissionTrace.record(
                 .init(

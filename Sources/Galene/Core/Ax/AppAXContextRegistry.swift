@@ -9,6 +9,7 @@ import Foundation
 @MainActor
 enum AppAXContextRegistry {
     static let workerLifetime = AppAXWorkerLifetime()
+    static var onProcessExit: (@MainActor () -> Void)?
     private(set) static var contexts: [pid_t: AppAXContext] = [:]
     private static var macOSHiddenPIDs: Set<pid_t> = []
     private static var windowTitleNotifications = false
@@ -62,6 +63,7 @@ enum AppAXContextRegistry {
                     context.setWindowTitleNotifications(true)
                 }
                 contexts[pid] = context
+                context.watchExit { onProcessExit?() }
             }
             return context
         }
