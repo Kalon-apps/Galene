@@ -10,6 +10,7 @@ struct MouseInputState {
     enum InteractionSource: Hashable {
         case mouse(MouseEventHandler.MouseButton)
         case trackpadGesture
+        case heldShortcut
 
         var mouseButton: MouseEventHandler.MouseButton? {
             if case let .mouse(button) = self { button } else { nil }
@@ -22,6 +23,7 @@ struct MouseInputState {
         let monitorId: Monitor.ID
         let monitorRevision: UInt64
         let layout: ActiveLayoutKind
+        let niriStart: NiriResizeStart?
         var appliedLocation: CGPoint
         var pendingLocation: CGPoint?
         var hasDisplayLink = false

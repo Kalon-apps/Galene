@@ -179,6 +179,7 @@ enum ActionCatalog {
         appendDirectionalResizeBindings(&specs)
         appendPreselectionBindings(&specs)
         specs.append(contentsOf: IPCKeyboardModeCommand.allCases.map { $0.actionSpec() })
+        appendPointerResizeBindings(&specs)
         appendLayoutHistoryBindings(&specs)
         appendLocalShortcutBindings(&specs)
         appendPresentationBindings(&specs)

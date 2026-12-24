@@ -55,6 +55,12 @@ final class MouseEventHandler {
         MouseEventHandler.topmostWindowId(at: $0)
     }
 
+    var pointerResizeKeys: PointerResizeKeys?
+    var pointerResizeKeyOperations = PointerResizeKeys.Operations()
+    var systemOverviewProvider: @MainActor ([CGRect]) -> Bool = {
+        MouseEventHandler.isSystemOverviewOpen(on: $0)
+    }
+
     init(controller: WMController) {
         self.controller = controller
         eventIntake = controller.eventIntake
@@ -99,6 +105,7 @@ final class MouseEventHandler {
         clearNativeTitleBarDrag()
         state.nativeResizeCorrectionsByWindowId.removeAll()
         cancelActiveMouseInteraction()
+        pointerResizeKeys?.stop()
         destroyModifierDropPanel()
         releaseEdgeResizeHold()
         tapInputs.capturedInteractionButton = nil

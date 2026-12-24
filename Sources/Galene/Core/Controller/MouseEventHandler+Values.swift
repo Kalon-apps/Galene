@@ -64,6 +64,8 @@ extension MouseEventHandler {
             case .right: 2
             }
         }
+
+        static let pressedMasks = MouseButton.left.pressedMask | MouseButton.right.pressedMask
     }
 
     struct GestureTouchSample: Equatable, Sendable {

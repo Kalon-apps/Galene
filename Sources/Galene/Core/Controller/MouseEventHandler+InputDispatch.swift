@@ -85,6 +85,7 @@ extension MouseEventHandler {
             return false
         }
         guard controller != nil, !isCarryingWindowByGesture else { return false }
+        finishPointerResize()
         controller?.noteUserAction()
         if button == .left {
             cancelScriptGeometryPress()

@@ -179,6 +179,16 @@ extension ActionCatalog {
         }
     }
 
+    static func appendPointerResizeBindings(_ specs: inout [ActionSpec]) {
+        specs.append(action(
+            id: "resizeWindowUnderPointer",
+            command: .sizing(.resizeWindowUnderPointer),
+            category: .layout,
+            binding: .unassigned,
+            keywords: ["resize", "pointer", "mouse", "cursor", "hold", "without clicking"]
+        ))
+    }
+
     static func appendLayoutHistoryBindings(_ specs: inout [ActionSpec]) {
         specs.append(action(
             id: "undo",

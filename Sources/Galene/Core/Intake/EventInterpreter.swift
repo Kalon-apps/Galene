@@ -132,6 +132,7 @@ final class EventInterpreter: EventIntakeSink {
     private func handleLifecycleIntakeEvent(_ event: IntakeEvent, controller: WMController) {
         switch event {
         case .activeSpaceChanged:
+            controller.mouseEventHandler.finishPointerResize()
             controller.serviceLifecycleManager.handleActiveSpaceDidChange()
 
         case let .display(event):
@@ -147,6 +148,7 @@ final class EventInterpreter: EventIntakeSink {
             handleSecureInputNotification(session: session, controller: controller)
 
         case .systemSleep:
+            controller.mouseEventHandler.finishPointerResize()
             _ = controller.workspaceManager.recordReconcileEvent(.systemSleep(source: .service))
             controller.mouseEventHandler.suspendMultitouchForSleep()
             ConfigScriptEventObservers.systemSlept(controller: controller)
@@ -180,6 +182,7 @@ final class EventInterpreter: EventIntakeSink {
         guard controller.secureInputMonitor.recordNotification(session: session) else { return }
         controller.hotkeys.resetTransientInputState()
         controller.secureInputMonitor.refresh()
+        if controller.secureInputMonitor.isSecureInputActive { controller.mouseEventHandler.finishPointerResize() }
     }
 
     private func acceptsCallbackGeneration(_ callbackGeneration: UInt64?, pid: pid_t) -> Bool {

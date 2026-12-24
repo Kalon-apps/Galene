@@ -215,6 +215,8 @@ extension CommandHandler {
             controller.niriLayoutHandler.setWindowSecondarySpan(change)
         case .balanceSizes:
             layoutHandler(as: LayoutSizable.self)?.balanceSizes()
+        case .resizeWindowUnderPointer:
+            return controller.mouseEventHandler.beginPointerResize() ? .executed : .noChange
         case let .setVisibleContainers(count):
             return controller.setVisibleContainerCount(count) ? .executed : .noChange
         case let .setCenterFocusedColumn(mode):

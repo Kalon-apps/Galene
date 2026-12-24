@@ -37,6 +37,7 @@ extension CommandHandler {
             }
         case .sizing(.undo),
              .sizing(.redo),
+             .sizing(.resizeWindowUnderPointer),
              .sizing(.setCenterFocusedColumn):
             nil
         case .sizing:

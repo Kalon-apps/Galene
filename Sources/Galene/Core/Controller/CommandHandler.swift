@@ -36,7 +36,9 @@ final class CommandHandler {
     ) -> ExternalCommandResult {
         guard controller.commandsEnabled else { return .ignoredDisabled }
         controller.noteUserAction()
-        if invocation.command == .toggleOverview, invocation.trigger?.isRepeat == true {
+        if invocation.trigger?.isRepeat == true,
+           invocation.command == .toggleOverview || invocation.command == .sizing(.resizeWindowUnderPointer)
+        {
             return .executed
         }
         switch controller.handleOverviewHotkey(invocation) {

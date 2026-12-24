@@ -260,6 +260,7 @@ extension MouseEventHandler {
     }
 
     func clearResizeInteractionState() {
+        if state.activeInteractionSource == .heldShortcut { releasePointerResizeKeys() }
         state.isResizing = false
         state.activeInteractionSource = nil
         state.resizeLayout = nil
