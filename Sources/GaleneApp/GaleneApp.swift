@@ -11,6 +11,7 @@ struct GaleneApp: App {
     @State private var bootstrap: AppBootstrapState
 
     init() {
+        SpareMemory.giveBack()
         FormattingLocale.pinEnglish()
         AppRelaunch.awaitPredecessor()
         let bootstrap = AppBootstrapState()
