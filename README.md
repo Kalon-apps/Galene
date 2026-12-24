@@ -87,6 +87,26 @@ floating = {
 },
 ```
 
+### Full screen that stays in its workspace
+
+macOS puts a full screen window into a space of its own, outside your workspaces. *Full Screen in Workspace* fills the whole display instead, without gaps, border or tab rail, and the window stays in its workspace: switch away and back and it is still there. Use it again and the window is back in its place, tiled or floating. Choose a key for it in Settings → Hotkeys.
+
+While the switches in Settings → Layouts → Full Screen are on, which they are by default:
+
+- The green button and Control+Command+F do the same. Option+click on the green button and the menu that opens when the pointer rests on it stay as macOS made them.
+- An app that goes full screen by its own button or key is brought back once and then fills the display in its workspace. The next time you use that button or key, the window goes back to its place. An app that goes in again at once is left there. Browsers and apps built from web pages are left alone here, because they would end the full screen of the video together with that of the window; use the key or the green button for them.
+- The strip beside the notch is filled too when the menu bar hides itself. An app that stays below the notch or keeps a shape of its own gets black around it.
+
+```lua
+fullScreen = {
+    replacesNative = true,
+    bringsAppsBack = true,
+    coversNotchStrip = true,
+},
+```
+
+In the splitting layout, another tiled window that opens or takes the focus ends the full screen; floating windows and dialogs lie in front of it. In the scrolling layout it stays in the strip. `galenectl query windows --fields window-id,display,covers-display` tells which window is in front in this way.
+
 Both numbers go from 20 to 100. Windows that float by themselves, such as dialogs, keep their own size.
 
 ## Settings
@@ -107,6 +127,7 @@ The changes were made from December 2026 on. The Git history has the date of eac
 - **Made to work with a separate bar**, such as Kalon. `galenectl subscribe workspace-bar,windows-changed,layout-changed` reports every window that opens, moves, closes or gets the keyboard. The list for bars has one entry per app, always shows empty workspaces and leaves out the apps in `workspaceBar.excludedBundleIDs`.
 - **Move and resize with the pointer.** The modifier for moving also works on floating windows and gives a click without a drag back to the app. A new action resizes the window under the pointer while a modifier is held, without a click.
 - **A size of its own for floating windows.** A tiled window that you make float takes a set share of the display, or the place you last gave it, instead of the size of its tile.
+- **Full screen that stays in its workspace.** A window fills its display without a space of its own; the green button, Control+Command+F and apps that go full screen by themselves can use it.
 - **Its own name.** App, command, folders and the name used in scripts are all new, so the settings of the two never mix.
 
 The rest is meant to work as in OmniWM 0.9.6: Niri and Dwindle layouts, tabs and groups, workspaces, several displays, app rules, scratchpads, Overview, the window switcher, gestures, borders and dimming. The [OmniWM documentation](https://omniwm.app) describes these parts well; read `galenectl` where it says `omniwmctl`.

@@ -70,6 +70,7 @@ extension WorkspaceManager {
 
         let existing = nativeFullscreenRecord(for: token)
         guard existing != nil || nativeFullscreenRecordsByOriginalToken[token] == nil else { return false }
+        if existing == nil, entry.layoutReason != .nativeFullscreen { onNativeFullscreenEntered?(token) }
         var changed = ownsNativeFocus ? rememberFocus(token, in: entry.workspaceId) : false
         let workspaceId = workspace(for: token) ?? entry.workspaceId
         let originalToken = existing?.originalToken ?? token
@@ -176,6 +177,7 @@ extension WorkspaceManager {
                 in: self
             )
         }
+        if let record { onNativeFullscreenReturned?(resolvedToken, record.originalToken) }
         return restored
     }
 

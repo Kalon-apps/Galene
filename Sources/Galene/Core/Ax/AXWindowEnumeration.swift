@@ -115,7 +115,7 @@ struct FullRescanWindowCandidate: Sendable {
         if let fullscreenAttribute = enumeratedWindow.fullscreenAttribute {
             return fullscreenAttribute
         }
-        guard let frame = capturedAppKitFrame,
+        guard !StretchedWindows.contains(windowId), let frame = capturedAppKitFrame,
               let screenFrame = screenFrames.first(where: { $0.contains(frame.center) })
         else {
             return false

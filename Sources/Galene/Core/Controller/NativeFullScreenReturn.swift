@@ -1,0 +1,113 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
+
+import AppKit
+
+@MainActor
+final class NativeFullScreenReturn {
+    static let step: Duration = .milliseconds(100)
+    static let stepsToArrive = 50
+    static let settling: Duration = .milliseconds(300)
+    static let insistence: TimeInterval = 2
+    static let recent: TimeInterval = 20
+    static let returnsWithinRecent = 3
+
+    private struct Journey {
+        let covers: Bool
+        var isLeaving = false
+    }
+
+    private weak var controller: WMController?
+    private var journeys: [WindowToken: Journey] = [:]
+    private var returns: [WindowToken: [TimeInterval]] = [:]
+    private var tasks: [WindowToken: Task<Void, Never>] = [:]
+
+    var now: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+    var sleep: (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
+    var showsWebContent: (pid_t) -> Bool = { WebContentApps.contains(NSRunningApplication(processIdentifier: $0)) }
+
+    init(controller: WMController) {
+        self.controller = controller
+    }
+
+    func windowEntered(_ token: WindowToken) {
+        guard let controller, controller.settings.fullScreen.bringsAppsBack, controller.hasStartedServices,
+              controller.layoutRefreshController.layoutState.hasCompletedInitialRefresh,
+              let entry = controller.workspaceManager.entry(for: token), entry.axRef != nil,
+              !isInsisting(token), !showsWebContent(token.pid)
+        else { return }
+        journeys[token] = Journey(covers: !controller.coversDisplay(entry))
+        tasks[token]?.cancel()
+        tasks[token] = Task { [weak self] in await self?.bringBack(token) }
+    }
+
+    func windowReturned(_ token: WindowToken, enteredAs original: WindowToken) {
+        guard let journey = journeys.removeValue(forKey: original) else { return }
+        tasks.removeValue(forKey: original)?.cancel()
+        guard journey.isLeaving else { return }
+        returns[token, default: []].append(now())
+        if token != original { returns[original] = nil }
+        tasks[token] = Task { [weak self] in await self?.settle(token, covers: journey.covers) }
+    }
+
+    func windowRemoved(_ token: WindowToken) {
+        tasks.removeValue(forKey: token)?.cancel()
+        journeys[token] = nil
+        returns[token] = nil
+    }
+
+    func stop() {
+        for task in tasks.values { task.cancel() }
+        tasks.removeAll()
+        journeys.removeAll()
+        returns.removeAll()
+    }
+
+    private func isInsisting(_ token: WindowToken) -> Bool {
+        let latest = (returns[token] ?? []).filter { now() - $0 < Self.recent }
+        returns[token] = latest.isEmpty ? nil : latest
+        guard let last = latest.last else { return false }
+        return now() - last < Self.insistence || latest.count >= Self.returnsWithinRecent
+    }
+
+    private func bringBack(_ original: WindowToken) async {
+        for _ in 0 ..< Self.stepsToArrive {
+            guard await pause(Self.step), let window = suspendedWindow(enteredAs: original) else {
+                journeys[original] = nil
+                return
+            }
+            guard controller?.workspaceManager.isWindowOnObservedNativeFullscreenSpace(window.windowId) == true
+            else { continue }
+            guard await pause(Self.settling), let window = suspendedWindow(enteredAs: original) else { break }
+            journeys[original]?.isLeaving = true
+            controller?.commandHandler.leaveNativeFullscreen(window)
+            return
+        }
+        journeys[original] = nil
+    }
+
+    private func settle(_ token: WindowToken, covers: Bool) async {
+        guard await pause(Self.settling), let controller, let entry = controller.workspaceManager.entry(for: token)
+        else { return }
+        if controller.coversDisplay(entry) != covers { controller.toggleDisplayCover(of: token) }
+        guard covers, await pause(.seconds(1)) else { return }
+        controller.refreshDisplayCover(of: token)
+        tasks[token] = nil
+    }
+
+    private func suspendedWindow(enteredAs original: WindowToken) -> WindowToken? {
+        guard let record = controller?.workspaceManager.nativeFullscreenRecord(for: original),
+              record.transition == .suspended
+        else { return nil }
+        return record.currentToken
+    }
+
+    private func pause(_ duration: Duration) async -> Bool {
+        do {
+            try await sleep(duration)
+            return !Task.isCancelled
+        } catch {
+            return false
+        }
+    }
+}

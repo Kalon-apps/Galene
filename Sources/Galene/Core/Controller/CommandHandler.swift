@@ -306,6 +306,12 @@ extension CommandHandler {
         )
     }
 
+    func leaveNativeFullscreen(_ token: WindowToken) {
+        guard let controller, let axRef = controller.workspaceManager.entry(for: token)?.axRef else { return }
+        let setFullscreen = nativeFullscreenSetter ?? { AXWindowService.setNativeFullscreen($0, fullscreen: $1) }
+        applyNativeFullscreenExit(token, axRef: axRef, controller: controller, setter: setFullscreen)
+    }
+
     private func applyNativeFullscreenExit(
         _ token: WindowToken,
         axRef: AXWindowRef,

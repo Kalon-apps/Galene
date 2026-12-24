@@ -286,7 +286,7 @@ final class FullScreenInWorkspaceTests: XCTestCase {
         let display = fixture.base.monitors[0].id
         fixture.controller.settings.focus.parkingEdgeMasksEnabled = true
         XCTAssertFalse(world.isWindowFullscreenInLayout(floating))
-        XCTAssertFalse(world.parkingEdgeMasks(with: world.displayCovers()).filter { $0.key.monitorId == display }.isEmpty)
+        XCTAssertTrue(world.parkingEdgeMasks(with: [:]).contains { $0.key.monitorId == display })
         fixture.toggle(floating)
         XCTAssertTrue(world.isWindowFullscreenInLayout(floating))
         let masks = world.parkingEdgeMasks(with: world.displayCovers())
@@ -330,6 +330,16 @@ final class FullScreenInWorkspaceTests: XCTestCase {
         XCTAssertTrue(try isDimmable())
         fixture.toggle(floating)
         XCTAssertFalse(try isDimmable())
+    }
+
+    func testAStretchedWindowIsNotTakenForOneInNativeFullScreen() throws {
+        let fixture = try makeFixture()
+        let token = fixture.addTile()
+        StretchedWindows.remove(token.windowId)
+        fixture.toggle(token)
+        XCTAssertTrue(StretchedWindows.contains(token.windowId))
+        _ = fixture.base.manager.removeWindow(pid: token.pid, windowId: token.windowId)
+        XCTAssertFalse(StretchedWindows.contains(token.windowId))
     }
 
     @MainActor

@@ -133,8 +133,16 @@ extension WMController {
         workspaceManager.onManagedFocusConfirmed = { [weak self] token, workspaceId in
             self?.endDisplayCover(behind: token, in: workspaceId)
         }
+        workspaceManager.onNativeFullscreenEntered = { [weak self] in
+            self?.nativeFullScreenReturn.windowEntered($0)
+        }
+        workspaceManager.onNativeFullscreenReturned = { [weak self] in
+            self?.nativeFullScreenReturn.windowReturned($0, enteredAs: $1)
+        }
         workspaceManager.onWindowRemoved = { [weak self] entry in
             self?.displayCoverFits[entry.token] = nil
+            StretchedWindows.remove(entry.windowId)
+            self?.nativeFullScreenReturn.windowRemoved(entry.token)
             self?.windowMarkRegistry.retire(entry.token)
             self?.windowActionHandlerStorage?.handleOverviewWindowRemoved(entry)
             self?.layoutRefreshController.workspaceSwipe.windowRemoved(entry.token)

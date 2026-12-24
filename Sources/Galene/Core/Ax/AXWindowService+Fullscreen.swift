@@ -50,7 +50,7 @@ extension AXWindowService {
                 return resolvedFullscreenAttribute
             }
 
-            if let frame = try? frame(window) {
+            if !StretchedWindows.contains(window.windowId), let frame = try? frame(window) {
                 return isFullscreenFrame(frame)
             }
 

@@ -14,6 +14,7 @@ extension WMController {
     func toggleDisplayCover(of token: WindowToken) -> Bool {
         guard let entry = workspaceManager.entry(for: token), canCoverDisplay(entry) else { return false }
         displayCoverFits[token]?.size = nil
+        StretchedWindows.insert(entry.windowId)
         switch entry.mode {
         case .floating:
             return toggleFloatingDisplayCover(of: entry)
@@ -101,6 +102,16 @@ extension WMController {
             return
         }
         displayCoverFits[entry.token] = fit
+        placeDisplayCover(entry)
+    }
+
+    func refreshDisplayCover(of token: WindowToken) {
+        guard let entry = workspaceManager.entry(for: token), coversDisplay(entry), canCoverDisplay(entry)
+        else { return }
+        placeDisplayCover(entry)
+    }
+
+    private func placeDisplayCover(_ entry: WindowState) {
         if entry.mode == .floating {
             placeFloatingDisplayCover(entry)
         } else {

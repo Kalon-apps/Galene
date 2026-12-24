@@ -251,6 +251,7 @@ final class ServiceLifecycleManager {
             controller.cancelManagedFocusRequestAndRestoreSource(request)
         }
         controller.hasStartedServices = false
+        controller.nativeFullScreenReturn.stop()
         controller.invalidateOverviewDeferredActionsForServiceStop()
         topologyInventory.cancel()
 

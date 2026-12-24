@@ -98,6 +98,115 @@ final class NativeFullScreenReplacementTests: XCTestCase {
         XCTAssertFalse(try press(at: button.center, fixture))
     }
 
+    func testAnAppInFullScreenIsBroughtBackOnceAndThenCoversTheDisplay() async throws {
+        let fixture = try makeReturnFixture()
+        enter(fixture)
+        await settle()
+        XCTAssertEqual(fixture.asked.count, 1)
+        leave(fixture)
+        await settle()
+        XCTAssertTrue(fixture.covers)
+        XCTAssertEqual(fixture.asked.count, 1)
+    }
+
+    func testItsOwnButtonAlsoTakesTheAppOutOfFullScreen() async throws {
+        let fixture = try makeReturnFixture()
+        for expected in [true, false] {
+            enter(fixture)
+            await settle()
+            leave(fixture)
+            await settle()
+            XCTAssertEqual(fixture.covers, expected)
+            fixture.clock.time += 5
+        }
+        XCTAssertEqual(fixture.asked.count, 2)
+    }
+
+    func testAnAppThatGoesRightInAgainIsLeftAlone() async throws {
+        let fixture = try makeReturnFixture()
+        enter(fixture)
+        await settle()
+        leave(fixture)
+        await settle()
+        fixture.clock.time += 1
+        enter(fixture)
+        await settle()
+        XCTAssertEqual(fixture.asked.count, 1)
+        leave(fixture)
+        await settle()
+        XCTAssertEqual(fixture.asked.count, 1)
+    }
+
+    func testAnAppThatKeepsTryingIsLeftAloneToo() async throws {
+        let fixture = try makeReturnFixture()
+        for _ in 0 ..< 10 {
+            enter(fixture)
+            await settle()
+            leave(fixture)
+            await settle()
+            fixture.clock.time += 3
+        }
+        XCTAssertLessThanOrEqual(fixture.asked.count, 6)
+        XCTAssertGreaterThanOrEqual(fixture.asked.count, NativeFullScreenReturn.returnsWithinRecent)
+    }
+
+    func testAnAppThatDoesNotComeOutIsAskedOnlyOnce() async throws {
+        let fixture = try makeReturnFixture()
+        enter(fixture)
+        await settle()
+        fixture.clock.time += 60
+        XCTAssertTrue(fixture.controller.workspaceManager.markNativeFullscreenSuspended(fixture.token))
+        await settle()
+        XCTAssertEqual(fixture.asked.count, 1)
+    }
+
+    func testGalenesOwnActionForMacOSFullScreenIsNotCaught() async throws {
+        let fixture = try makeReturnFixture()
+        let manager = fixture.controller.workspaceManager
+        XCTAssertTrue(manager.requestNativeFullscreenEnter(fixture.token, in: fixture.base.source))
+        enter(fixture)
+        await settle()
+        XCTAssertTrue(fixture.asked.isEmpty)
+    }
+
+    func testWebContentAndASwitchedOffSettingAreLeftAlone() async throws {
+        for change in [
+            { (fixture: ReturnFixture) in fixture.controller.nativeFullScreenReturn.showsWebContent = { _ in true } },
+            { (fixture: ReturnFixture) in fixture.controller.settings.fullScreen.bringsAppsBack = false }
+        ] {
+            let fixture = try makeReturnFixture()
+            change(fixture)
+            enter(fixture)
+            await settle()
+            XCTAssertTrue(fixture.asked.isEmpty)
+            leave(fixture)
+            await settle()
+            XCTAssertFalse(fixture.covers)
+        }
+    }
+
+    func testAWindowThatNeverReachesItsFullScreenSpaceIsLeftAlone() async throws {
+        let fixture = try makeReturnFixture()
+        XCTAssertTrue(fixture.controller.workspaceManager.markNativeFullscreenSuspended(fixture.token))
+        await settle()
+        XCTAssertTrue(fixture.asked.isEmpty)
+        XCTAssertEqual(fixture.clock.pauses, NativeFullScreenReturn.stepsToArrive)
+    }
+
+    func testBrowsersAndElectronAppsShowWebContent() throws {
+        let root = TestTemporaryDirectory.make(prefix: "WebContentApps")
+        let electron = root.appending(path: "Notes.app")
+        let plain = root.appending(path: "Player.app")
+        for (app, framework) in [(electron, "Electron Framework.framework"), (plain, "Sparkle.framework")] {
+            try FileManager.default.createDirectory(
+                at: app.appending(path: "Contents/Frameworks/" + framework), withIntermediateDirectories: true
+            )
+        }
+        XCTAssertTrue(WebContentApps.contains(electron, browsers: []))
+        XCTAssertFalse(WebContentApps.contains(plain, browsers: [electron]))
+        XCTAssertTrue(WebContentApps.contains(plain, browsers: [plain]))
+    }
+
     private func makeButtonFixture() throws -> FloatingPointerDragTests.Fixture {
         let fixture = try FloatingPointerDragTests.makeFixture(in: self)
         let bounds = CGRect(x: 200, y: 300, width: 400, height: 300)
@@ -138,5 +247,83 @@ final class NativeFullScreenReplacementTests: XCTestCase {
 
     private func settle() async {
         for _ in 0 ..< 200 { await Task.yield() }
+    }
+
+    @MainActor
+    private final class Asked {
+        var count = 0
+        var isEmpty: Bool {
+            count == 0
+        }
+    }
+
+    @MainActor
+    private final class Clock {
+        var time: TimeInterval = 1000
+        var pauses = 0
+    }
+
+    @MainActor
+    private struct ReturnFixture {
+        let base: CrossDisplayDragTests.Fixture
+        let token: WindowToken
+        let asked: Asked
+        let clock: Clock
+
+        var controller: WMController {
+            base.controller
+        }
+
+        var covers: Bool {
+            controller.workspaceManager.entry(for: token).map { controller.coversDisplay($0) } == true
+        }
+    }
+
+    private func makeReturnFixture() throws -> ReturnFixture {
+        let base = try CrossDisplayDragTests().makeFixture([.dwindle, .dwindle], sourceOrientation: .horizontal)
+        let token = CrossDisplayDragTests().addWindow(41_900, to: base.source, pid: 965_944, base)
+        let asked = Asked()
+        let clock = Clock()
+        let controller = base.controller
+        controller.hasStartedServices = true
+        controller.layoutRefreshController.layoutState.hasCompletedInitialRefresh = true
+        controller.commandHandler.nativeFullscreenSetter = { _, fullscreen in
+            XCTAssertFalse(fullscreen)
+            asked.count += 1
+            return true
+        }
+        controller.nativeFullScreenReturn.showsWebContent = { _ in false }
+        controller.nativeFullScreenReturn.now = { clock.time }
+        controller.nativeFullScreenReturn.sleep = { _ in
+            clock.pauses += 1
+            await Task.yield()
+            try Task.checkCancellation()
+        }
+        addTeardownBlock { @MainActor in
+            controller.nativeFullScreenReturn.stop()
+            controller.hasStartedServices = false
+            base.handler.cleanup()
+            controller.layoutRefreshController.resetState()
+            controller.axManager.cleanup()
+            controller.surfaceReconciler.cleanup()
+        }
+        return ReturnFixture(base: base, token: token, asked: asked, clock: clock)
+    }
+
+    private func enter(_ fixture: ReturnFixture) {
+        commit(space: 2, fixture)
+        fixture.controller.workspaceManager.markNativeFullscreenSuspended(fixture.token)
+    }
+
+    private func leave(_ fixture: ReturnFixture) {
+        commit(space: 1, fixture)
+        fixture.controller.workspaceManager.restoreNativeFullscreenRecord(for: fixture.token)
+    }
+
+    private func commit(space: UInt64, _ fixture: ReturnFixture) {
+        fixture.controller.workspaceManager.commitSpaceTopology(SpaceTopology(
+            displays: [.init(displayIdentifier: "test-display", spaceIds: [1, 2], currentSpaceId: space)],
+            activeSpaceId: space, fullscreenSpaceIds: [2], windowSpace: [fixture.token.windowId: space]
+        ))
     }
 }
