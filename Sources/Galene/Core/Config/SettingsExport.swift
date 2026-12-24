@@ -22,6 +22,7 @@ struct SettingsExport: Equatable {
     var overview: Overview
     var windowSwitcher = WindowSwitcher()
     var keyboardModes = KeyboardModes()
+    var floating = Floating()
     var workspaceAutoBackAndForth = false
     var workspaceSwitchWrapAround = true
     var restoreReopenedAppWindows = false

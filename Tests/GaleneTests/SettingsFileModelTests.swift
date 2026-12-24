@@ -123,6 +123,30 @@ final class SettingsFileModelTests: XCTestCase {
     }
 
     @MainActor
+    func testFloatingSizeDefaultsRoundTripsAndStaysWithinItsLimits() throws {
+        let settings = makeSettingsStore()
+        XCTAssertTrue(settings.floating.resizeOnToggle)
+        XCTAssertEqual(settings.floating.widthPercent, 60)
+        XCTAssertEqual(settings.floating.heightPercent, 70)
+        settings.floating.resizeOnToggle = false
+        settings.floating.widthPercent = 45
+        settings.floating.heightPercent = 90
+        let chosen = settings.toExport()
+        XCTAssertEqual(try SettingsLuauFixture.decode(try SettingsLuauDocument.initialSource(chosen)), chosen)
+
+        var fields = try SettingsLuauFixture.fields()
+        fields["floating"] = .record(["widthPercent": .number(4), "heightPercent": .number(400)])
+        settings.applyExport(try SettingsLuauDocument(SettingsLuauFixture.source(fields)).export)
+        XCTAssertTrue(settings.floating.resizeOnToggle)
+        XCTAssertEqual(settings.floating.widthPercent, 20)
+        XCTAssertEqual(settings.floating.heightPercent, 100)
+
+        fields["floating"] = nil
+        settings.applyExport(try SettingsLuauDocument(SettingsLuauFixture.source(fields)).export)
+        XCTAssertEqual(settings.toExport().floating, SettingsExport.Floating())
+    }
+
+    @MainActor
     func testSecureInputExplanationDefaultsOnAndRoundTrips() throws {
         let settings = makeSettingsStore()
         XCTAssertTrue(settings.showSecureInputExplanation)

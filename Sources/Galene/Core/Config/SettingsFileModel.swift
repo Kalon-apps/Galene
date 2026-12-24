@@ -16,6 +16,7 @@ struct SettingsFileModel: Codable, Equatable {
     var overview: SettingsExport.Overview
     var windowSwitcher: SettingsExport.WindowSwitcher
     var keyboardModes: SettingsExport.KeyboardModes
+    var floating: SettingsExport.Floating
     var gestures: SettingsExport.Gestures
     var scratchpads: SettingsExport.Scratchpads
     var workspaceBar: SettingsExport.WorkspaceBar
@@ -123,6 +124,7 @@ extension SettingsFileModel {
         overview = try container.decode(SettingsExport.Overview.self, forKey: .overview)
         windowSwitcher = try Self.decodeOptionalTable(.windowSwitcher, from: container) ?? .init()
         keyboardModes = try Self.decodeOptionalTable(.keyboardModes, from: container) ?? .init()
+        floating = try Self.decodeOptionalTable(.floating, from: container) ?? .init()
         gestures = try container.decode(SettingsExport.Gestures.self, forKey: .gestures)
         scratchpads = try container.decode(SettingsExport.Scratchpads.self, forKey: .scratchpads)
         workspaceBar = try container.decode(SettingsExport.WorkspaceBar.self, forKey: .workspaceBar)
@@ -161,6 +163,7 @@ extension SettingsFileModel {
         overview = export.overview
         windowSwitcher = export.windowSwitcher
         keyboardModes = export.keyboardModes
+        floating = export.floating.normalized()
         gestures = export.gestures
         scratchpads = export.scratchpads
         workspaceBar = export.workspaceBar
@@ -193,6 +196,7 @@ extension SettingsFileModel {
             overview: overviewForExport(),
             windowSwitcher: windowSwitcher,
             keyboardModes: keyboardModes,
+            floating: floating,
             hotkeyBindings: hotkeys,
             systemHyperTrigger: general.systemHyperTrigger,
             hyperKeyModifiers: general.hyperKeyModifiers,

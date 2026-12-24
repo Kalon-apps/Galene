@@ -114,6 +114,11 @@ export type GaleneSettings = {
         splitWidthMultiplier: number?,
         useGlobalGaps: boolean?,
     }?,
+    floating: {
+        heightPercent: number?,
+        resizeOnToggle: boolean?,
+        widthPercent: number?,
+    }?,
     focus: {
         clickFocusWithoutScrolling: boolean?,
         crossesMonitorAtEdge: boolean?,

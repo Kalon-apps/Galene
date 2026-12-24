@@ -76,6 +76,10 @@ extension SettingsSearchIndex {
         setting("Top", section: .layouts, tab: "spacing", anchor: "Top"),
         setting("Bottom", section: .layouts, tab: "spacing", anchor: "Bottom"),
         setting("Keep Outer Margins in Full Screen", section: .layouts, tab: "spacing", anchor: "Outer Margins"),
+        setting("Floating Windows", section: .layouts, tab: "floating", anchor: "Floating Windows"),
+        setting("Resize When Made Floating", section: .layouts, tab: "floating", anchor: "Resize When Made Floating"),
+        setting("Floating Width", section: .layouts, tab: "floating", anchor: "Floating Width"),
+        setting("Floating Height", section: .layouts, tab: "floating", anchor: "Floating Height"),
         setting("Niri Layout", section: .layouts, tab: "niri", anchor: "Niri Layout"),
         setting("Visible Containers", section: .layouts, tab: "niri", anchor: "Visible Containers"),
         setting("Infinite Loop Navigation", section: .layouts, tab: "niri", anchor: "Infinite Loop Navigation"),
@@ -339,7 +343,7 @@ extension SettingsSearchIndex {
         switch section {
         case .general: ["startup", "login"]
         case .appearance: ["theme", "dark", "light", "animations", "corners", "borders", "glow"]
-        case .layouts: ["spacing", "gaps", "margins", "niri", "dwindle", "columns", "tiling"]
+        case .layouts: ["spacing", "gaps", "margins", "niri", "dwindle", "columns", "tiling", "float"]
         case .monitors: ["monitors", "displays", "screens", "routing"]
         case .appRules: ["app rules", "float", "tile", "bundle", "match"]
         case .windowSwitcher: ["alt-tab", "command-tab", "option-tab", "app switcher", "previews"]
