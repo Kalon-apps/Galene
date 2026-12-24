@@ -19,12 +19,13 @@ final class OverviewZoomPictureTests: XCTestCase {
 
     func testWindowsAndWallpaperKeepTheirRatioInEveryPicture() throws {
         let screen = try MadeUpScreen()
-        try screen.save(try screen.picture(progress: 1).image, as: "zoom-open")
+        try screen.saveSheet([0, 1.0 / 6, 5.0 / 12, 5.0 / 6, 1], as: "sheet-1-one-workspace-opening")
+        try screen.saveSheet([1, 5.0 / 6, 5.0 / 12, 1.0 / 6, 0], as: "sheet-1-one-workspace-closing")
         for (progress, name) in [(1.0 / 6, "0.90"), (5.0 / 12, "0.75"), (5.0 / 6, "0.50")] {
             let shown = try screen.picture(progress: progress)
             try screen.save(shown.image, as: "zoom-\(name)")
             let wallpaper = screen.stage.project(rect: screen.landing)
-            for window in screen.windows where window.color != nil {
+            for window in screen.workspaces[1] where window.color != nil {
                 let expected = CGRect(
                     x: wallpaper.minX + window.frame.minX / screen.bounds.width * wallpaper.width,
                     y: wallpaper.minY + window.frame.minY / screen.bounds.height * wallpaper.height,
@@ -38,6 +39,31 @@ final class OverviewZoomPictureTests: XCTestCase {
                 XCTAssertEqual(found.maxY, expected.maxY, accuracy: 1.5, "\(name)")
             }
         }
+    }
+
+    func testClosingIntoAnotherWorkspaceEndsOnThatWorkspace() throws {
+        let screen = try MadeUpScreen(MadeUpScreen.scrollingWorkspaces)
+        XCTAssertLessThan(try screen.picture(progress: 0).largestDifference(from: try screen.itself(), inset: 1), 8)
+        try screen.saveSheet([0, 1.0 / 6, 5.0 / 12, 5.0 / 6, 1], as: "sheet-2-three-workspaces-opening-from-2")
+        let window = screen.workspaces[2][0].frame
+        let open = try XCTUnwrap(screen.shownFrame(of: window, in: 2))
+        screen.land(on: 2)
+        XCTAssertEqual(try XCTUnwrap(screen.shownFrame(of: window, in: 2)), open)
+        try screen.saveSheet([1, 5.0 / 6, 5.0 / 12, 1.0 / 6, 0], as: "sheet-2-three-workspaces-closing-into-3")
+        XCTAssertLessThan(try screen.picture(progress: 0).largestDifference(from: try screen.itself(), inset: 1), 8)
+    }
+
+    func testAWindowBeyondTheEdgeIsCutByTheScreenAndWholeInTheOverview() throws {
+        let screen = try MadeUpScreen(MadeUpScreen.scrollingWorkspaces)
+        let beyond = try XCTUnwrap(screen.workspaces[1].first { $0.frame.maxX > screen.bounds.maxX })
+        _ = try screen.picture(progress: 0)
+        XCTAssertGreaterThan(try XCTUnwrap(screen.shownFrame(of: beyond.frame, in: 1)).maxX, screen.bounds.maxX)
+        let shown = try screen.picture(progress: 5.0 / 6)
+        let expected = try XCTUnwrap(screen.shownFrame(of: beyond.frame, in: 1))
+        let found = try XCTUnwrap(shown.extent(of: try XCTUnwrap(beyond.color)))
+        XCTAssertEqual(found.minX, expected.minX, accuracy: 1.5)
+        XCTAssertEqual(found.maxX, expected.maxX, accuracy: 1.5)
+        XCTAssertGreaterThan(expected.maxX, screen.stage.project(rect: screen.landing).maxX)
     }
 
     func testTheRunningAnimationShowsTheSamePictureAsItsProgress() throws {
@@ -77,8 +103,7 @@ private final class MadeUpScreen {
         var floats = false
     }
 
-    let bounds = CGRect(x: 0, y: 0, width: 800, height: 500)
-    let windows = [
+    static let tiledWorkspaces = [[], [
         Window(frame: CGRect(x: 10, y: 10, width: 385, height: 480), color: CGColor(red: 1, green: 0, blue: 0, alpha: 1)),
         Window(frame: CGRect(x: 405, y: 10, width: 385, height: 235), color: CGColor(red: 0, green: 1, blue: 0, alpha: 1)),
         Window(frame: CGRect(x: 405, y: 255, width: 385, height: 235), color: nil),
@@ -86,22 +111,47 @@ private final class MadeUpScreen {
             frame: CGRect(x: 500, y: 180, width: 200, height: 140),
             color: CGColor(red: 1, green: 0, blue: 1, alpha: 1), floats: true
         )
-    ]
+    ], []]
+    static let scrollingWorkspaces = [[
+        Window(frame: CGRect(x: 10, y: 10, width: 780, height: 480), color: CGColor(red: 1, green: 1, blue: 0, alpha: 1))
+    ], [
+        Window(frame: CGRect(x: 10, y: 10, width: 540, height: 480), color: nil),
+        Window(
+            frame: CGRect(x: 560, y: 10, width: 540, height: 480),
+            color: CGColor(red: 1, green: 0, blue: 0, alpha: 1)
+        ),
+        Window(
+            frame: CGRect(x: 420, y: 200, width: 240, height: 160),
+            color: CGColor(red: 1, green: 0, blue: 1, alpha: 1), floats: true
+        )
+    ], [
+        Window(frame: CGRect(x: 10, y: 10, width: 385, height: 480), color: CGColor(red: 0, green: 1, blue: 1, alpha: 1)),
+        Window(frame: CGRect(x: 405, y: 10, width: 385, height: 480), color: nil)
+    ]]
+
+    let bounds = CGRect(x: 0, y: 0, width: 800, height: 500)
+    let workspaces: [[Window]]
     let renderer = OverviewLayerRenderer()
     private(set) var layout = OverviewLayout()
+    private(set) var landed = 1
     private let wallpaper: CGImage
     private let offscreen: OffscreenRenderer
     private let workspaceIds = [UUID(), UUID(), UUID()]
+    private let handles: [[WindowHandle]]
 
     var landing: CGRect {
-        layout.workspaceSections[1].visibleFrame.offsetBy(dx: 0, dy: -layout.scrollOffset)
+        layout.workspaceSections[landed].visibleFrame.offsetBy(dx: 0, dy: -layout.scrollOffset)
     }
 
     var stage: SpatialCameraTransform {
         renderer.stageCamera.transform(at: renderer.presentationProgress)
     }
 
-    init() throws {
+    init(_ workspaces: [[Window]] = MadeUpScreen.tiledWorkspaces) throws {
+        self.workspaces = workspaces
+        handles = workspaces.enumerated().map { workspace, windows in
+            windows.indices.map { WindowHandle(id: WindowToken(pid: 1, windowId: workspace * 10 + $0 + 1)) }
+        }
         wallpaper = try Self.draw(size: bounds.size) { context in
             for row in 0 ..< 10 {
                 context.setFillColor(CGColor(red: 0.1, green: 0.1 + CGFloat(row) * 0.05, blue: 0.45, alpha: 1))
@@ -112,16 +162,33 @@ private final class MadeUpScreen {
         layout = makeLayout()
         renderer.wallpaperForDisplay = { [wallpaper] _, _ in wallpaper }
         renderer.updateLayout(layout, state: state(0), caretAnimated: false)
-        for (index, window) in windows.enumerated() {
-            let image = try Self.draw(size: window.frame.size) { Self.fill(window, in: $0, at: .zero) }
-            renderer.windowLayers[handle(index)]?.updateStill(OverviewStill(image: image, size: window.frame.size))
+        for (windows, handles) in zip(workspaces, handles) {
+            for (window, handle) in zip(windows, handles) {
+                let image = try Self.draw(size: window.frame.size) { Self.fill(window, in: $0, at: .zero) }
+                renderer.windowLayers[handle]?.updateStill(OverviewStill(image: image, size: window.frame.size))
+            }
         }
+    }
+
+    func land(on workspace: Int) {
+        landed = workspace
+        layout.anchor(to: workspaceIds[workspace])
+        renderer.updateLayout(layout, state: state(1), caretAnimated: false)
+    }
+
+    func shownFrame(of frame: CGRect, in workspace: Int) -> CGRect? {
+        let section = layout.workspaceSections[workspace]
+        let scale = section.contentScale
+        return renderer.viewFrame(ofContent: CGRect(
+            x: section.visibleFrame.minX + frame.minX * scale, y: section.visibleFrame.minY + frame.minY * scale,
+            width: frame.width * scale, height: frame.height * scale
+        ))
     }
 
     func itself() throws -> RenderedPicture {
         try RenderedPicture(Self.draw(size: bounds.size) { context in
             context.draw(self.wallpaper, in: self.bounds)
-            for window in self.windows {
+            for window in self.workspaces[self.landed] {
                 context.saveGState()
                 context.setShadow(
                     offset: CGSize(width: 0, height: -Metrics.windowShadowOffset), blur: Metrics.windowShadowRadius * 2,
@@ -153,6 +220,22 @@ private final class MadeUpScreen {
         try offscreen.picture(at: transition.startTime + elapsed)
     }
 
+    func saveSheet(_ steps: [Double], as name: String) throws {
+        let cell = CGSize(width: bounds.width / 2 + 10, height: bounds.height / 2 + 10)
+        let pictures = try steps.map { try picture(progress: $0).image }
+        try save(
+            Self.draw(size: CGSize(width: cell.width * CGFloat(steps.count), height: cell.height)) { context in
+                context.setFillColor(CGColor(gray: 0.6, alpha: 1))
+                context.fill(CGRect(x: 0, y: 0, width: cell.width * CGFloat(steps.count), height: cell.height))
+                for (index, picture) in pictures.enumerated() {
+                    context.draw(picture, in: CGRect(
+                        x: CGFloat(index) * cell.width + 5, y: 5, width: cell.width - 10, height: cell.height - 10
+                    ))
+                }
+            }, as: name
+        )
+    }
+
     func save(_ image: CGImage, as name: String) throws {
         guard let folder = getenv("GALENE_OVERVIEW_SHEETS").map({ String(cString: $0) }) else { return }
         let url = URL(fileURLWithPath: folder).appendingPathComponent("\(name).png")
@@ -161,22 +244,20 @@ private final class MadeUpScreen {
         XCTAssertTrue(CGImageDestinationFinalize(file))
     }
 
-    private func handle(_ index: Int) -> WindowHandle {
-        handles[index]
-    }
-
-    private lazy var handles = windows.indices.map { WindowHandle(id: WindowToken(pid: 1, windowId: $0 + 1)) }
-
     private func makeLayout() -> OverviewLayout {
         var data: [WindowHandle: OverviewWindowLayoutData] = [:]
-        for (index, window) in windows.enumerated() {
-            var entry = OverviewWindowLayoutData(
-                token: handle(index).id, workspaceId: workspaceIds[1], title: "Window \(index + 1)", appName: "App",
-                appIcon: nil, frame: window.frame, floatingPreviewFrame: window.floats ? window.frame : nil
-            )
-            entry.stackOrder = index + 1
-            entry.cornerRadius = 0
-            data[handle(index)] = entry
+        for (workspace, windows) in workspaces.enumerated() {
+            for (index, window) in windows.enumerated() {
+                let handle = handles[workspace][index]
+                var entry = OverviewWindowLayoutData(
+                    token: handle.id, workspaceId: workspaceIds[workspace], title: "Window \(index + 1)",
+                    appName: "App", appIcon: nil, frame: window.frame,
+                    floatingPreviewFrame: window.floats ? window.frame : nil
+                )
+                entry.stackOrder = index + 1
+                entry.cornerRadius = 0
+                data[handle] = entry
+            }
         }
         var layout = OverviewLayoutCalculator(screenFrame: bounds, scale: 1).calculateLayout(
             workspaces: workspaceIds.enumerated().map {
@@ -184,6 +265,13 @@ private final class MadeUpScreen {
             },
             windows: data, searchQuery: ""
         )
+        layout.replaceWorkspaceSections(layout.workspaceSections.map { section in
+            var section = section
+            for index in section.windows.indices {
+                section.windows[index].isTiled = data[section.windows[index].handle]?.floatingPreviewFrame == nil
+            }
+            return section
+        })
         layout.scrollOffset = -180
         layout.anchor(to: workspaceIds[1])
         return layout
