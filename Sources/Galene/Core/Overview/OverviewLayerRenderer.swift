@@ -158,7 +158,7 @@ final class OverviewLayerRenderer {
         state: OverviewRenderState,
         completion: OverviewAnimationCompletion
     ) {
-        gripStage(for: layout)
+        gripStage(for: layout, steering: transition)
         reflowTransition = nil
         reflowArrivals.removeAll(keepingCapacity: true)
         OverviewLayerMotion.remove(from: content)
@@ -214,7 +214,7 @@ final class OverviewLayerRenderer {
             ? ribbonMotionLayers.map { OverviewLayerMotion($0) }
             : (reflowTransition == nil ? [] : [OverviewLayerMotion(content)])
         let steers = !replacing && hasNewAim(layout, state: state)
-        if steers { gripStage(for: layout) }
+        if steers { gripStage(for: layout, steering: activeTransition) }
         aimStage(at: layout, state: state)
         let visible = visibleContentRect(for: layout, state: state)
         OverviewRenderer.withoutAnimation {

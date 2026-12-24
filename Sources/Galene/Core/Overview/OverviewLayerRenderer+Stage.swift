@@ -19,7 +19,7 @@ extension OverviewLayerRenderer {
     }
 
     var displayedStage: SpatialCameraTransform {
-        stageCamera.transform(at: displayedProgress)
+        stageCamera.transform(at: displayedProgress, CACurrentMediaTime())
     }
 
     var displayedProgress: Double {
@@ -37,11 +37,13 @@ extension OverviewLayerRenderer {
         return displayedStage.project(rect: frame.offsetBy(dx: displayed.minX, dy: displayed.minY))
     }
 
-    func gripStage(for layout: OverviewLayout) {
+    func gripStage(for layout: OverviewLayout, steering transition: OverviewNativeTransition? = nil) {
         let shown = OverviewLayerMotion.displayedFrame(of: content).origin
+        let start = max(CACurrentMediaTime(), transition?.startTime ?? 0)
         let grip = OverviewStageCamera.Grip(
             progress: displayedProgress,
-            transform: displayedStage.movingContent(by: CGPoint(x: shown.x, y: shown.y + layout.scrollOffset))
+            transform: displayedStage.movingContent(by: CGPoint(x: shown.x, y: shown.y + layout.scrollOffset)),
+            steering: transition.map { start ... max(start, $0.lastFullPicture) }
         )
         stageCamera.grip = grip
     }
@@ -75,10 +77,17 @@ extension OverviewLayerRenderer {
     }
 
     func moveStage(_ transition: OverviewNativeTransition) {
-        let course = stageCamera.course(from: transition.from, to: transition.target)
+        let transform = { [stageCamera] (progress: Double, time: CFTimeInterval) in
+            NSValue(caTransform3D: stageCamera.transform(at: progress, time).caTransform3D)
+        }
+        guard stageCamera.isOnItsLine else {
+            let movement = transition.makeSampledMovement(from: CACurrentMediaTime(), transform)
+            add(movement, forKey: Self.stageKey, to: stage)
+            return
+        }
         let movement = transition.makeAnimation(keyPath: "transform")
-        movement.fromValue = NSValue(caTransform3D: course.start.caTransform3D)
-        movement.toValue = NSValue(caTransform3D: course.end.caTransform3D)
+        movement.fromValue = transform(transition.from, .infinity)
+        movement.toValue = transform(transition.target, .infinity)
         add(movement, forKey: Self.stageKey, to: stage)
     }
 

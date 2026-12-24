@@ -1,15 +1,18 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 
-import CoreGraphics
+import QuartzCore
 
 struct OverviewStageCamera: Equatable {
     struct Grip: Equatable {
         let progress: Double
         let transform: SpatialCameraTransform
+        var steering: ClosedRange<CFTimeInterval>?
     }
 
     static let still = OverviewStageCamera(rest: .identity)
+    private static let scaleTolerance: CGFloat = 0.0002
+    private static let positionTolerance: CGFloat = 0.25
     static let labelStartProgress = 0.75
 
     let rest: SpatialCameraTransform
@@ -28,22 +31,40 @@ struct OverviewStageCamera: Equatable {
         )
     }
 
-    func transform(at progress: Double) -> SpatialCameraTransform {
+    func transform(at progress: Double, _ time: CFTimeInterval = .infinity) -> SpatialCameraTransform {
         guard let grip else { return Self.blend(rest, .identity, progress) }
+        if let steering = grip.steering { return steered(from: grip, during: steering, at: progress, time) }
         if grip.progress >= 1 || (progress < grip.progress && grip.progress > 0) {
             return Self.blend(rest, grip.transform, progress / grip.progress)
         }
         return Self.blend(grip.transform, .identity, (progress - grip.progress) / (1 - grip.progress))
     }
 
-    func course(
-        from progress: Double,
-        to target: Double
-    ) -> (start: SpatialCameraTransform, end: SpatialCameraTransform) {
-        let end = target > 0 ? .identity : rest
-        guard let grip, grip.progress != target else { return (transform(at: progress), end) }
-        let fraction = (progress - grip.progress) / (target - grip.progress)
-        return (Self.blend(grip.transform, end, fraction), end)
+    var isOnItsLine: Bool {
+        guard let grip else { return true }
+        let planned = Self.blend(rest, .identity, grip.progress)
+        return abs(grip.transform.scale - planned.scale) < Self.scaleTolerance
+            && abs(grip.transform.translation.x - planned.translation.x) < Self.positionTolerance
+            && abs(grip.transform.translation.y - planned.translation.y) < Self.positionTolerance
+    }
+
+    private func steered(
+        from grip: Grip,
+        during time: ClosedRange<CFTimeInterval>,
+        at progress: Double,
+        _ now: CFTimeInterval
+    ) -> SpatialCameraTransform {
+        let planned = Self.blend(rest, .identity, progress)
+        let start = Self.blend(rest, .identity, grip.progress)
+        let passed = ((now - time.lowerBound) / max(time.upperBound - time.lowerBound, .ulpOfOne)).clamped(to: 0 ... 1)
+        let remaining = CGFloat(1 - passed * passed * (3 - 2 * passed))
+        return SpatialCameraTransform(
+            scale: planned.scale + (grip.transform.scale - start.scale) * remaining,
+            translation: CGPoint(
+                x: planned.translation.x + (grip.transform.translation.x - start.translation.x) * remaining,
+                y: planned.translation.y + (grip.transform.translation.y - start.translation.y) * remaining
+            )
+        )
     }
 
     static func labelOpacity(at progress: Double) -> Double {

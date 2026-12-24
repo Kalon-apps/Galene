@@ -108,9 +108,10 @@ final class OverviewZoomPictureTests: XCTestCase {
             screen.scroll(by: 70, during: transition)
             let after = try XCTUnwrap(screen.shownFrame(of: window, in: 1))
             XCTAssertEqual(after.minY, before.minY, accuracy: 8, "\(target)")
+            let time = transition.startTime + 0.08
             let moving = try screen.picture(elapsed: 0.08, of: transition)
             let red = try XCTUnwrap(moving.extent(of: try XCTUnwrap(screen.workspaces[1][0].color)))
-            let expected = screen.frame(of: window, in: 1, progress: transition.value(at: transition.startTime + 0.08))
+            let expected = screen.frame(of: window, in: 1, progress: transition.value(at: time), time)
             XCTAssertEqual(red.minX, expected.minX, accuracy: 2, "\(target)")
             XCTAssertEqual(red.minY, expected.minY, accuracy: 2, "\(target)")
             XCTAssertEqual(red.maxY, expected.maxY, accuracy: 2, "\(target)")
@@ -119,6 +120,25 @@ final class OverviewZoomPictureTests: XCTestCase {
                 elapsed: transition.duration - OverviewNativeTransition.closeRevealDuration - 0.001, of: transition
             )
             XCTAssertLessThan(last.averageDifference(from: try screen.itself()), 3)
+        }
+    }
+
+    func testAFlickAimedAnewNeverThrowsThePicture() throws {
+        let distance: CGFloat = 40
+        for ago in stride(from: 0.036, through: 0.084, by: 0.004) {
+            let screen = try MadeUpScreen()
+            let transition = try screen.start(from: 0.8, to: 1, ago: ago, velocity: 9)
+            let window = screen.workspaces[1][1]
+            screen.scroll(by: distance, during: transition)
+            let opened = screen.frame(of: window.frame, in: 1, progress: 1)
+            let landing = try XCTUnwrap(OverviewStageCamera(landing: screen.landing, screen: screen.bounds))
+            for elapsed in stride(from: ago + 0.004, to: transition.duration, by: 0.02) {
+                let progress = transition.value(at: transition.startTime + elapsed)
+                let planned = landing.transform(at: progress).project(rect: opened)
+                let found = try screen.picture(elapsed: elapsed, of: transition).extent(of: try XCTUnwrap(window.color))
+                let shown = try XCTUnwrap(found, "\(ago) \(elapsed)")
+                XCTAssertLessThan(abs(shown.maxY - planned.maxY), distance + 3, "\(ago) \(elapsed)")
+            }
         }
     }
 
@@ -285,20 +305,23 @@ private final class MadeUpScreen {
         renderer.updatePresentation(layout, state: state(transition.target))
     }
 
-    func frame(of window: CGRect, in workspace: Int, progress: Double) -> CGRect {
+    func frame(of window: CGRect, in workspace: Int, progress: Double, _ time: Double = .infinity) -> CGRect {
         let section = layout.workspaceSections[workspace]
         let scale = section.contentScale
-        return renderer.stageCamera.transform(at: progress).project(rect: CGRect(
+        return renderer.stageCamera.transform(at: progress, time).project(rect: CGRect(
             x: section.visibleFrame.minX + window.minX * scale,
             y: section.visibleFrame.minY + window.minY * scale - layout.scrollOffset,
             width: window.width * scale, height: window.height * scale
         ))
     }
 
-    func start(from: Double, to target: Double, ago: Double = 0) throws -> OverviewNativeTransition {
+    func start(
+        from: Double, to target: Double, ago: Double = 0, velocity: Double = 0
+    ) throws -> OverviewNativeTransition {
         renderer.updatePresentation(layout, state: state(from))
         let transition = OverviewNativeTransition(
-            generation: 1, startTime: CACurrentMediaTime() - ago, from: from, to: target
+            generation: 1, startTime: CACurrentMediaTime() - ago, from: from, to: target,
+            initialVelocity: velocity
         )
         let unused = OverviewAnimationCompletion(animator: nil, displayId: 1, generation: 1)
         renderer.installAnimation(transition, layout: layout, state: state(target), completion: unused)

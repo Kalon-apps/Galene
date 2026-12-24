@@ -57,6 +57,32 @@ final class OverviewStageCameraTests: XCTestCase {
         assertFrame(camera.transform(at: 1).project(rect: landing), landing)
     }
 
+    func testANewAimIsReachedWithoutEverGoingFartherThanItWasOff() throws {
+        let plain = try XCTUnwrap(OverviewStageCamera(landing: landing, screen: screen))
+        for (from, target, speed) in [(0.8, 1.0, 3.0), (0.7, 1, 9), (0.95, 1, 9), (0.95, 1, -4), (0.2, 0, -9)] {
+            let transition = OverviewNativeTransition(
+                generation: 1, startTime: 0, from: from, to: target, initialVelocity: speed,
+                response: OverviewNativeTransition.compressedResponse(forReleaseVelocity: speed)
+            )
+            for aimed in stride(from: 0, to: transition.duration, by: 0.001) {
+                let progress = transition.value(at: aimed)
+                var camera = plain
+                let shown = plain.transform(at: progress).movingContent(by: CGPoint(x: 0, y: 40))
+                camera.grip = .init(progress: progress, transform: shown, steering: aimed ... transition.duration)
+                XCTAssertEqual(
+                    camera.transform(at: progress, aimed).translation.y, shown.translation.y, accuracy: 1e-6
+                )
+                let off = abs(shown.translation.y - plain.transform(at: progress).translation.y)
+                for later in stride(from: aimed, through: transition.duration, by: 0.001) {
+                    let now = transition.value(at: later)
+                    let away = abs(camera.transform(at: now, later).translation.y - plain.transform(at: now).translation.y)
+                    guard away <= off + 1e-9 else { return XCTFail("\(from) \(speed) \(aimed) \(later) \(away)") }
+                }
+                XCTAssertEqual(camera.transform(at: target), plain.transform(at: target))
+            }
+        }
+    }
+
     func testAGripOnTheStraightLineChangesNothing() throws {
         let plain = try XCTUnwrap(OverviewStageCamera(landing: landing, screen: screen))
         for grip in [0.001, 0.4, 0.999, 1] {

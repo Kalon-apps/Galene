@@ -8,6 +8,7 @@ struct OverviewNativeTransition {
     static let closedProgress = 0.001
     static let closeRevealDuration: CFTimeInterval = 0.03
     private static let fadeSamples = 24
+    private static let movementSampleTime: CFTimeInterval = 1.0 / 240
     static let settleTimeResolution: CFTimeInterval = 0.001
     private static let rubberBandCoefficient = 0.55
     private static let rubberBandDimension = 0.30
@@ -23,6 +24,10 @@ struct OverviewNativeTransition {
     let response: Double
     let duration: CFTimeInterval
     private let spring: CriticalSpring
+
+    var lastFullPicture: CFTimeInterval {
+        startTime + duration - (target == 0 ? Self.closeRevealDuration : 0)
+    }
 
     private var normalizedVelocity: Double {
         target == from ? 0 : initialVelocity / (target - from)
@@ -70,6 +75,22 @@ struct OverviewNativeTransition {
         animation.keyPath = keyPath
         animation.beginTime = startTime
         animation.duration = duration
+        return animation
+    }
+
+    func makeSampledMovement(
+        from start: CFTimeInterval,
+        _ transform: (Double, CFTimeInterval) -> NSValue
+    ) -> CAKeyframeAnimation {
+        let animation = CAKeyframeAnimation(keyPath: "transform")
+        let remaining = max(startTime + duration - start, Self.settleTimeResolution)
+        let samples = max(1, Int((remaining / Self.movementSampleTime).rounded(.up)))
+        animation.values = (0 ... samples).map {
+            let time = start + remaining * Double($0) / Double(samples)
+            return $0 == samples ? transform(target, .infinity) : transform(value(at: time), time)
+        }
+        animation.beginTime = start
+        animation.duration = remaining
         return animation
     }
 
