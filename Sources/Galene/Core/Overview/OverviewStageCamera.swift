@@ -36,6 +36,16 @@ struct OverviewStageCamera: Equatable {
         return Self.blend(grip.transform, .identity, (progress - grip.progress) / (1 - grip.progress))
     }
 
+    func course(
+        from progress: Double,
+        to target: Double
+    ) -> (start: SpatialCameraTransform, end: SpatialCameraTransform) {
+        let end = target > 0 ? .identity : rest
+        guard let grip, grip.progress != target else { return (transform(at: progress), end) }
+        let fraction = (progress - grip.progress) / (target - grip.progress)
+        return (Self.blend(grip.transform, end, fraction), end)
+    }
+
     static func labelOpacity(at progress: Double) -> Double {
         ((progress - labelStartProgress) / (1 - labelStartProgress)).clamped(to: 0 ... 1)
     }

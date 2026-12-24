@@ -213,6 +213,8 @@ final class OverviewLayerRenderer {
         let motion = activeTransition != nil
             ? ribbonMotionLayers.map { OverviewLayerMotion($0) }
             : (reflowTransition == nil ? [] : [OverviewLayerMotion(content)])
+        let steers = !replacing && hasNewAim(layout, state: state)
+        if steers { gripStage(for: layout) }
         aimStage(at: layout, state: state)
         let visible = visibleContentRect(for: layout, state: state)
         OverviewRenderer.withoutAnimation {
@@ -223,6 +225,7 @@ final class OverviewLayerRenderer {
             groundLayer?.backgroundColor = state.palette.backdrop.copy(alpha: 1)
             content.frame = root.bounds.offsetBy(dx: 0, dy: -layout.scrollOffset)
             presentStage(layout, state: state)
+            if steers, let activeTransition { moveStage(activeTransition) }
             if state.progress < 1 { caret.removeAnimation(forKey: "blink") }
             for section in layout.workspaceSections {
                 chromeSections[section.workspaceId]?.isHidden = activeTransition == nil && !OverviewRenderGeometry

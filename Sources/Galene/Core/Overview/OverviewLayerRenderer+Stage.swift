@@ -46,12 +46,22 @@ extension OverviewLayerRenderer {
         stageCamera.grip = grip
     }
 
-    func aimStage(at layout: OverviewLayout, state: OverviewRenderState) {
-        let grip = activeTransition == nil && (state.progress == 0 || state.progress == 1) ? nil : stageCamera.grip
+    func hasNewAim(_ layout: OverviewLayout, state: OverviewRenderState) -> Bool {
+        guard let activeTransition, displayedProgress != activeTransition.target else { return false }
+        return content.frame.minY != root.bounds.minY - layout.scrollOffset
+            || stageCamera.rest != camera(for: layout, state: state).rest
+    }
+
+    private func camera(for layout: OverviewLayout, state: OverviewRenderState) -> OverviewStageCamera {
         let landing = state.animation == .zoom ? layout.anchorSection?.visibleFrame : nil
-        stageCamera = landing.flatMap {
+        return landing.flatMap {
             OverviewStageCamera(landing: $0.offsetBy(dx: 0, dy: -layout.scrollOffset), screen: state.bounds)
         } ?? .still
+    }
+
+    func aimStage(at layout: OverviewLayout, state: OverviewRenderState) {
+        let grip = activeTransition == nil && (state.progress == 0 || state.progress == 1) ? nil : stageCamera.grip
+        stageCamera = camera(for: layout, state: state)
         stageCamera.grip = stageCamera.rest == .identity ? nil : grip
     }
 
@@ -64,11 +74,16 @@ extension OverviewLayerRenderer {
         }
     }
 
-    func animateStage(_ transition: OverviewNativeTransition, layout: OverviewLayout, state: OverviewRenderState) {
+    func moveStage(_ transition: OverviewNativeTransition) {
+        let course = stageCamera.course(from: transition.from, to: transition.target)
         let movement = transition.makeAnimation(keyPath: "transform")
-        movement.fromValue = NSValue(caTransform3D: stageCamera.transform(at: transition.from).caTransform3D)
-        movement.toValue = NSValue(caTransform3D: stageCamera.transform(at: transition.target).caTransform3D)
+        movement.fromValue = NSValue(caTransform3D: course.start.caTransform3D)
+        movement.toValue = NSValue(caTransform3D: course.end.caTransform3D)
         add(movement, forKey: Self.stageKey, to: stage)
+    }
+
+    func animateStage(_ transition: OverviewNativeTransition, layout: OverviewLayout, state: OverviewRenderState) {
+        moveStage(transition)
         for layer in labelLayers { add(transition.makeLabelFade(state.animation), forKey: Self.fadeKey, to: layer) }
         for layer in surfaceLayers {
             let fade = transition.makeSurfaceFade(state.animation, revealsScreen: !holdsCover)

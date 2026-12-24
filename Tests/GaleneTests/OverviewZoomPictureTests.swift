@@ -99,6 +99,29 @@ final class OverviewZoomPictureTests: XCTestCase {
         }
     }
 
+    func testTheMovementEndsAtTheRightPlaceWhenTheContentScrollsOnTheWay() throws {
+        for target in [0.0, 1] {
+            let screen = try MadeUpScreen()
+            let transition = try screen.start(from: 1 - target, to: target, ago: 0.05)
+            let window = screen.workspaces[1][0].frame
+            let before = try XCTUnwrap(screen.shownFrame(of: window, in: 1))
+            screen.scroll(by: 70, during: transition)
+            let after = try XCTUnwrap(screen.shownFrame(of: window, in: 1))
+            XCTAssertEqual(after.minY, before.minY, accuracy: 8, "\(target)")
+            let moving = try screen.picture(elapsed: 0.08, of: transition)
+            let red = try XCTUnwrap(moving.extent(of: try XCTUnwrap(screen.workspaces[1][0].color)))
+            let expected = screen.frame(of: window, in: 1, progress: transition.value(at: transition.startTime + 0.08))
+            XCTAssertEqual(red.minX, expected.minX, accuracy: 2, "\(target)")
+            XCTAssertEqual(red.minY, expected.minY, accuracy: 2, "\(target)")
+            XCTAssertEqual(red.maxY, expected.maxY, accuracy: 2, "\(target)")
+            guard target == 0 else { continue }
+            let last = try screen.picture(
+                elapsed: transition.duration - OverviewNativeTransition.closeRevealDuration - 0.001, of: transition
+            )
+            XCTAssertLessThan(last.averageDifference(from: try screen.itself()), 3)
+        }
+    }
+
     func testClosingEndsOnTheScreenAndThenRevealsIt() throws {
         let screen = try MadeUpScreen()
         let transition = try screen.start(from: 1, to: 0)
@@ -256,10 +279,26 @@ private final class MadeUpScreen {
         return try offscreen.picture(at: CACurrentMediaTime())
     }
 
-    func start(from: Double, to target: Double) throws -> OverviewNativeTransition {
+    func scroll(by distance: CGFloat, during transition: OverviewNativeTransition) {
+        layout.scrollOffset += distance
+        renderer.updateLayout(layout, state: state(transition.target), caretAnimated: false)
+        renderer.updatePresentation(layout, state: state(transition.target))
+    }
+
+    func frame(of window: CGRect, in workspace: Int, progress: Double) -> CGRect {
+        let section = layout.workspaceSections[workspace]
+        let scale = section.contentScale
+        return renderer.stageCamera.transform(at: progress).project(rect: CGRect(
+            x: section.visibleFrame.minX + window.minX * scale,
+            y: section.visibleFrame.minY + window.minY * scale - layout.scrollOffset,
+            width: window.width * scale, height: window.height * scale
+        ))
+    }
+
+    func start(from: Double, to target: Double, ago: Double = 0) throws -> OverviewNativeTransition {
         renderer.updatePresentation(layout, state: state(from))
         let transition = OverviewNativeTransition(
-            generation: 1, startTime: CACurrentMediaTime(), from: from, to: target
+            generation: 1, startTime: CACurrentMediaTime() - ago, from: from, to: target
         )
         let unused = OverviewAnimationCompletion(animator: nil, displayId: 1, generation: 1)
         renderer.installAnimation(transition, layout: layout, state: state(target), completion: unused)
