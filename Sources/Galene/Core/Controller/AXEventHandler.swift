@@ -395,10 +395,6 @@ extension AXEventHandler {
         pendingManagedReplacementBursts[key] = burst
         holdSameAppCloseProbe(matchingFocusedToken: candidate.token)
         finishManagedReplacementEnqueue(burst, key: key, resetExistingDeadline: isNewBurst)
-        // The user closed it, so no other window will take its place: nothing to wait for.
-        if controller?.windowCloser.wasAskedToClose(candidate.token.windowId) == true {
-            flushManagedReplacementBurst(for: key)
-        }
     }
 
     func flushManagedReplacementBurstIfUnambiguouslyMatched(for key: ManagedReplacementKey) -> Bool {

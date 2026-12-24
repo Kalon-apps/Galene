@@ -43,7 +43,6 @@ final class WindowCloser {
 
     private let system: System
     private(set) var running: [pid_t: Task<Void, Never>] = [:]
-    private var lastAsked: Int?
 
     init(system: System) {
         self.system = system
@@ -64,12 +63,7 @@ final class WindowCloser {
         return open.count == 1 ? open.first : nil
     }
 
-    func wasAskedToClose(_ windowId: Int) -> Bool {
-        lastAsked == windowId
-    }
-
     func close(_ target: Target) -> Bool {
-        lastAsked = target.windowId
         // Before asking: a question it brings up at once is no other window.
         let others = system.openWindows(target.pid).subtracting([target.windowId].compactMap(\.self))
         let press = target.windowId == nil ? .noButton : system.pressClose(target)

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 
+import ApplicationServices
 import Foundation
 @testable import Galene
 import XCTest
@@ -51,6 +52,24 @@ final class StayOnWorkspaceTests: XCTestCase {
                 desk.macOSActivates(desk.elsewhere)
                 desk.assertStayedEmpty()
                 XCTAssertEqual(desk.askedToQuit, way == .optionQ ? [desk.front.pid] : [], "\(layout) \(way)")
+            }
+        }
+    }
+
+    /// An app may put another window in the place of a closed one, so Galene waits a moment, however it was closed.
+    func testEveryWayToCloseTheLastWindowWaitsAndStays() async throws {
+        for layout in layouts {
+            for way in Desk.Way.allCases {
+                for macOSIsFirst in [false, true] {
+                    let desk = try Desk(layout: layout)
+                    defer { desk.stop() }
+                    await desk.closeAndWait(desk.front, by: way) {
+                        if macOSIsFirst { desk.macOSActivates(desk.elsewhere) }
+                    }
+                    if !macOSIsFirst { desk.macOSActivates(desk.elsewhere) }
+                    desk.assertStayedEmpty()
+                    XCTAssertEqual(desk.askedToQuit, way == .optionQ ? [desk.front.pid] : [], "\(layout) \(way)")
+                }
             }
         }
     }
@@ -228,7 +247,7 @@ final class StayOnWorkspaceTests: XCTestCase {
         }
 
         /// Option+Q runs Galene's own command, which also ends the app. The other two close only the window.
-        func close(_ token: WindowToken, by way: Way) async {
+        private func askToClose(_ token: WindowToken, by way: Way) {
             switch way {
             case .commandW: break
             case .redButton: controller.axEventHandler.noteMouseFocusIntent(token: token)
@@ -236,7 +255,11 @@ final class StayOnWorkspaceTests: XCTestCase {
                 controller.frontAppProvider = { (token.pid, nil) }
                 controller.windowCloser = WindowCloser(system: .init(
                     pressClose: { _ in .pressed },
-                    openWindows: { [weak self] _ in self?.gone.contains(token) == true ? [] : [token.windowId] },
+                    openWindows: { [weak self] pid in
+                        guard let self else { return [] }
+                        let known = controller.workspaceManager.entries(forPid: pid).map(\.windowId)
+                        return Set(known).union(gone.contains(token) ? [] : [token.windowId])
+                    },
                     answers: { _ in true },
                     askToQuit: { [weak self] in self?.askedToQuit.append($0) },
                     force: { _ in XCTFail("nothing is stuck") },
@@ -245,10 +268,43 @@ final class StayOnWorkspaceTests: XCTestCase {
                 ))
                 XCTAssertEqual(controller.closeFocusedWindow(), .executed)
             }
-            close(token)
+        }
+
+        private func finishClosing(_ token: WindowToken, by way: Way) async {
             guard way == .optionQ else { return }
             await controller.windowCloser.running[token.pid]?.value
             quit(token)
+        }
+
+        func close(_ token: WindowToken, by way: Way) async {
+            askToClose(token, by: way)
+            close(token)
+            await finishClosing(token, by: way)
+        }
+
+        /// As with a real window: macOS reports it gone, and Galene keeps its place until the wait is over.
+        func closeAndWait(_ token: WindowToken, by way: Way, meanwhile: () -> Void) async {
+            let manager = controller.workspaceManager
+            manager.setManagedReplacementMetadata(
+                ManagedReplacementMetadata(
+                    bundleId: "dev.galene.tests.stay", workspaceId: shown, mode: .tiling,
+                    role: kAXWindowRole as String, subrole: kAXStandardWindowSubrole as String, title: "front",
+                    windowLevel: 0, parentWindowId: nil, frame: CGRect(x: 0, y: 0, width: 1440, height: 860)
+                ),
+                for: token
+            )
+            askToClose(token, by: way)
+            gone.insert(token)
+            controller.axEventHandler.handleCGSEvent(.closed(windowId: UInt32(token.windowId)))
+            await controller.axEventHandler.lifecycleQueries.task?.value
+            XCTAssertNotNil(manager.entry(for: token), "\(way) must wait like every other way")
+            XCTAssertTrue(askedToQuit.isEmpty)
+            meanwhile()
+            await controller.axEventHandler.awaitPendingManagedReplacementBursts(for: [token.pid])
+            now += 0.15
+            XCTAssertNil(manager.entry(for: token), "\(way)")
+            drain()
+            await finishClosing(token, by: way)
         }
 
         func macOSActivates(_ token: WindowToken) {
