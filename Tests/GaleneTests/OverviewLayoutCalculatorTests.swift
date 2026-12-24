@@ -20,7 +20,7 @@ final class OverviewLayoutCalculatorTests: XCTestCase {
                 let layout = OverviewLayoutCalculator(
                     screenFrame: viewport,
                     scale: scale,
-                    topSafeAreaInset: safeAreaInset
+                    reserved: .init(top: safeAreaInset)
                 ).calculateLayout(workspaces: [workspace], windows: [:], searchQuery: query)
                 let section = try XCTUnwrap(layout.workspaceSections.first)
 
@@ -37,6 +37,37 @@ final class OverviewLayoutCalculatorTests: XCTestCase {
                 )
             }
         }
+    }
+
+    func testNothingLiesUnderADockAtTheEdgesOnceItIsScrolledTo() throws {
+        let screen = CGRect(x: 0, y: 0, width: 1512, height: 982)
+        let workspaces = (1 ... 6).map { OverviewWorkspaceLayoutItem(id: UUID(), name: "\($0)", isActive: $0 == 1) }
+        let reserved = OverviewReservedEdges(left: 70, bottom: 90, right: 30)
+        let layout = OverviewLayoutCalculator(screenFrame: screen, scale: 1, reserved: reserved).calculateLayout(
+            workspaces: workspaces, windows: [:], searchQuery: "", monitorId: .init(displayId: 1)
+        )
+        let lowest = OverviewLayoutCalculator.scrollOffsetBounds(layout: layout, screenFrame: screen).lowerBound
+        let target = try XCTUnwrap(layout.newWorkspaceTarget).frame.offsetBy(dx: 0, dy: -lowest)
+        XCTAssertGreaterThanOrEqual(target.minY, screen.minY + reserved.bottom)
+        for section in layout.workspaceSections {
+            XCTAssertGreaterThanOrEqual(section.labelFrame.minX, reserved.left)
+            XCTAssertLessThanOrEqual(section.ribbonFrame.maxX, screen.maxX - reserved.right)
+        }
+        let last = try XCTUnwrap(layout.workspaceSections.last).visibleFrame
+        let offset = OverviewLayoutCalculator.scrollOffsetRevealing(
+            targetFrame: last, currentOffset: 0, layout: layout, screenFrame: screen
+        )
+        XCTAssertGreaterThanOrEqual(last.minY - offset, screen.minY + reserved.bottom)
+    }
+
+    func testGapsAroundTheWindowsLeaveTheOverviewAsItWas() {
+        let frame = CGRect(x: 0, y: 0, width: 1728, height: 1117)
+        let monitor = Monitor(
+            id: .init(displayId: 1), displayId: 1, frame: frame, visibleFrame: frame,
+            hasNotch: true, notchHeight: 32, name: "Gaps"
+        )
+        let working = CGRect(x: 14, y: 8, width: 1699, height: 1071)
+        XCTAssertEqual(OverviewReservedEdges(for: monitor, working: working), .init(top: 32))
     }
 
     func testProjectionUsesEachMonitorsNotchHeightForSearchPosition() throws {

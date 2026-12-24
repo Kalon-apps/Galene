@@ -172,6 +172,7 @@ struct OverviewLayout {
 
     private(set) var workspaceSections: [OverviewWorkspaceSection]
     private(set) var anchorWorkspaceId: WorkspaceDescriptor.ID?
+    var reservedBottom: CGFloat = 0
 
     var searchBarFrame: CGRect
     var viewportFrame: CGRect

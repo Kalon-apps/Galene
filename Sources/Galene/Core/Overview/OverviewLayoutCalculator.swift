@@ -53,8 +53,8 @@ struct OverviewLayoutCalculator {
     private let geometry: OverviewLayoutGeometry
     private let scale: CGFloat
 
-    init(screenFrame: CGRect, scale: CGFloat, topSafeAreaInset: CGFloat = 0) {
-        geometry = OverviewLayoutGeometry(screenFrame: screenFrame, scale: scale, topSafeAreaInset: topSafeAreaInset)
+    init(screenFrame: CGRect, scale: CGFloat, reserved: OverviewReservedEdges = .init()) {
+        geometry = OverviewLayoutGeometry(screenFrame: screenFrame, scale: scale, reserved: reserved)
         self.scale = scale
     }
 
@@ -84,6 +84,7 @@ struct OverviewLayoutCalculator {
         layout.scale = scale
         layout.searchBarFrame = context.searchBarFrame
         layout.viewportFrame = context.screenFrame
+        layout.reservedBottom = context.reserved.bottom
 
         let windowsByWorkspace = Self.indexWindows(windows, workspaceCount: workspaces.count)
 
@@ -206,9 +207,9 @@ struct OverviewLayoutCalculator {
         let offset = scrollOffset ?? layout.scrollOffset
         return CGRect(
             x: screenFrame.minX,
-            y: screenFrame.minY + offset,
+            y: screenFrame.minY + layout.reservedBottom + offset,
             width: screenFrame.width,
-            height: max(0, contentTop - screenFrame.minY)
+            height: max(0, contentTop - screenFrame.minY - layout.reservedBottom)
         )
     }
 

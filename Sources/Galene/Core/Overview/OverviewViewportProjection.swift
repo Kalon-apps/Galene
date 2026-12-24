@@ -158,9 +158,7 @@ final class OverviewViewportProjection {
         let layout = OverviewLayoutCalculator(
             screenFrame: viewportFrame,
             scale: scale,
-            topSafeAreaInset: max(monitor.notchHeight, wmController.map {
-                monitor.frame.maxY - $0.insetWorkingFrame(for: monitor).maxY - OverviewLayoutMetrics.searchBarPadding
-            } ?? 0)
+            reserved: OverviewReservedEdges(for: monitor, working: wmController?.insetWorkingFrame(for: monitor))
         ).calculateLayout(
             workspaces: workspaces,
             windows: localizedWindowData,

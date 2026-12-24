@@ -4,9 +4,34 @@
 import AppKit
 import Foundation
 
+struct OverviewReservedEdges: Equatable {
+    var top: CGFloat = 0
+    var left: CGFloat = 0
+    var bottom: CGFloat = 0
+    var right: CGFloat = 0
+
+    @MainActor
+    init(for monitor: Monitor, working: CGRect?) {
+        top = monitor.notchHeight
+        guard let working else { return }
+        top = max(top, monitor.frame.maxY - working.maxY - OverviewLayoutMetrics.searchBarPadding)
+        left = max(0, working.minX - monitor.frame.minX - OverviewLayoutMetrics.windowPadding)
+        bottom = max(0, working.minY - monitor.frame.minY - OverviewLayoutMetrics.contentBottomPadding)
+        right = max(0, monitor.frame.maxX - working.maxX - OverviewLayoutMetrics.windowPadding)
+    }
+
+    init(top: CGFloat = 0, left: CGFloat = 0, bottom: CGFloat = 0, right: CGFloat = 0) {
+        self.top = top
+        self.left = left
+        self.bottom = bottom
+        self.right = right
+    }
+}
+
 @MainActor
 struct OverviewLayoutGeometry {
     let screenFrame: CGRect
+    let reserved: OverviewReservedEdges
     let metricsScale: CGFloat
     let availableWidth: CGFloat
     let searchBarFrame: CGRect
@@ -19,7 +44,7 @@ struct OverviewLayoutGeometry {
     let contentTopPadding: CGFloat
     let contentBottomPadding: CGFloat
 
-    init(screenFrame: CGRect, scale: CGFloat, topSafeAreaInset: CGFloat = 0) {
+    init(screenFrame: CGRect, scale: CGFloat, reserved: OverviewReservedEdges = .init()) {
         let metricsScale = OverviewLayoutCalculator.clampedScale(scale)
         let scaledSearchBarHeight = max(36, OverviewLayoutMetrics.searchBarHeight * metricsScale)
         let scaledSearchBarPadding = OverviewLayoutMetrics.searchBarPadding * metricsScale
@@ -27,7 +52,7 @@ struct OverviewLayoutGeometry {
             max(OverviewLayoutMetrics.searchBarMinimumWidth, OverviewLayoutMetrics.searchBarWidth * metricsScale),
             max(0, screenFrame.width - 32)
         )
-        let searchBarY = screenFrame.maxY - max(0, topSafeAreaInset) - scaledSearchBarHeight - scaledSearchBarPadding
+        let searchBarY = screenFrame.maxY - max(0, reserved.top) - scaledSearchBarHeight - scaledSearchBarPadding
         let searchBarFrame = CGRect(
             x: screenFrame.midX - searchBarWidth / 2,
             y: searchBarY,
@@ -36,9 +61,12 @@ struct OverviewLayoutGeometry {
         )
 
         let scaledWindowPadding = OverviewLayoutMetrics.windowPadding * metricsScale
-        let availableWidth = max(1, screenFrame.width - (scaledWindowPadding * 2))
+        let availableWidth = max(
+            1, screenFrame.width - (scaledWindowPadding * 2) - reserved.left - reserved.right
+        )
 
         self.screenFrame = screenFrame
+        self.reserved = reserved
         self.metricsScale = metricsScale
         self.availableWidth = availableWidth
         self.searchBarFrame = searchBarFrame
@@ -49,7 +77,7 @@ struct OverviewLayoutGeometry {
         stripScale = max(1, (searchBarY - screenFrame.minY - 56) * 0.5 * metricsScale) / max(screenFrame.height, 1)
         self.initialContentY = searchBarY - OverviewLayoutMetrics.contentTopPadding * metricsScale
         self.contentTopPadding = OverviewLayoutMetrics.contentTopPadding * metricsScale
-        self.contentBottomPadding = OverviewLayoutMetrics.contentBottomPadding * metricsScale
+        self.contentBottomPadding = OverviewLayoutMetrics.contentBottomPadding * metricsScale + reserved.bottom
     }
 
     var monitorLocalFrame: CGRect {
@@ -59,7 +87,7 @@ struct OverviewLayoutGeometry {
     func makeWorkspaceLabelFrame(currentY: inout CGFloat) -> CGRect {
         currentY -= scaledWorkspaceLabelHeight
         let frame = CGRect(
-            x: screenFrame.minX + scaledWindowPadding,
+            x: screenFrame.minX + scaledWindowPadding + reserved.left,
             y: currentY,
             width: availableWidth,
             height: scaledWorkspaceLabelHeight
@@ -80,7 +108,7 @@ struct OverviewLayoutGeometry {
 
     func ribbonFrame(for visibleFrame: CGRect) -> CGRect {
         CGRect(
-            x: screenFrame.minX + scaledWindowPadding,
+            x: screenFrame.minX + scaledWindowPadding + reserved.left,
             y: visibleFrame.minY,
             width: availableWidth,
             height: visibleFrame.height
