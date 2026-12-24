@@ -88,7 +88,6 @@ import QuartzCore
 
     private(set) lazy var niriHandler = NiriLayoutHandler(controller: controller)
     lazy var workspaceSwipe = WorkspaceSwipePresentation(refreshController: self)
-    lazy var openingStage = makeOpeningStage()
     private(set) lazy var dwindleHandler = DwindleLayoutHandler(controller: controller)
     private(set) lazy var diffExecutor = LayoutDiffExecutor(refreshController: self)
 
@@ -125,7 +124,6 @@ import QuartzCore
     func resetState() {
         retireSteamUpdaterWindow()
         workspaceSwipe.cancelAll(reason: "reset")
-        openingStage.cancel()
         let discardedScratchpadIndices = revealGroups.indices()
         layoutState.activeRefreshTask?.cancel()
         layoutState.activeRefreshTask = nil

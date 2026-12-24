@@ -382,7 +382,6 @@ extension AXEventHandler {
     func enqueueManagedReplacementDestroy(_ candidate: PreparedDestroy) {
         guard let policy = managedReplacementCorrelationPolicy(for: candidate.replacementMetadata) else { return }
         noteDeparture(of: candidate.token, from: candidate.workspaceId)
-        controller?.layoutRefreshController.windowIsGone(candidate.token)
         let key = ManagedReplacementKey(pid: candidate.token.pid, workspaceId: candidate.workspaceId)
         armManagedReplacementFocusTransaction(
             token: candidate.token,

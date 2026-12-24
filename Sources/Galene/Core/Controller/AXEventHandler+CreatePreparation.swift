@@ -347,7 +347,6 @@ extension AXEventHandler {
     private func rejectPreparedCreate(
         windowId: UInt32, token: WindowToken?, reason: WindowAdmissionRejectionReason
     ) {
-        controller?.layoutRefreshController.openingStage.cancel(windowId: Int(windowId))
         WindowAdmissionTrace.record(
             .init(
                 action: .admissionIgnored,

@@ -144,7 +144,6 @@ extension AXEventHandler {
     }
 
     func handleAppLaunched(pid: pid_t) {
-        controller?.layoutRefreshController.appIsStarting(pid: pid)
         controller?.layoutRefreshController.requestFullRescan(
             reason: .appLaunched,
             scope: .targeted(appPIDs: [pid], nativeSpaceIds: [])

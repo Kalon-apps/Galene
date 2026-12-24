@@ -31,16 +31,4 @@ extension SkyLight {
             return Self.firstCapturedImage(in: images)
         }
     }
-
-    /// Takes one picture of several windows together, as they lie on the screen; from any thread.
-    func screenCapture() -> (@Sendable ([UInt32]) -> CGImage?)? {
-        guard let capture = surfaces.captureWindowList else { return nil }
-        let connection = getMainConnectionID()
-        return { ids in
-            var ids = ids
-            guard let images = capture(connection, &ids, UInt32(ids.count), (1 << 11) | (1 << 8))?.takeRetainedValue()
-            else { return nil }
-            return Self.firstCapturedImage(in: images)
-        }
-    }
 }

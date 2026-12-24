@@ -264,7 +264,6 @@ extension AXEventHandler {
             rejectOwnedCreate(windowId)
             return
         }
-        if let windowInfo { controller?.layoutRefreshController.newWindowAppeared(windowInfo) }
         prepareAndTrackCreatedWindow(
             windowId: windowId, windowInfo: windowInfo,
             fallbackToken: fallbackToken, fallbackAXRef: fallbackAXRef,

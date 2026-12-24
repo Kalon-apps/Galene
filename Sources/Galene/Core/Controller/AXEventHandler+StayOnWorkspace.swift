@@ -38,7 +38,6 @@ struct WindowDepartures {
 
 extension AXEventHandler {
     func noteDeparture(of token: WindowToken, from workspaceId: WorkspaceDescriptor.ID) {
-        controller?.layoutRefreshController.openingStage.windowClosed(in: workspaceId)
         guard departures.latest?.token != token, let controller,
               isWorkspaceActive(workspaceId),
               controller.workspaceManager.focusSessionSnapshot.lastFocusedByWorkspace[workspaceId] == token
