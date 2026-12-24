@@ -10,11 +10,6 @@ struct DisplayCoverFit {
 }
 
 extension WMController {
-    func toggleFullScreenInWorkspace() -> ExternalCommandResult {
-        guard let token = focusedManagedTokenForCommand() else { return .notFound }
-        return toggleDisplayCover(of: token) ? .executed : .noChange
-    }
-
     @discardableResult
     func toggleDisplayCover(of token: WindowToken) -> Bool {
         guard let entry = workspaceManager.entry(for: token), canCoverDisplay(entry) else { return false }

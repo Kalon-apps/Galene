@@ -26,6 +26,7 @@ struct TapFilterSnapshot: Sendable {
 
     var activeCapture: Capture?
     var ownsRightResizePress = false
+    var replacesFullScreenButton = false
     var capturesNativeResizeBaseline = false
     var claimedOtherButtonMask: UInt32 = 0
     var scrollModifier: CGEventFlags = []

@@ -57,6 +57,7 @@ final class WMController {
     @ObservationIgnored var scriptModeObserver: ConfigScriptEventObservers?
     @ObservationIgnored var scriptLayoutObserver: ConfigScriptEventObservers?
     @ObservationIgnored var displayCoverFits: [WindowToken: DisplayCoverFit] = [:]
+    @ObservationIgnored var fullScreenButtonFrame: (AXUIElement) -> CGRect? = FullScreenButton.frame
     @ObservationIgnored var menuBarHidesItself: () -> Bool = {
         UserDefaults.standard.bool(forKey: "_HIHideMenuBar")
     }

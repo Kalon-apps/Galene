@@ -236,7 +236,7 @@ extension WMController {
             !$0.command.isPresentationLocal && settings.isCommandFeatureEnabled($0.command)
         }
         hotkeys.updateBindings(
-            enabledBindings,
+            addingNativeFullScreenKey(to: enabledBindings),
             systemHyperTrigger: settings.systemHyperTrigger,
             namedModes: resolved?.namedModes,
             force: force,

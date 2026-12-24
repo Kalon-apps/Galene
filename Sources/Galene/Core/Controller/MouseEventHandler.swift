@@ -320,8 +320,10 @@ extension MouseEventHandler {
             || tapInputs.consumeTrackpadScrollUntilAllTouchesLift
             || tapInputs.suppressTrackpadMomentumScroll
         let inputSuppressed = isInputSuppressed
+        let replacesFullScreenButton = controller?.settings.fullScreen.replacesNative == true
 
         inputTapThread.updateFilterSnapshot { snapshot in
+            snapshot.replacesFullScreenButton = replacesFullScreenButton
             snapshot.publishCapture(capturedButton)
             snapshot.leftMoveModifier = leftMoveModifier
             snapshot.rightResizeModifier = rightResizeModifier

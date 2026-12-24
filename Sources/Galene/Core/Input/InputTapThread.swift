@@ -9,6 +9,12 @@ private struct TouchCountProviderBox: Sendable {
     var provider: (@Sendable () -> Int)?
 }
 
+struct FullScreenButtonPress: Equatable, Sendable {
+    let token: WindowToken
+    let button: CGRect
+    var isRepeated = false
+}
+
 final class InputTapThread: @unchecked Sendable {
     private var thread: Thread?
     private var runLoopRef: CFRunLoop?
@@ -19,6 +25,16 @@ final class InputTapThread: @unchecked Sendable {
     private let filterLock = OSAllocatedUnfairLock(initialState: TapFilterSnapshot())
     private let touchCountLock = OSAllocatedUnfairLock(initialState: TouchCountProviderBox())
     private let heldLeftPressLock = OSAllocatedUnfairLock<CGEvent?>(uncheckedState: nil)
+    private let fullScreenPressLock = OSAllocatedUnfairLock<FullScreenButtonPress?>(initialState: nil)
+
+    var windowBoundsProvider: @Sendable (Int) -> CGRect? = { windowId in
+        var ids = [UnsafeRawPointer(bitPattern: windowId)]
+        guard let wanted = CFArrayCreate(nil, &ids, 1, nil),
+              let window = (CGWindowListCreateDescriptionFromArray(wanted) as? [[String: Any]])?.first,
+              let bounds = window[kCGWindowBounds as String] as? NSDictionary
+        else { return nil }
+        return CGRect(dictionaryRepresentation: bounds)
+    }
 
     static let moveDragDistance: CGFloat = 4
 
@@ -86,6 +102,7 @@ final class InputTapThread: @unchecked Sendable {
     func stop() {
         clearLeftMovePress()
         clearRightResizePress()
+        holdFullScreenPress(nil)
         condition.lock()
         guard started, let targetThread = thread else {
             condition.unlock()
@@ -110,6 +127,10 @@ extension InputTapThread {
         type: CGEventType, event: CGEvent, handBack: (CGEvent) -> Void
     ) -> CGEvent? {
         let snap = filterSnapshot
+        if type == .leftMouseDragged || type == .leftMouseUp, let press = fullScreenPress {
+            if type == .leftMouseUp { releaseFullScreenPress(press, at: event.location) }
+            return nil
+        }
         if snap.isInputSuppressed {
             if snap.activeCapture?.isMove == true {
                 if type == .leftMouseUp {
@@ -264,6 +285,38 @@ extension InputTapThread {
         heldLeftPressLock.withLockUnchecked { $0 = press }
     }
 
+    private nonisolated var fullScreenPress: FullScreenButtonPress? {
+        fullScreenPressLock.withLock { $0 }
+    }
+
+    private nonisolated func holdFullScreenPress(_ press: FullScreenButtonPress?) {
+        fullScreenPressLock.withLock { $0 = press }
+    }
+
+    private nonisolated func takeFullScreenPress(_ event: CGEvent) -> Bool {
+        guard event.flags.isDisjoint(with: MouseEventHandler.relevantModifierFlags),
+              let windowId = MouseEventHandler.eventWindowIdUnderPointer(event),
+              let window = windowBoundsProvider(windowId), FullScreenButton.mayLie(at: event.location, in: window)
+        else { return false }
+        let location = event.location
+        var press = evaluateOnMain {
+            MouseEventHandler._instance?.controller?.fullScreenButtonPress(at: location, windowId: windowId)
+        }
+        press?.isRepeated = event.getIntegerValueField(.mouseEventClickState) > 1
+        holdFullScreenPress(press)
+        return press != nil
+    }
+
+    private nonisolated func releaseFullScreenPress(_ press: FullScreenButtonPress, at location: CGPoint) {
+        holdFullScreenPress(nil)
+        guard press.button.contains(location), !press.isRepeated else { return }
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                _ = MouseEventHandler._instance?.controller?.toggleDisplayCover(of: press.token)
+            }
+        }
+    }
+
     private nonisolated func resolveHeldLeftPress(
         _ press: CGEvent, with event: CGEvent, type: CGEventType, handBack: (CGEvent) -> Void
     ) -> CGEvent? {
@@ -387,7 +440,7 @@ extension InputTapThread {
         }
     }
 
-    private nonisolated func evaluateOnMain(_ action: @MainActor @Sendable () -> Bool) -> Bool {
+    private nonisolated func evaluateOnMain<Answer: Sendable>(_ action: @MainActor @Sendable () -> Answer) -> Answer {
         if Thread.isMainThread { return MainActor.assumeIsolated(action) }
         return DispatchQueue.main.sync { MainActor.assumeIsolated(action) }
     }
@@ -463,7 +516,9 @@ extension InputTapThread {
         snap: TapFilterSnapshot
     ) -> CGEvent? {
         clearLeftMovePress()
+        holdFullScreenPress(nil)
         let flags = event.flags
+        if snap.replacesFullScreenButton, takeFullScreenPress(event) { return nil }
         if let modifier = snap.leftPress?.move, !modifier.isEmpty,
            MouseEventHandler.modifierFlagsMatch(flags, required: modifier),
            canModifierMove(
