@@ -10,6 +10,15 @@ A tiling window manager for the Mac. Windows find their own place, so you don't 
 - Zoom out and see every workspace at once
 - Everything in one settings file, and scripts in Luau
 
+## What it looks like
+
+<table>
+<tr><td width="50%"><img src="docs/pictures/tiles.jpg" alt="Side by side"><br>Side by side</td><td width="50%"><img src="docs/pictures/row.jpg" alt="A row you scroll through"><br>A row you scroll through</td></tr>
+<tr><td width="50%"><img src="docs/pictures/float.jpg" alt="One window that floats"><br>One window that floats</td><td width="50%"><img src="docs/pictures/full.jpg" alt="Full screen, in its own workspace"><br>Full screen, in its own workspace</td></tr>
+</table>
+
+<sub>Put together from pictures of real windows.</sub>
+
 ## Install
 
 You need a Mac with Apple Silicon and macOS 26 or later.
