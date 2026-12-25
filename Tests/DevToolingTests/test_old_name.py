@@ -11,6 +11,7 @@ COPYRIGHT = "Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM"
 OLD = re.compile(r"omni|stillwm|raymarch|\bdbar", re.IGNORECASE)
 ALLOWED = {
     "README.md": "says what Galene is made from, and thanks its authors",
+    "docs/guide.md": "says what is different from the original",
     "SECURITY.md": "says where to report a problem of the original too",
     "docs/init-luau.md": "says where the text comes from",
     "Sources/Galene/UI/AboutSettingsPage.swift": "names the original and its authors",
