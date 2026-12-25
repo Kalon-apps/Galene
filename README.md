@@ -4,20 +4,25 @@
 
 A tiling window manager for the Mac. Windows find their own place, so you don't have to arrange them. *Galene* (γαλήνη) is Greek for a calm sea.
 
-- Side by side, or in a long row you scroll through
-- Full screen that stays in its workspace
-- Hold a key to move or resize a window from anywhere inside it
-- Zoom out and see every workspace at once
-- Everything in one settings file, and scripts in Luau
-
-## What it looks like
-
 <table>
 <tr><td width="50%"><img src="docs/pictures/tiles.jpg" alt="Side by side"><br>Side by side</td><td width="50%"><img src="docs/pictures/row.jpg" alt="A row you scroll through"><br>A row you scroll through</td></tr>
 <tr><td width="50%"><img src="docs/pictures/float.jpg" alt="One window that floats"><br>One window that floats</td><td width="50%"><img src="docs/pictures/full.jpg" alt="Full screen, in its own workspace"><br>Full screen, in its own workspace</td></tr>
 </table>
 
 <sub>Put together from pictures of real windows.</sub>
+
+## Features
+
+- Puts windows side by side for you
+- Two layouts: tiles that split the screen, or a row you scroll through
+- Workspaces, on one display or on several
+- Full screen that stays in its workspace
+- Hold a key to move or resize a window from anywhere inside it
+- Zoom out and see every workspace at once
+- Windows can float, stack or share a place as tabs
+- Rules for single apps: where they open, and how
+- Any gap, a border around the window in front, and the others dimmed if you like
+- Every shortcut is yours, and it can be scripted in Luau or from the terminal
 
 ## Install
 
