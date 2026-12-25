@@ -147,11 +147,11 @@ final class SettingsFileModelTests: XCTestCase {
     }
 
     @MainActor
-    func testFullScreenSwitchesDefaultOnAndRoundTrip() throws {
+    func testFullScreenSwitchesHaveTheirDefaultsAndRoundTrip() throws {
         let settings = makeSettingsStore()
         XCTAssertEqual(
             settings.toExport().fullScreen,
-            .init(replacesNative: true, bringsAppsBack: true, coversNotchStrip: true)
+            .init(replacesNative: true, bringsAppsBack: false, coversNotchStrip: true)
         )
         settings.fullScreen.replacesNative = false
         settings.fullScreen.coversNotchStrip = false
@@ -159,11 +159,11 @@ final class SettingsFileModelTests: XCTestCase {
         XCTAssertEqual(try SettingsLuauFixture.decode(try SettingsLuauDocument.initialSource(chosen)), chosen)
 
         var fields = try SettingsLuauFixture.fields()
-        fields["fullScreen"] = .record(["bringsAppsBack": .boolean(false)])
+        fields["fullScreen"] = .record(["bringsAppsBack": .boolean(true)])
         settings.applyExport(try SettingsLuauDocument(SettingsLuauFixture.source(fields)).export)
         XCTAssertEqual(
             settings.toExport().fullScreen,
-            .init(replacesNative: true, bringsAppsBack: false, coversNotchStrip: true)
+            .init(replacesNative: true, bringsAppsBack: true, coversNotchStrip: true)
         )
 
         fields["fullScreen"] = nil

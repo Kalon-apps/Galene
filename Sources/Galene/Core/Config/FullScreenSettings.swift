@@ -6,7 +6,7 @@ import Observation
 extension SettingsExport {
     struct FullScreen: Codable, Equatable {
         var replacesNative = true
-        var bringsAppsBack = true
+        var bringsAppsBack = false
         var coversNotchStrip = true
     }
 }

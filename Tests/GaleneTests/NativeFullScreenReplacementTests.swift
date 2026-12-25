@@ -338,6 +338,7 @@ final class NativeFullScreenReplacementTests: XCTestCase {
         let clock = Clock()
         let controller = base.controller
         controller.hasStartedServices = true
+        controller.settings.fullScreen.bringsAppsBack = true
         controller.layoutRefreshController.layoutState.hasCompletedInitialRefresh = true
         controller.commandHandler.nativeFullscreenSetter = { _, fullscreen in
             XCTAssertFalse(fullscreen)

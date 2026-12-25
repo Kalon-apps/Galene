@@ -93,16 +93,16 @@ Both numbers go from 20 to 100. Windows that float by themselves, such as dialog
 
 macOS puts a full screen window into a space of its own, outside your workspaces. *Full Screen in Workspace* fills the whole display instead, without gaps, border or tab rail, and the window stays in its workspace: switch away and back and it is still there. Use it again and the window is back in its place, tiled or floating. Choose a key for it in Settings → Hotkeys.
 
-While the switches in Settings → Layouts → Full Screen are on, which they are by default:
+The switches in Settings → Layouts → Full Screen:
 
 - The green button and Control+Command+F do the same. Option+click on the green button and the menu that opens when the pointer rests on it stay as macOS made them.
-- An app that goes full screen by its own button or key is brought back once and then fills the display in its workspace. The next time you use that button or key, the window goes back to its place. An app that goes in again at once is left there. Browsers and apps built from web pages are left alone here, because they would end the full screen of the video together with that of the window; use the key or the green button for them.
+- Off by default, because the window visibly goes there and back: an app that goes full screen by its own button or key is brought back once and then fills the display in its workspace. The next time you use that button or key, the window goes back to its place. An app that goes in again at once is left there. Browsers and apps built from web pages are left alone here, because they would end the full screen of the video together with that of the window; use the key or the green button for them.
 - The strip beside the notch is filled too when the menu bar hides itself. An app that stays below the notch or keeps a shape of its own gets black around it.
 
 ```lua
 fullScreen = {
     replacesNative = true,
-    bringsAppsBack = true,
+    bringsAppsBack = false,
     coversNotchStrip = true,
 },
 ```
