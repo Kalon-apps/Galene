@@ -37,7 +37,9 @@ A tiling window manager for the Mac. Windows find their own place, so you don't 
 You need a Mac with Apple Silicon and macOS 26 or later.
 
 ```sh
-brew install --cask kalon-apps/tap/galene
+brew tap kalon-apps/tap
+brew trust kalon-apps/tap
+brew install --cask galene
 ```
 
 Or take the disk image from the [releases](https://github.com/Kalon-apps/Galene/releases) and drag the app into Applications.
