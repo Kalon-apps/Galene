@@ -13,16 +13,24 @@ A tiling window manager for the Mac. Windows find their own place, so you don't 
 
 ## Features
 
-- Puts windows side by side for you
-- Two layouts: tiles that split the screen, or a row you scroll through
-- Workspaces, on one display or on several
-- Full screen that stays in its workspace
-- Hold a key to move or resize a window from anywhere inside it
-- Zoom out and see every workspace at once
-- Windows can float, stack or share a place as tabs
-- Rules for single apps: where they open, and how
-- Any gap, a border around the window in front, and the others dimmed if you like
-- Every shortcut is yours, and it can be scripted in Luau or from the terminal
+- **Scrolling layout** like niri
+- **Dwindle layout** like Hyprland
+- **Workspaces**, also across several displays
+- **Tabbed columns**
+- **Floating windows** and scratchpads
+- **Window rules** for each app
+- **Overview** with zoom
+- **Window switcher**
+- **Mouse move and resize** with a modifier key
+- **Trackpad gestures**
+- **Full screen inside a workspace**
+- **Gaps, borders and inactive window dimming**
+- **Undo** for layout changes
+- **Key modes** like submaps in Hyprland
+- **Custom hotkeys** for every action
+- **Luau scripting**
+- **Command line tool** `galenectl` with events, for bars and scripts
+- **No need to disable SIP**
 
 ## Install
 
