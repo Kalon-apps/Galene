@@ -181,10 +181,10 @@ final class OverviewClosingTests: XCTestCase {
         fixture.finishAnimation()
         for _ in 0 ..< 3 { await fixture.timePasses() }
         XCTAssertTrue(fixture.overview.isOpen)
-        XCTAssertNil(fixture.layers.root.animation(forKey: OverviewLayerRenderer.fadeKey))
+        XCTAssertNil(fixture.layers.surface.animation(forKey: OverviewLayerRenderer.fadeKey))
         fixture.windowsAreInPlace = true
         await fixture.timePasses()
-        XCTAssertNotNil(fixture.layers.root.animation(forKey: OverviewLayerRenderer.fadeKey))
+        XCTAssertNotNil(fixture.layers.surface.animation(forKey: OverviewLayerRenderer.fadeKey))
         XCTAssertTrue(fixture.overview.isOpen)
         await fixture.timePasses()
         XCTAssertFalse(fixture.overview.isOpen)

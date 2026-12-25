@@ -13,14 +13,14 @@ final class OverviewOpeningTests: XCTestCase {
         fixture.overview.open()
 
         XCTAssertEqual(fixture.activations, 1)
-        XCTAssertEqual(fixture.layers.root.opacity, 0)
+        XCTAssertEqual(fixture.layers.surface.opacity, 0)
         XCTAssertTrue(fixture.transitions.isEmpty)
         for _ in 0 ..< 3 {
-            XCTAssertEqual(fixture.layers.root.opacity, 0)
+            XCTAssertEqual(fixture.layers.surface.opacity, 0)
             await fixture.pictures.deliverNext()
         }
         XCTAssertEqual(Set(fixture.pictures.asked.prefix(3)), ["4000 screen", "4001 screen", "wallpaper"])
-        XCTAssertEqual(fixture.layers.root.opacity, 1)
+        XCTAssertEqual(fixture.layers.surface.opacity, 1)
         XCTAssertEqual(fixture.transitions.map(\.target), [1])
         XCTAssertEqual(fixture.transitions.first?.from, 0)
         for handle in fixture.handles[0] { XCTAssertNotNil(fixture.layers.windowLayers[handle]?.still) }
@@ -34,7 +34,7 @@ final class OverviewOpeningTests: XCTestCase {
         await fixture.pictures.deliverNext()
         await fixture.pictures.letTheWaitEnd()
 
-        XCTAssertEqual(fixture.layers.root.opacity, 1)
+        XCTAssertEqual(fixture.layers.surface.opacity, 1)
         XCTAssertEqual(fixture.transitions.map(\.target), [1])
         let late = try XCTUnwrap(fixture.handles[0].compactMap { fixture.layers.windowLayers[$0] }.first {
             $0.still == nil
@@ -104,9 +104,9 @@ final class OverviewOpeningTests: XCTestCase {
             XCTAssertTrue(fixture.overview.beginInteractiveTransition())
             fixture.overview.updateInteractiveTransition(cumulativeUnits: 0, timestamp: 1)
             fixture.overview.updateInteractiveTransition(cumulativeUnits: waited, timestamp: 1.05)
-            XCTAssertEqual(fixture.layers.root.opacity, 0)
+            XCTAssertEqual(fixture.layers.surface.opacity, 0)
             await fixture.pictures.deliverAll()
-            XCTAssertEqual(fixture.layers.root.opacity, 1)
+            XCTAssertEqual(fixture.layers.surface.opacity, 1)
             XCTAssertEqual(fixture.layers.presentationProgress, 0, "The first picture is the screen")
             var shown = [0.0]
             for step in 1 ... 40 {
@@ -257,11 +257,33 @@ final class OverviewOpeningTests: XCTestCase {
         await fixture.openCompletely()
         fixture.view.updateLayer()
         let ground = try XCTUnwrap(fixture.layers.groundLayer)
-        XCTAssertEqual(ground.opacity, 1)
+        XCTAssertEqual(fixture.layers.surface.opacity, 1)
+        XCTAssertTrue(fixture.panel.contentView?.layer === fixture.layers.surface)
         XCTAssertEqual(ground.backgroundColor?.alpha, 1)
         XCTAssertEqual(ground.backgroundColor?.components?.prefix(3).map { ($0 * 100).rounded() }, [5, 5, 8])
         XCTAssertTrue(fixture.panel.contentView?.subviews.first?.layer === ground)
         fixture.layers.revealScreen()
-        XCTAssertNotNil(ground.animation(forKey: OverviewLayerRenderer.fadeKey))
+        XCTAssertNotNil(fixture.layers.surface.animation(forKey: OverviewLayerRenderer.fadeKey))
+    }
+
+    func testNothingDarkShowsWhileThePictureGivesWayToTheScreen() async throws {
+        let fixture = try OverviewCameraFixture()
+        defer { fixture.end() }
+        await fixture.openCompletely()
+        fixture.view.updateLayer()
+        let white = CGColor(gray: 1, alpha: 1)
+        let root = fixture.layers.root
+        for layer in root.sublayers ?? [] { layer.isHidden = true }
+        root.backgroundColor = white
+        let surface = try XCTUnwrap(fixture.panel.contentView?.layer)
+        let screen = try OffscreenRenderer(surface, size: CGSize(width: 120, height: 80), behind: white)
+        XCTAssertEqual(try screen.picture(at: CACurrentMediaTime()).pixel(x: 60, y: 40).red, 255)
+        fixture.layers.revealScreen()
+        CATransaction.flush()
+        let start = CACurrentMediaTime()
+        for step in 0 ... 8 {
+            let shown = try screen.picture(at: start + Double(step) * 0.005).pixel(x: 60, y: 40)
+            XCTAssertGreaterThan(shown.red, 250, "after \(step * 5) ms")
+        }
     }
 }

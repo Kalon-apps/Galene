@@ -12,7 +12,8 @@ final class OverviewLayerRenderer {
 
     let root = CALayer()
     private let backdropGroup = CALayer()
-    weak var glassLayer: CALayer?
+    /// Holds the ground, the glass and the pictures. Only it fades: one after the other they would show each other.
+    weak var surfaceLayer: CALayer?
     weak var groundLayer: CALayer?
     private(set) var presentationProgress: Double = 0
     var ribbonMasks: [WindowHandle: CALayer] = [:]

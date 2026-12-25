@@ -14,8 +14,8 @@ extension OverviewLayerRenderer {
             + tabControlLayers.values + windowLayers.values.flatMap(\.labelLayers)
     }
 
-    private var surfaceLayers: [CALayer] {
-        [groundLayer, glassLayer, root].compactMap(\.self)
+    var surface: CALayer {
+        surfaceLayer ?? root
     }
 
     var displayedStage: SpatialCameraTransform {
@@ -69,7 +69,7 @@ extension OverviewLayerRenderer {
 
     func presentStage(_ layout: OverviewLayout, state: OverviewRenderState) {
         stage.transform = stageCamera.transform(at: state.progress).caTransform3D
-        for layer in surfaceLayers { layer.opacity = Float(state.surfaceOpacity) }
+        surface.opacity = Float(state.surfaceOpacity)
         for layer in labelLayers { layer.opacity = Float(state.labelOpacity) }
         for (workspaceId, picture) in pictureLayers {
             picture.cornerRadius = pictureCornerRadius(of: workspaceId, layout: layout, progress: state.progress)
@@ -94,10 +94,7 @@ extension OverviewLayerRenderer {
     func animateStage(_ transition: OverviewNativeTransition, layout: OverviewLayout, state: OverviewRenderState) {
         moveStage(transition)
         for layer in labelLayers { add(transition.makeLabelFade(state.animation), forKey: Self.fadeKey, to: layer) }
-        for layer in surfaceLayers {
-            let fade = transition.makeSurfaceFade(state.animation, revealsScreen: !holdsCover)
-            add(fade, forKey: Self.fadeKey, to: layer)
-        }
+        add(transition.makeSurfaceFade(state.animation, revealsScreen: !holdsCover), forKey: Self.fadeKey, to: surface)
         guard state.animation == .zoom, let workspaceId = layout.anchorWorkspaceId,
               let picture = pictureLayers[workspaceId] else { return }
         let corner = transition.makeAnimation(keyPath: "cornerRadius")
@@ -107,26 +104,22 @@ extension OverviewLayerRenderer {
     }
 
     func revealScreen() {
-        for layer in surfaceLayers {
-            let fade = CABasicAnimation(keyPath: "opacity")
-            fade.fromValue = 1
-            fade.toValue = 0
-            fade.duration = OverviewNativeTransition.closeRevealDuration
-            fade.fillMode = .forwards
-            fade.isRemovedOnCompletion = false
-            layer.add(fade, forKey: Self.fadeKey)
-        }
+        let fade = CABasicAnimation(keyPath: "opacity")
+        fade.fromValue = 1
+        fade.toValue = 0
+        fade.duration = OverviewNativeTransition.closeRevealDuration
+        fade.fillMode = .forwards
+        fade.isRemovedOnCompletion = false
+        surface.add(fade, forKey: Self.fadeKey)
     }
 
     func hideSurface() {
-        OverviewRenderer.withoutAnimation {
-            for layer in surfaceLayers { layer.opacity = 0 }
-        }
+        OverviewRenderer.withoutAnimation { surface.opacity = 0 }
     }
 
     func releaseStage() {
         stage.removeAnimation(forKey: Self.stageKey)
-        for layer in labelLayers + surfaceLayers { layer.removeAnimation(forKey: Self.fadeKey) }
+        for layer in labelLayers + [surface] { layer.removeAnimation(forKey: Self.fadeKey) }
         for picture in pictureLayers.values { picture.removeAnimation(forKey: Self.cornerKey) }
     }
 

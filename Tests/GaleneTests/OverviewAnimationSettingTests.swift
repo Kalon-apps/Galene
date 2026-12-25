@@ -13,7 +13,7 @@ final class OverviewAnimationSettingTests: XCTestCase {
         defer { fixture.end() }
         fixture.controller.settings.overview.animation = .fade
         fixture.overview.open()
-        XCTAssertEqual(fixture.layers.root.opacity, 0)
+        XCTAssertEqual(fixture.layers.surface.opacity, 0)
         await fixture.pictures.deliverAll()
         XCTAssertEqual(fixture.transitions.map(\.target), [1])
         XCTAssertFalse(fixture.pictures.asked.contains { $0.hasSuffix("screen") || $0 == "wallpaper" })
@@ -42,7 +42,7 @@ final class OverviewAnimationSettingTests: XCTestCase {
         fixture.overview.open()
         guard case .open = fixture.overview.state else { return XCTFail("None does not wait") }
         fixture.view.updateLayer()
-        XCTAssertEqual(fixture.layers.root.opacity, 1)
+        XCTAssertEqual(fixture.layers.surface.opacity, 1)
         XCTAssertEqual(fixture.layers.presentationProgress, 1)
         XCTAssertFalse(fixture.overview.beginInteractiveTransition())
         await fixture.pictures.deliverAll()

@@ -75,7 +75,7 @@ final class OffscreenRenderer {
     private let renderer: CARenderer
     private let host = CALayer()
 
-    init(_ layer: CALayer, size: CGSize) throws {
+    init(_ layer: CALayer, size: CGSize, behind: CGColor = OffscreenRenderer.behind) throws {
         self.size = size
         guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else {
             throw MissingTestPrerequisite("A graphics processor is required")
@@ -91,7 +91,7 @@ final class OffscreenRenderer {
             kCARendererMetalCommandQueue: queue, kCARendererColorSpace: CGColorSpaceCreateDeviceRGB()
         ])
         host.frame = CGRect(origin: .zero, size: size)
-        host.backgroundColor = Self.behind
+        host.backgroundColor = behind
         host.addSublayer(layer)
         renderer.layer = host
         renderer.bounds = host.frame
