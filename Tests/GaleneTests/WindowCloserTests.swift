@@ -9,6 +9,7 @@ final class WindowCloserTests: XCTestCase {
     @MainActor
     private final class App {
         var windows: Set<Int> = [1]
+        var minimized: Set<Int> = []
         var press = WindowCloser.Press.pressed
         var closes = true
         var quits = true
@@ -49,7 +50,8 @@ final class WindowCloserTests: XCTestCase {
                 elapsed += duration
                 everyStep?(self)
                 await Task.yield()
-            }
+            },
+            listedWindows: { [unowned self] _ in windows.union(minimized) }
         )) }
 
         @discardableResult
@@ -175,6 +177,15 @@ final class WindowCloserTests: XCTestCase {
         let done = await oneOfTwo.optionQ()
         XCTAssertFalse(done)
         XCTAssertEqual(oneOfTwo.events, ["close"])
+    }
+
+    /// A minimized window is not on the screen, and is still a window of the app.
+    func testAMinimizedWindowKeepsTheAppAlive() async {
+        let app = App()
+        app.minimized = [2]
+        await app.optionQ()
+        XCTAssertEqual(app.events, ["close"])
+        XCTAssertTrue(app.running)
     }
 
     func testAnAppInFrontWithoutWindowsEnds() async {

@@ -31,6 +31,8 @@ final class WindowCloser {
         /// A stuck app also takes time to not answer, so steps are no measure of time.
         var now: @MainActor () -> Duration
         var sleep: @MainActor (Duration) async throws -> Void
+        /// The app's own list of its windows, which also has the minimized ones that are not on the screen.
+        var listedWindows: @MainActor (pid_t) -> Set<Int> = { _ in [] }
     }
 
     static let step: Duration = .milliseconds(100)
@@ -65,7 +67,8 @@ final class WindowCloser {
 
     func close(_ target: Target) -> Bool {
         // Before asking: a question it brings up at once is no other window.
-        let others = system.openWindows(target.pid).subtracting([target.windowId].compactMap(\.self))
+        let others = system.openWindows(target.pid).union(system.listedWindows(target.pid))
+            .subtracting([target.windowId].compactMap(\.self))
         let press = target.windowId == nil ? .noButton : system.pressClose(target)
         guard !Self.neverEnds(target.bundleId, pid: target.pid), others.isEmpty else {
             return press == .pressed
@@ -136,8 +139,20 @@ extension WindowCloser.System {
             force: { NSRunningApplication(processIdentifier: $0)?.forceTerminate() },
             isRunning: { NSRunningApplication(processIdentifier: $0)?.isTerminated == false },
             now: { .seconds(ProcessInfo.processInfo.systemUptime) },
-            sleep: { try await Task.sleep(for: $0) }
+            sleep: { try await Task.sleep(for: $0) },
+            listedWindows: listedWindows
         )
+    }
+
+    /// No answer adds nothing: a frozen app is judged by what is on the screen.
+    private static func listedWindows(of pid: pid_t) -> Set<Int> {
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, answerTime)
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &value) == .success,
+              let windows = value as? [AXUIElement]
+        else { return [] }
+        return Set(windows.compactMap { try? AXWindowRef(element: $0).windowId })
     }
 
     /// Everything the app shows, also questions and panels the window manager does not arrange.
