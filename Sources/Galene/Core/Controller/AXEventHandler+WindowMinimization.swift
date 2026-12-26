@@ -21,6 +21,11 @@ extension AXEventHandler {
             }
             return
         }
+        if minimized {
+            noteDeparture(of: token, from: entry.workspaceId)
+        } else if departures.latest?.token == token {
+            departures.latest = nil // Back again, so minimizing it once more is a departure of its own.
+        }
         updateWindowMinimizedState(minimized, token: token)
         if !minimized, entry.mode == .floating {
             requestTargetedFullRescan(for: [pid])

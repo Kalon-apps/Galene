@@ -32,6 +32,11 @@ struct WindowDepartures {
         isGone($0, in: { SkyLight.shared.queryWindowInfo(windowIds: $0) })
     }
 
+    /// A minimized window is still known to macOS, and may say so before the notice of it arrives.
+    var isWindowMinimized: @MainActor (AXWindowRef) -> Bool = {
+        AXWindowService.isMinimized($0, messagingTimeout: 0.25) == true
+    }
+
     static func isGone(_ token: WindowToken, in query: (Set<UInt32>) -> [UInt32: WindowServerInfo]?) -> Bool {
         guard let id = UInt32(exactly: token.windowId), let known = query([id]) else { return false }
         return known[id] == nil
@@ -77,10 +82,18 @@ extension AXEventHandler {
         guard let workspaceId = controller.activeWorkspace()?.id,
               let token = controller.workspaceManager.focusSessionSnapshot.lastFocusedByWorkspace[workspaceId],
               !controller.workspaceManager.isAppHidden(token),
-              departures.isWindowGone(token)
+              departures.isWindowGone(token) || isMinimizing(token, controller: controller)
         else { return nil }
         noteDeparture(of: token, from: workspaceId)
         return departures.latest
+    }
+
+    /// Minimized, and the notice of it is still on its way. Once it has arrived, the departure is noted.
+    private func isMinimizing(_ token: WindowToken, controller: WMController) -> Bool {
+        guard let entry = controller.workspaceManager.entry(for: token), !entry.observedState.isMinimized,
+              let window = entry.axRef
+        else { return false }
+        return departures.isWindowMinimized(window)
     }
 
     /// The app of the last window has just ended, and the user is still on the workspace it left empty.

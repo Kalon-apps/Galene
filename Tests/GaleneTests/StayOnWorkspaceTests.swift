@@ -91,6 +91,35 @@ final class StayOnWorkspaceTests: XCTestCase {
         }
     }
 
+    /// Cmd+M on the last window, when its app has another window elsewhere. Either notice may come first.
+    func testMinimizingTheLastWindowStays() throws {
+        for layout in layouts {
+            for macOSIsFirst in [false, true] {
+                let desk = try Desk(layout: layout)
+                defer { desk.stop() }
+                let sibling = WindowToken(pid: desk.front.pid, windowId: 971_705)
+                desk.trackHidden(sibling)
+                desk.minimized.insert(desk.front)
+                if !macOSIsFirst { try desk.tellMinimized(desk.front) }
+                desk.macOSActivates(sibling)
+                if macOSIsFirst { try desk.tellMinimized(desk.front) }
+                desk.assertStayed()
+                XCTAssertNotEqual(desk.controller.workspaceManager.nativeManagedFocusToken, sibling)
+            }
+        }
+    }
+
+    func testAnAppChosenLongAfterMinimizingIsFollowed() throws {
+        let desk = try Desk()
+        defer { desk.stop() }
+        desk.minimized.insert(desk.front)
+        try desk.tellMinimized(desk.front)
+        desk.now += 3
+        desk.lastInput = desk.now - 0.1
+        desk.macOSActivates(desk.elsewhere)
+        desk.assertFollowed()
+    }
+
     func testAWindowThatIsLeftGetsTheKeyboard() throws {
         for layout in layouts {
             let desk = try Desk(layout: layout)
@@ -258,6 +287,9 @@ final class StayOnWorkspaceTests: XCTestCase {
         let hidden: WorkspaceDescriptor.ID
         let other: WorkspaceDescriptor.ID
         var gone: Set<WindowToken> = []
+        var minimized: Set<WindowToken> = []
+        /// The window macOS names for an app with several.
+        private var keyed: [pid_t: WindowToken] = [:]
         private var ended: Set<pid_t> = []
         var now: TimeInterval = 1000
         /// The key press that closed the window.
@@ -316,8 +348,13 @@ final class StayOnWorkspaceTests: XCTestCase {
             handler.departures.now = { [weak self] in self?.now ?? 0 }
             handler.departures.secondsSinceUserInput = { [weak self] in self.map { $0.now - $0.lastInput } ?? 0 }
             handler.departures.isWindowGone = { [weak self] in self?.gone.contains($0) == true }
+            handler.departures.isWindowMinimized = { [weak self] reference in
+                self?.minimized.contains { $0.windowId == reference.windowId } == true
+            }
             controller.factResolver.factProvider = { [weak self] pid in
-                guard let reference = self?.controller.workspaceManager.entries(forPid: pid).first?.axRef else { return nil }
+                let manager = self?.controller.workspaceManager
+                let named = self?.keyed[pid].flatMap { manager?.entry(for: $0)?.axRef }
+                guard let reference = named ?? manager?.entries(forPid: pid).first?.axRef else { return nil }
                 return FocusedWindowFact(axRef: reference, isFullscreen: false, isSystemModalSurface: false)
             }
             controller.hasStartedServices = true
@@ -338,6 +375,16 @@ final class StayOnWorkspaceTests: XCTestCase {
         func addNeighbour(_ token: WindowToken = .init(pid: 971_603, windowId: 971_703)) -> WindowToken {
             track(token, in: shown)
             return token
+        }
+
+        func trackHidden(_ token: WindowToken) {
+            track(token, in: hidden)
+        }
+
+        func tellMinimized(_ token: WindowToken) throws {
+            let reference = try XCTUnwrap(controller.workspaceManager.entry(for: token)?.axRef)
+            controller.axEventHandler.handleWindowMinimized(pid: token.pid, axRef: reference, minimized: true)
+            drain()
         }
 
         func quit(_ token: WindowToken) {
@@ -451,6 +498,7 @@ final class StayOnWorkspaceTests: XCTestCase {
 
         func macOSActivates(_ token: WindowToken) {
             frontmost = token.pid
+            keyed[token.pid] = token
             XCTAssertTrue(controller.eventIntake.enqueue(.application(.activated(pid: token.pid))))
             drain()
         }
