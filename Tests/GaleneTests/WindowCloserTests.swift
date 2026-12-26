@@ -216,6 +216,29 @@ final class WindowCloserTests: XCTestCase {
         XCTAssertLessThan(app.elapsed, WindowCloser.stuckTime + .seconds(1))
     }
 
+    /// A panel or dialog the window manager leaves alone has the keyboard; the tiled window of the app stays selected.
+    func testClosingReachesAnUnarrangedWindowInFrontAndNotTheOneBehindIt() async throws {
+        let controller = WindowAdmissionTestSupport.controller(prefix: "WindowCloserTests")
+        let workspace = try XCTUnwrap(controller.workspaceManager.workspaceId(for: "1", createIfMissing: true))
+        let document = WindowToken(pid: 4242, windowId: 1)
+        _ = controller.workspaceManager.addWindow(
+            WindowAdmissionTestSupport.axRef(for: document), pid: document.pid, windowId: document.windowId,
+            to: workspace, lifetimeAuthority: .axTopLevelInventory
+        )
+        XCTAssertTrue(controller.workspaceManager.confirmManagedFocus(
+            document, in: workspace, activateWorkspaceOnMonitor: false
+        ))
+        XCTAssertTrue(controller.workspaceManager.recordExternalFocus(pid: 4242, windowId: 9))
+        XCTAssertEqual(controller.workspaceManager.selectedManagedToken, document)
+        let app = App()
+        app.windows = [1, 9]
+        controller.windowCloser = app.closer
+        controller.frontAppProvider = { (4242, "org.example.app") }
+        XCTAssertEqual(controller.commandHandler.performCommand(.windowState(.close)), .executed)
+        await app.closer.running[4242]?.value
+        XCTAssertEqual(app.windows, [1])
+    }
+
     func testHideReachesTheAppInFrontAndNeverTheWindowManager() {
         let controller = WindowAdmissionTestSupport.controller(prefix: "WindowCloserTests")
         var hidden: [pid_t] = []

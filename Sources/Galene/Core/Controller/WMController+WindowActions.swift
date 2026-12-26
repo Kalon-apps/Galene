@@ -23,7 +23,11 @@ extension WMController {
     private func frontTarget() -> WindowCloser.Target? {
         if let front = frontAppProvider() {
             // A frozen app gives no answer, so what is already known about its windows comes first.
-            let selected = workspaceManager.selectedManagedToken
+            // While another window has the keyboard, the selected one lies behind it.
+            let selected: WindowToken? = switch workspaceManager.nativeFocusOwner {
+            case .external, .ownedSurface: workspaceManager.externalFocusToken
+            case .managed, .none: workspaceManager.selectedManagedToken
+            }
             let window = selected?.pid == front.pid ? selected?.windowId
                 : Self.focusedWindow(of: front.pid)?.windowId ?? windowCloser.onlyWindow(of: front.pid)
             return .init(pid: front.pid, bundleId: front.bundleId, windowId: window)
