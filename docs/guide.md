@@ -134,7 +134,7 @@ Coming from OmniWM? Copy your `settings.luau` and change `omniLayout` to `galene
 
 The changes were made from December 2026 on. The Git history has the date of each one.
 
-- **Closing ends the app.** `close-focused-window` closes the window in front and, when it was the last one, also ends its app. When the last window of a workspace goes away, you stay on that workspace.
+- **Closing ends the app.** `close-focused-window` closes the window in front and, when it was the last one, also ends its app. Apps in the menu bar or background, and apps with a minimized window, are not ended. When the last window of a workspace goes away, you stay on that workspace.
 - **Less in it.** The workspace bar, OmniShell and its widgets, the Dynamic Island, the Hidden Bar, the menu bar icon, the command palette with launcher and clipboard history, Menu Anywhere, app themes, Keep Awake, the drop-down terminal, and the community, welcome and update pages are gone. It never looks for new versions.
 - **Made to work with a separate bar**, such as Kalon. `galenectl subscribe workspace-bar,windows-changed,layout-changed` reports every window that opens, moves, closes or gets the keyboard. The list for bars has one entry per app, always shows empty workspaces and leaves out the apps in `workspaceBar.excludedBundleIDs`.
 - **Move and resize with the pointer.** The modifier for moving also works on floating windows and gives a click without a drag back to the app. A new action resizes the window under the pointer while a modifier is held, without a click.

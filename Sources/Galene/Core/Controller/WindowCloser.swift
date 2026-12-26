@@ -31,8 +31,8 @@ final class WindowCloser {
         /// A stuck app also takes time to not answer, so steps are no measure of time.
         var now: @MainActor () -> Duration
         var sleep: @MainActor (Duration) async throws -> Void
-        /// The app's own list of its windows, which also has the minimized ones that are not on the screen.
-        var listedWindows: @MainActor (pid_t) -> Set<Int> = { _ in [] }
+        /// A minimized window of the app, which is not on the screen. The windows given are not asked.
+        var minimizedWindows: @MainActor (pid_t, Set<Int>) -> Set<Int> = { _, _ in [] }
         /// Lives in the menu bar or the background, where there is no last window.
         var isBackground: @MainActor (pid_t) -> Bool = { _ in false }
     }
@@ -69,8 +69,9 @@ final class WindowCloser {
 
     func close(_ target: Target) -> Bool {
         // Before asking: a question it brings up at once is no other window.
-        let others = system.openWindows(target.pid).union(system.listedWindows(target.pid))
-            .subtracting([target.windowId].compactMap(\.self))
+        let shown = system.openWindows(target.pid)
+        var others = shown.subtracting([target.windowId].compactMap(\.self))
+        if others.isEmpty { others = system.minimizedWindows(target.pid, shown) }
         let press = target.windowId == nil ? .noButton : system.pressClose(target)
         guard !Self.neverEnds(target.bundleId, pid: target.pid), others.isEmpty, !system.isBackground(target.pid) else {
             return press == .pressed
@@ -142,20 +143,32 @@ extension WindowCloser.System {
             isRunning: { NSRunningApplication(processIdentifier: $0)?.isTerminated == false },
             now: { .seconds(ProcessInfo.processInfo.systemUptime) },
             sleep: { try await Task.sleep(for: $0) },
-            listedWindows: listedWindows,
+            minimizedWindows: minimizedWindows,
             isBackground: { NSRunningApplication(processIdentifier: $0).map { $0.activationPolicy != .regular } ?? false }
         )
     }
 
+    /// The app's own list also has helper windows nobody sees, so only one that says it is minimized counts.
     /// No answer adds nothing: a frozen app is judged by what is on the screen.
-    private static func listedWindows(of pid: pid_t) -> Set<Int> {
+    private static func minimizedWindows(of pid: pid_t, besides shown: Set<Int>) -> Set<Int> {
         let app = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(app, answerTime)
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &value) == .success,
-              let windows = value as? [AXUIElement]
+              let elements = value as? [AXUIElement]
         else { return [] }
-        return Set(windows.compactMap { try? AXWindowRef(element: $0).windowId })
+        let windows = elements.compactMap { try? AXWindowRef(element: $0) }
+        return firstMinimized(of: windows.map { ($0.windowId, $0) }, besides: shown) {
+            AXWindowService.isMinimized($0, messagingTimeout: answerTime) == true
+        }
+    }
+
+    /// One is enough to keep the app, and every question takes time.
+    static func firstMinimized<Window>(
+        of windows: [(id: Int, window: Window)], besides shown: Set<Int>, isMinimized: (Window) -> Bool
+    ) -> Set<Int> {
+        let found = windows.first { !shown.contains($0.id) && isMinimized($0.window) }
+        return Set([found?.id].compactMap(\.self))
     }
 
     /// Everything the app shows, also questions and panels the window manager does not arrange.

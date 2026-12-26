@@ -10,6 +10,8 @@ final class WindowCloserTests: XCTestCase {
     private final class App {
         var windows: Set<Int> = [1]
         var minimized: Set<Int> = []
+        /// Listed by the app, but neither on the screen nor in the Dock.
+        var helpers: Set<Int> = []
         var background = false
         var press = WindowCloser.Press.pressed
         var closes = true
@@ -52,7 +54,11 @@ final class WindowCloserTests: XCTestCase {
                 everyStep?(self)
                 await Task.yield()
             },
-            listedWindows: { [unowned self] _ in windows.union(minimized) },
+            minimizedWindows: { [unowned self] _, shown in
+                WindowCloser.System.firstMinimized(
+                    of: windows.union(minimized).union(helpers).map { (id: $0, window: $0) }, besides: shown
+                ) { minimized.contains($0) }
+            },
             isBackground: { [unowned self] _ in background }
         )) }
 
@@ -188,6 +194,25 @@ final class WindowCloserTests: XCTestCase {
         await app.optionQ()
         XCTAssertEqual(app.events, ["close"])
         XCTAssertTrue(app.running)
+    }
+
+    func testAHiddenHelperWindowDoesNotKeepTheAppAlive() async {
+        let app = App()
+        app.helpers = [3]
+        await app.optionQ()
+        XCTAssertEqual(app.events, ["close", "ask"])
+    }
+
+    func testWindowsOnTheScreenAreNotAskedAndOneMinimizedIsEnough() {
+        var asked: [Int] = []
+        let found = WindowCloser.System.firstMinimized(
+            of: [1, 2, 3, 4].map { (id: $0, window: $0) }, besides: [1]
+        ) { id in
+            asked.append(id)
+            return id > 2
+        }
+        XCTAssertEqual(found, [3])
+        XCTAssertEqual(asked, [2, 3])
     }
 
     /// The settings of an app that lives in the menu bar close, and the app goes on.
