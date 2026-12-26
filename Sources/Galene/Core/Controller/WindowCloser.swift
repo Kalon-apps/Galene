@@ -33,6 +33,8 @@ final class WindowCloser {
         var sleep: @MainActor (Duration) async throws -> Void
         /// The app's own list of its windows, which also has the minimized ones that are not on the screen.
         var listedWindows: @MainActor (pid_t) -> Set<Int> = { _ in [] }
+        /// Lives in the menu bar or the background, where there is no last window.
+        var isBackground: @MainActor (pid_t) -> Bool = { _ in false }
     }
 
     static let step: Duration = .milliseconds(100)
@@ -70,7 +72,7 @@ final class WindowCloser {
         let others = system.openWindows(target.pid).union(system.listedWindows(target.pid))
             .subtracting([target.windowId].compactMap(\.self))
         let press = target.windowId == nil ? .noButton : system.pressClose(target)
-        guard !Self.neverEnds(target.bundleId, pid: target.pid), others.isEmpty else {
+        guard !Self.neverEnds(target.bundleId, pid: target.pid), others.isEmpty, !system.isBackground(target.pid) else {
             return press == .pressed
         }
         running[target.pid]?.cancel()
@@ -140,7 +142,8 @@ extension WindowCloser.System {
             isRunning: { NSRunningApplication(processIdentifier: $0)?.isTerminated == false },
             now: { .seconds(ProcessInfo.processInfo.systemUptime) },
             sleep: { try await Task.sleep(for: $0) },
-            listedWindows: listedWindows
+            listedWindows: listedWindows,
+            isBackground: { NSRunningApplication(processIdentifier: $0).map { $0.activationPolicy != .regular } ?? false }
         )
     }
 

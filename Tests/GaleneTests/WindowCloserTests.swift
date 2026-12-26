@@ -10,6 +10,7 @@ final class WindowCloserTests: XCTestCase {
     private final class App {
         var windows: Set<Int> = [1]
         var minimized: Set<Int> = []
+        var background = false
         var press = WindowCloser.Press.pressed
         var closes = true
         var quits = true
@@ -51,7 +52,8 @@ final class WindowCloserTests: XCTestCase {
                 everyStep?(self)
                 await Task.yield()
             },
-            listedWindows: { [unowned self] _ in windows.union(minimized) }
+            listedWindows: { [unowned self] _ in windows.union(minimized) },
+            isBackground: { [unowned self] _ in background }
         )) }
 
         @discardableResult
@@ -184,6 +186,16 @@ final class WindowCloserTests: XCTestCase {
         let app = App()
         app.minimized = [2]
         await app.optionQ()
+        XCTAssertEqual(app.events, ["close"])
+        XCTAssertTrue(app.running)
+    }
+
+    /// The settings of an app that lives in the menu bar close, and the app goes on.
+    func testAnAppInTheBackgroundIsNotEndedWithItsWindow() async {
+        let app = App()
+        app.background = true
+        let done = await app.optionQ()
+        XCTAssertTrue(done)
         XCTAssertEqual(app.events, ["close"])
         XCTAssertTrue(app.running)
     }
