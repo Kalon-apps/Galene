@@ -298,7 +298,7 @@ export type GaleneSettings = {
         visibleContainerCount: number?,
     }?,
     overview: {
-        animation: string?,
+        animation: ("zoom" | "fade" | "none")?,
         backdrop: {
             alpha: number?,
             blue: number?,
