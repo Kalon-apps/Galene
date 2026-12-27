@@ -71,6 +71,20 @@ hotkeys = {
 },
 ```
 
+### Close and hide
+
+*Close Focused Window* closes the window in front. When it was the app's last one, the app ends too, and nothing can stop that: Galene asks the app to close and to quit, and an app that answers with a question ("Save changes?"), or whose window does not go away, is killed within a second. **Unsaved work is then lost without a warning.** An app whose windows are gone gets up to five seconds to store what it wants.
+
+Only the window closes, and the app goes on, when
+
+- the app has another window, also a minimized one. A question that comes up then stays, because killing the app would take the other window too
+- the app lives in the menu bar or in the background
+- it is the Finder, the Dock or another part of the desktop, or Kalon
+
+Closing a window in the window switcher, in the overview or with `galenectl window close` only presses its close button, and never ends an app.
+
+*Hide Focused App* puts the app away with all its windows and leaves it running.
+
 ### Floating windows
 
 *Toggle Focused Window Floating* takes a window out of the tiles and back. A window made to float takes 60 % of the width and 70 % of the height of its display and is centered, so you see at once that it floats. Move or resize it and it comes back to that place the next time you make it float, until Galene is restarted or the window floats in another way, for example in a scratchpad.
@@ -134,7 +148,7 @@ Coming from OmniWM? Copy your `settings.luau` and change `omniLayout` to `galene
 
 The changes were made from December 2026 on. The Git history has the date of each one.
 
-- **Closing ends the app.** `close-focused-window` closes the window in front and, when it was the last one, also ends its app. Apps in the menu bar or background, and apps with a minimized window, are not ended. When the last window of a workspace goes away, you stay on that workspace.
+- **Closing ends the app.** `close-focused-window` closes the window in front and, when it was the last one, also ends its app, whatever the app has to say about it: see [Close and hide](#close-and-hide). When the last window of a workspace goes away, you stay on that workspace.
 - **Less in it.** The workspace bar, OmniShell and its widgets, the Dynamic Island, the Hidden Bar, the menu bar icon, the command palette with launcher and clipboard history, Menu Anywhere, app themes, Keep Awake, the drop-down terminal, and the community, welcome and update pages are gone. It never looks for new versions.
 - **Made to work with a separate bar**, such as Kalon. `galenectl subscribe workspace-bar,windows-changed,layout-changed` reports every window that opens, moves, closes or gets the keyboard. The list for bars has one entry per app, always shows empty workspaces and leaves out the apps in `workspaceBar.excludedBundleIDs`.
 - **Move and resize with the pointer.** The modifier for moving also works on floating windows and gives a click without a drag back to the app. A new action resizes the window under the pointer while a modifier is held, without a click.

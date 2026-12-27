@@ -10,18 +10,19 @@ final class WindowCloserTests: XCTestCase {
     private final class App {
         var windows: Set<Int> = [1]
         var minimized: Set<Int> = []
+        /// Closed, while Galene still keeps their place.
+        var expected: Set<Int> = []
         /// Listed by the app, but neither on the screen nor in the Dock.
         var helpers: Set<Int> = []
         var background = false
+        /// Sheets and dialogs that hold up another window of the app.
+        var questions: Set<Int> = []
         var press = WindowCloser.Press.pressed
         var closes = true
         var quits = true
-        var answers = true
         var running = true
         var events: [String] = []
         var elapsed = Duration.zero
-        /// How long a frozen app keeps the question waiting.
-        var silence = Duration.zero
         var everyStep: (@MainActor (App) -> Void)?
         var onClose: (@MainActor (App) -> Void)?
 
@@ -34,11 +35,8 @@ final class WindowCloserTests: XCTestCase {
                 if press == .pressed, closes, let id = target.windowId { windows.remove(id) }
                 return press
             },
-            openWindows: { [unowned self] _ in windows },
-            answers: { [unowned self] _ in
-                if !answers { elapsed += silence }
-                return answers
-            },
+            openWindows: { [unowned self] _ in windows.union(expected) },
+            shownWindows: { [unowned self] _ in windows },
             askToQuit: { [unowned self] _ in
                 events.append("ask")
                 if quits { running = false }
@@ -59,6 +57,7 @@ final class WindowCloserTests: XCTestCase {
                     of: windows.union(minimized).union(helpers).map { (id: $0, window: $0) }, besides: shown
                 ) { minimized.contains($0) }
             },
+            questions: { [unowned self] _ in questions },
             isBackground: { [unowned self] _ in background }
         )) }
 
@@ -86,6 +85,26 @@ final class WindowCloserTests: XCTestCase {
         XCTAssertTrue(app.running)
     }
 
+    /// Nobody sees it any more, and it may still be storing something.
+    func testAnAppThatIsStillFinishingGetsAFewSeconds() async {
+        let app = App()
+        app.quits = false
+        app.everyStep = { if $0.elapsed == .seconds(4) { $0.running = false } }
+        await app.optionQ()
+        XCTAssertEqual(app.events, ["close", "ask"])
+        XCTAssertEqual(app.elapsed, .seconds(4))
+    }
+
+    /// Galene's own memory of a window must not cut off an app that is storing something.
+    func testAWindowThatIsGoneFromTheScreenGetsNobodyKilled() async {
+        let app = App()
+        app.expected = [1]
+        app.quits = false
+        app.everyStep = { if $0.elapsed == .seconds(4) { $0.running = false } }
+        await app.optionQ()
+        XCTAssertEqual(app.events, ["close", "ask"])
+    }
+
     func testAnAppThatStaysWithoutAWindowIsForcedAfterAFewSeconds() async {
         let app = App()
         app.quits = false
@@ -97,30 +116,29 @@ final class WindowCloserTests: XCTestCase {
     func testAFrozenAppIsForcedAlthoughItsWindowIsStillThere() async {
         let app = App()
         app.press = .noAnswer
-        app.answers = false
+        app.quits = false
         await app.optionQ()
-        XCTAssertEqual(app.events, ["close", "force"])
-        XCTAssertEqual(app.elapsed, WindowCloser.stuckTime)
+        XCTAssertEqual(app.events, ["close", "ask", "force"])
+        XCTAssertEqual(app.elapsed, WindowCloser.politeTime * 2)
     }
 
-    func testASlowAppThatAnswersAgainIsNotForced() async {
+    /// An app is never killed that was not asked to quit, as long as it asks nothing itself.
+    func testAWindowThatTakesItsTimeIsAskedToQuitBeforeItIsForced() async {
         let app = App()
         app.closes = false
-        app.answers = false
-        app.everyStep = { if $0.elapsed == .seconds(3) { $0.answers = true } }
         await app.optionQ()
-        XCTAssertEqual(app.events, ["close"])
-        XCTAssertTrue(app.running)
+        XCTAssertEqual(app.events, ["close", "ask"])
+        XCTAssertEqual(app.elapsed, WindowCloser.politeTime + WindowCloser.step)
     }
 
-    func testAnOpenSaveQuestionIsNeverForcedAway() async {
+    func testAQuestionAboutSavingDoesNotStopIt() async {
         let app = App()
         app.closes = false
         app.everyStep = { $0.windows = [1, 9] }
         await app.optionQ()
-        XCTAssertEqual(app.events, ["close"])
-        XCTAssertEqual(app.elapsed, WindowCloser.patience)
-        XCTAssertTrue(app.running)
+        XCTAssertEqual(app.events, ["close", "force"])
+        XCTAssertEqual(app.elapsed, WindowCloser.politeTime)
+        XCTAssertFalse(app.running)
     }
 
     /// The question is already there, and holds up the answer, when the request to close comes back.
@@ -129,38 +147,54 @@ final class WindowCloserTests: XCTestCase {
         app.press = .noAnswer
         app.closes = false
         app.onClose = { $0.windows = [1, 9] }
-        app.everyStep = { if $0.elapsed > .seconds(8) { $0.windows = [] } }
         let done = await app.optionQ()
         XCTAssertTrue(done)
-        XCTAssertEqual(app.events, ["close", "ask"])
+        XCTAssertEqual(app.events, ["close", "force"])
     }
 
-    func testAnsweringTheSaveQuestionEndsTheApp() async {
-        let app = App()
-        app.closes = false
-        app.everyStep = { $0.windows = $0.elapsed < .seconds(8) ? [1, 9] : [] }
-        await app.optionQ()
-        XCTAssertEqual(app.events, ["close", "ask"])
-    }
-
-    /// Otherwise closing the window later with the red button would end the app by surprise.
-    func testCancellingTheSaveQuestionForgetsTheWish() async {
-        let app = App()
-        app.closes = false
-        app.everyStep = {
-            $0.windows = $0.elapsed < .seconds(2) ? [1, 9] : $0.elapsed < .seconds(4) ? [1] : []
+    /// Command+W brought it up, and Option+Q comes after it. Either of the two may have the keyboard.
+    func testAQuestionThatIsAlreadyThereDoesNotKeepTheAppAlive() async {
+        for front in [1, 9] {
+            let app = App()
+            app.windows = [1, 9]
+            app.questions = [9]
+            app.closes = false
+            app.quits = false
+            await app.optionQ(window: front)
+            XCTAssertEqual(app.events, ["close", "ask", "force"], "\(front) in front")
         }
+    }
+
+    func testAQuestionThatIsLeftAloneDoesNotStopIt() async {
+        let app = App()
+        app.questions = [9]
+        app.onClose = { $0.windows = [1, 9] }
+        await app.optionQ()
+        XCTAssertEqual(app.events, ["close", "force"])
+    }
+
+    func testAQuestionAboutQuittingDoesNotStopIt() async {
+        let app = App()
+        app.quits = false
+        app.everyStep = { $0.windows = [9] }
+        await app.optionQ()
+        XCTAssertEqual(app.events, ["close", "ask", "force"])
+        XCTAssertLessThanOrEqual(app.elapsed, WindowCloser.politeTime + WindowCloser.step)
+    }
+
+    /// Killing the app would take the other window too.
+    func testAQuestionStaysWhenTheAppHasAnotherWindow() async {
+        let app = App()
+        app.windows = [1, 2]
+        app.closes = false
+        app.onClose = { $0.windows = [1, 2, 9] }
         await app.optionQ()
         XCTAssertEqual(app.events, ["close"])
         XCTAssertTrue(app.running)
-    }
 
-    func testCancellingAQuestionAboutQuittingForgetsTheWish() async {
-        let app = App()
-        app.quits = false
-        app.everyStep = { $0.windows = $0.elapsed < .seconds(2) ? [9] : [] }
+        app.questions = [9]
         await app.optionQ()
-        XCTAssertEqual(app.events, ["close", "ask"])
+        XCTAssertEqual(app.events, ["close", "close"])
         XCTAssertTrue(app.running)
     }
 
@@ -254,14 +288,12 @@ final class WindowCloserTests: XCTestCase {
         let app = App()
         app.windows = [7]
         app.press = .noAnswer
-        app.answers = false
-        app.silence = .milliseconds(250)
+        app.quits = false
         controller.windowCloser = app.closer
         controller.frontAppProvider = { (4242, "org.example.app") }
         XCTAssertEqual(controller.commandHandler.performCommand(.windowState(.close)), .executed)
         await app.closer.running[4242]?.value
-        XCTAssertEqual(app.events, ["close", "force"])
-        XCTAssertLessThan(app.elapsed, WindowCloser.stuckTime + .seconds(1))
+        XCTAssertEqual(app.events, ["close", "ask", "force"])
     }
 
     /// A panel or dialog the window manager leaves alone has the keyboard; the tiled window of the app stays selected.

@@ -5,9 +5,8 @@ import ApplicationServices
 
 /// Closes a window, and ends its app when that was the last one, as on Linux.
 ///
-/// The app is asked first, the way Cmd+Q asks it. It is forced only when it is stuck: no window left and
-/// still running, or a window that no longer answers. An app that shows a question ("Save changes?") is
-/// waiting for the user, not stuck.
+/// The app is asked first, by its close button and then the way Cmd+Q asks it, so that it can store what it wants.
+/// It cannot refuse: a question ("Save changes?") or a window that stays gets it killed, and unsaved work is lost.
 @MainActor
 final class WindowCloser {
     struct Target {
@@ -23,25 +22,28 @@ final class WindowCloser {
 
     struct System {
         var pressClose: @MainActor (Target) -> Press
+        /// Also on workspaces that are not in front, and one that has just closed while Galene still keeps its place.
         var openWindows: @MainActor (pid_t) -> Set<Int>
-        var answers: @MainActor (pid_t) async -> Bool
+        /// On the screen right now.
+        var shownWindows: @MainActor (pid_t) -> Set<Int>
         var askToQuit: @MainActor (pid_t) -> Void
         var force: @MainActor (pid_t) -> Void
         var isRunning: @MainActor (pid_t) -> Bool
-        /// A stuck app also takes time to not answer, so steps are no measure of time.
         var now: @MainActor () -> Duration
         var sleep: @MainActor (Duration) async throws -> Void
         /// A minimized window of the app, which is not on the screen. The windows given are not asked.
         var minimizedWindows: @MainActor (pid_t, Set<Int>) -> Set<Int> = { _, _ in [] }
+        /// Sheets and dialogs that hold up another window of the app.
+        var questions: @MainActor (pid_t) -> Set<Int> = { _ in [] }
         /// Lives in the menu bar or the background, where there is no last window.
         var isBackground: @MainActor (pid_t) -> Bool = { _ in false }
     }
 
     static let step: Duration = .milliseconds(100)
-    /// How long an app may be stuck before it is forced.
+    /// How long a window may stay after each polite request. One that is left over disappears sooner.
+    static let politeTime: Duration = .milliseconds(500)
+    /// How long an app without a window may take to finish. Nobody sees it, and it may still be storing something.
     static let stuckTime: Duration = .seconds(5)
-    /// Another window that stays this long after the closed one is a window in use, not a leftover.
-    static let settleTime: Duration = .milliseconds(500)
     /// After this the wish to close is forgotten.
     static let patience: Duration = .seconds(30)
 
@@ -70,49 +72,58 @@ final class WindowCloser {
     func close(_ target: Target) -> Bool {
         // Before asking: a question it brings up at once is no other window.
         let shown = system.openWindows(target.pid)
-        var others = shown.subtracting([target.windowId].compactMap(\.self))
+        let own = Set([target.windowId].compactMap(\.self))
+        var others = shown.subtracting(own)
+        if !others.isEmpty {
+            let questions = system.questions(target.pid)
+            others.subtract(questions)
+            // With a question in front, the one window left is the one it holds up.
+            if others.count == 1, !own.isDisjoint(with: questions) { others = [] }
+        }
         if others.isEmpty { others = system.minimizedWindows(target.pid, shown) }
         let press = target.windowId == nil ? .noButton : system.pressClose(target)
-        guard !Self.neverEnds(target.bundleId, pid: target.pid), others.isEmpty, !system.isBackground(target.pid) else {
-            return press == .pressed
-        }
+        guard !Self.neverEnds(target.bundleId, pid: target.pid), others.isEmpty, !system.isBackground(target.pid)
+        else { return press == .pressed }
         running[target.pid]?.cancel()
         running[target.pid] = Task { [weak self] in
             // Without a close button, ending the app is the only way to close its window.
-            await self?.finish(target, asked: press == .noButton)
+            await self?.finish(target.pid, own: own.union(shown), asked: press == .noButton)
             if !Task.isCancelled { self?.running[target.pid] = nil }
         }
         return true
     }
 
-    private func finish(_ target: Target, asked: Bool) async {
-        let pid = target.pid
-        let own = Set([target.windowId].compactMap(\.self))
-        var asked = asked
-        var sawQuestion = false
-        var stuckSince: Duration?
-        var replaced = Duration.zero
+    private enum Sight {
+        case own, another, nothing
+    }
+
+    private func finish(_ pid: pid_t, own: Set<Int>, asked: Bool) async {
         let start = system.now()
+        var asked = asked
+        var sight: Sight?
+        var since = start
         if asked { system.askToQuit(pid) }
         while system.isRunning(pid), system.now() - start < Self.patience {
             let now = system.now()
-            let open = system.openWindows(pid)
-            if open.isEmpty {
-                if sawQuestion, asked { return } // The question about quitting was answered with "no".
-                sawQuestion = false
+            // Until it is asked, a window that Galene still expects back counts. Only one on the screen gets it killed.
+            let open = asked ? system.shownWindows(pid) : system.openWindows(pid)
+            let seen: Sight = open.isEmpty ? .nothing : open.isDisjoint(with: own) ? .another : .own
+            if seen != sight { (sight, since) = (seen, now) }
+            if seen == .nothing {
                 if !asked { system.askToQuit(pid) }
                 asked = true
-                stuckSince = stuckSince ?? now
-            } else {
-                let hasOther = !open.isSubset(of: own)
-                if sawQuestion, !hasOther { return } // "Cancel": the window stays.
-                sawQuestion = hasOther
-                replaced = open.isDisjoint(with: own) && !asked ? replaced + Self.step : .zero
-                if replaced >= Self.settleTime { return }
-                stuckSince = await system.answers(pid) ? nil : stuckSince ?? now
+                if now - since >= Self.stuckTime { return system.force(pid) }
+            } else if now - since >= Self.politeTime {
+                if !asked, open.isSubset(of: own) {
+                    system.askToQuit(pid)
+                    asked = true
+                    since = now
+                } else if !asked, seen == .another, !open.isSubset(of: system.questions(pid)) {
+                    return // It took the place of the closed one before anybody spoke of quitting: it is in use.
+                } else {
+                    return system.force(pid)
+                }
             }
-            guard !Task.isCancelled else { return }
-            if let stuckSince, system.now() - stuckSince >= Self.stuckTime { return system.force(pid) }
             guard (try? await system.sleep(Self.step)) != nil, !Task.isCancelled else { return }
         }
     }
@@ -130,20 +141,14 @@ extension WindowCloser.System {
                 let known = controller?.workspaceManager.entries(forPid: pid).map(\.windowId) ?? []
                 return shownWindows(of: pid).union(known)
             },
-            answers: { pid in
-                await Task.detached {
-                    let app = AXUIElementCreateApplication(pid)
-                    AXUIElementSetMessagingTimeout(app, answerTime)
-                    var role: CFTypeRef?
-                    return AXUIElementCopyAttributeValue(app, kAXRoleAttribute as CFString, &role) != .cannotComplete
-                }.value
-            },
+            shownWindows: { shownWindows(of: $0) },
             askToQuit: { NSRunningApplication(processIdentifier: $0)?.terminate() },
             force: { NSRunningApplication(processIdentifier: $0)?.forceTerminate() },
             isRunning: { NSRunningApplication(processIdentifier: $0)?.isTerminated == false },
             now: { .seconds(ProcessInfo.processInfo.systemUptime) },
             sleep: { try await Task.sleep(for: $0) },
             minimizedWindows: minimizedWindows,
+            questions: questions,
             isBackground: { NSRunningApplication(processIdentifier: $0).map { $0.activationPolicy != .regular } ?? false }
         )
     }
@@ -151,16 +156,30 @@ extension WindowCloser.System {
     /// The app's own list also has helper windows nobody sees, so only one that says it is minimized counts.
     /// No answer adds nothing: a frozen app is judged by what is on the screen.
     private static func minimizedWindows(of pid: pid_t, besides shown: Set<Int>) -> Set<Int> {
-        let app = AXUIElementCreateApplication(pid)
-        AXUIElementSetMessagingTimeout(app, answerTime)
-        var value: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &value) == .success,
-              let elements = value as? [AXUIElement]
-        else { return [] }
-        let windows = elements.compactMap { try? AXWindowRef(element: $0) }
+        let windows = windows(of: pid).compactMap { try? AXWindowRef(element: $0) }
         return firstMinimized(of: windows.map { ($0.windowId, $0) }, besides: shown) {
             AXWindowService.isMinimized($0, messagingTimeout: answerTime) == true
         }
+    }
+
+    /// A sheet belongs to its window, and a modal dialog says that it is one.
+    private static func questions(of pid: pid_t) -> Set<Int> {
+        Set(windows(of: pid).flatMap { window in
+            let sheets = (attribute(kAXChildrenAttribute, of: window) as? [AXUIElement] ?? []).filter {
+                attribute(kAXRoleAttribute, of: $0) as? String == kAXSheetRole
+            }
+            return attribute(kAXModalAttribute, of: window) as? Bool == true ? sheets + [window] : sheets
+        }.compactMap { try? AXWindowRef(element: $0).windowId })
+    }
+
+    private static func windows(of pid: pid_t) -> [AXUIElement] {
+        attribute(kAXWindowsAttribute, of: AXUIElementCreateApplication(pid)) as? [AXUIElement] ?? []
+    }
+
+    private static func attribute(_ name: String, of element: AXUIElement) -> CFTypeRef? {
+        AXUIElementSetMessagingTimeout(element, answerTime)
+        var value: CFTypeRef?
+        return AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success ? value : nil
     }
 
     /// One is enough to keep the app, and every question takes time.

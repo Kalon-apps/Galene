@@ -439,7 +439,7 @@ final class StayOnWorkspaceTests: XCTestCase {
                         let known = controller.workspaceManager.entries(forPid: pid).map(\.windowId)
                         return Set(known).union(gone.contains(token) ? [] : [token.windowId])
                     },
-                    answers: { _ in true },
+                    shownWindows: { [weak self] _ in self?.gone.contains(token) == false ? [token.windowId] : [] },
                     askToQuit: { [weak self] in self?.askedToQuit.append($0) },
                     force: { _ in XCTFail("nothing is stuck") },
                     isRunning: { [weak self] _ in self?.askedToQuit.isEmpty == true },
