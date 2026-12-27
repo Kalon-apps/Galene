@@ -1050,7 +1050,7 @@ wm.keymap.set("Control+Option+C", function(ctx: ConfigContext)
 end, { reads = { "workspaceWindows", "monitors", "frames" } })
 ```
 
-**Snap a floating window to halves and quarters.** Control + Option + Left and Right Arrow fill the left and right half of the display's tiling area. Control + Option + Q, W, A and S fill its quarters: top left, top right, bottom left and bottom right. The fractions measure from the top-left corner, and the recipe turns them into frames. Tiled windows stay where the layout puts them.
+**Snap a floating window to halves and quarters.** Control + Option + Left and Right Arrow fill the left and right half of the display's tiling area. Control + Option + W, E, S and D fill its quarters: top left, top right, bottom left and bottom right. The fractions measure from the top-left corner, and the recipe turns them into frames. Tiled windows stay where the layout puts them.
 
 ```lua
 local wm = galene
@@ -1073,10 +1073,10 @@ local function place(chord: string, left: number, top: number, width: number, he
 end
 place("Control+Option+Left Arrow", 0, 0, 0.5, 1)
 place("Control+Option+Right Arrow", 0.5, 0, 0.5, 1)
-place("Control+Option+Q", 0, 0, 0.5, 0.5)
-place("Control+Option+W", 0.5, 0, 0.5, 0.5)
-place("Control+Option+A", 0, 0.5, 0.5, 0.5)
-place("Control+Option+S", 0.5, 0.5, 0.5, 0.5)
+place("Control+Option+W", 0, 0, 0.5, 0.5)
+place("Control+Option+E", 0.5, 0, 0.5, 0.5)
+place("Control+Option+S", 0, 0.5, 0.5, 0.5)
+place("Control+Option+D", 0.5, 0.5, 0.5, 0.5)
 ```
 
 **Cycle through the floating windows.** Control + Option + G steps through the focused workspace's floating windows, one per press. From the last one it goes back to the tiled window you started from, if that window is still a tiled window on this workspace; otherwise it starts over. It skips minimized windows and does nothing when the window list was cut short.

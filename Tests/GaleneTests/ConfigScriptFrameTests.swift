@@ -435,10 +435,10 @@ final class ConfigScriptFrameTests: XCTestCase {
         let cells: [(String, CGRect)] = [
             ("Control+Option+Left Arrow", CGRect(origin: area.origin, size: half)),
             ("Control+Option+Right Arrow", CGRect(origin: CGPoint(x: area.midX, y: area.minY), size: half)),
-            ("Control+Option+Q", CGRect(origin: CGPoint(x: area.minX, y: area.midY), size: quarter)),
-            ("Control+Option+W", CGRect(origin: CGPoint(x: area.midX, y: area.midY), size: quarter)),
-            ("Control+Option+A", CGRect(origin: area.origin, size: quarter)),
-            ("Control+Option+S", CGRect(origin: CGPoint(x: area.midX, y: area.minY), size: quarter))
+            ("Control+Option+W", CGRect(origin: CGPoint(x: area.minX, y: area.midY), size: quarter)),
+            ("Control+Option+E", CGRect(origin: CGPoint(x: area.midX, y: area.midY), size: quarter)),
+            ("Control+Option+S", CGRect(origin: area.origin, size: quarter)),
+            ("Control+Option+D", CGRect(origin: CGPoint(x: area.midX, y: area.minY), size: quarter))
         ]
         for (chord, cell) in cells {
             try await fixture.press(chord)
