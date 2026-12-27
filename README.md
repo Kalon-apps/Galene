@@ -21,6 +21,7 @@ A tiling window manager for the Mac. Windows find their own place, so you don't 
 - **Window rules** for each app
 - **Overview** with zoom
 - **Window switcher**
+- **Auto-restart** for apps you always want running
 - **Mouse move and resize** with a modifier key
 - **Trackpad gestures**
 - **Full screen inside a workspace**

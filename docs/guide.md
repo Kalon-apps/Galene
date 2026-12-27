@@ -80,6 +80,7 @@ Only the window closes, and the app goes on, when
 - the app has another window, also a minimized one. A question that comes up then stays, because killing the app would take the other window too
 - the app lives in the menu bar or in the background
 - it is the Finder, the Dock or another part of the desktop, or Kalon
+- it is on the list of apps that are [always kept running](#always-keep-running)
 
 Closing a window in the window switcher, in the overview or with `galenectl window close` only presses its close button, and never ends an app.
 
@@ -91,6 +92,30 @@ hotkeys = {
     { id = "hideFocusedApp", binding = "Control+Option+Q" },
 },
 ```
+
+### Always keep running
+
+When an app on this list quits or crashes, Galene opens it again after about three seconds, behind your other windows. That also happens when you quit it yourself: take it off the list to close it for good. Galene, Thyra and Kalon are on it from the start. Change it in Settings → General → Always Keep Running, or in `settings.luau`, by bundle identifier:
+
+```lua
+keepRunning = {
+    apps = { "dev.galene.Galene", "dev.thyra.Thyra", "dev.kalon.Kalon" },
+},
+```
+
+- Only an app that was running is brought back. One that is not running when Galene starts, or is not on this Mac, is left alone.
+- After three ends within a minute Galene stops and tells you once. Open the app yourself, and it is kept again.
+- Nothing is opened while the Mac logs out, restarts or shuts down.
+- An app that is being replaced is not opened before every file of it is there, as its signature says. An app whose files were changed after it was signed is therefore not opened again either, and Galene tells you.
+- Galene cannot bring itself back. Kalon does that, by the same rules, as long as Galene is on the list. For this Galene writes the list to `~/.local/state/galene/keep-running`.
+
+**Installers and scripts** that quit an app and replace it say so first, with one line:
+
+```bash
+touch ~/Library/Caches/keep-running-paused
+```
+
+For two minutes from then on, neither Galene nor Kalon opens anything. Do it again to start the two minutes anew, or delete the file to end them. There is nothing to clean up: a pause that is forgotten ends by itself, and an app that is not running again by then is opened.
 
 ### Floating windows
 

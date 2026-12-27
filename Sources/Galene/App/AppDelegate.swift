@@ -43,6 +43,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     private var ipcServer: IPCServerLifecycle?
     private var runtimeStateStore: RuntimeStateStore?
     private var settingsConfigNoticeController: SettingsConfigNoticeController?
+    private var keepRunning: KeepRunningService?
     private(set) var monitorSetupScreenObserver: NSObjectProtocol?
     private(set) var monitorSetupEvaluationTask: Task<Void, Never>?
     private var launchPermissionsWindowController: LaunchPermissionsWindowController?
@@ -145,6 +146,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
             ownedWindowRegistry: controller.ownedWindowRegistry
         )
         observeSettings(settings, controller: controller)
+        startKeepingAppsRunning(settings, storage: storagePaths, controller: controller)
         startIPC(settings: settings, controller: controller)
 
         settingsConfigNoticeController?.refresh()
@@ -320,6 +322,18 @@ extension AppDelegate {
         alert.addButton(withTitle: "OK")
         NSApplication.shared.activate(ignoringOtherApps: true)
         _ = alert.runModal()
+    }
+
+    private func startKeepingAppsRunning(
+        _ settings: SettingsStore, storage: GaleneStoragePaths, controller: WMController
+    ) {
+        let notice = KeepRunningNotice(ownedWindowRegistry: controller.ownedWindowRegistry) { [weak controller] in
+            controller?.openSettings(section: .general)
+        }
+        keepRunning = KeepRunningService(
+            settings: settings.keepRunning, files: KeepRunningFiles(stateDirectory: storage.stateDirectory),
+            tell: notice.show
+        )
     }
 
     private func observeConfigNotices(_ settings: SettingsStore, controller: WMController) {

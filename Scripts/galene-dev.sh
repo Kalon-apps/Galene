@@ -39,6 +39,9 @@ PYTHON
 }
 
 quit_other_copies() {
+  # Kalon opens a Galene that ended again. This asks it to wait.
+  mkdir -p "$HOME/Library/Caches"
+  touch "$HOME/Library/Caches/keep-running-paused"
   osascript -l JavaScript - "${1:-}" "$RELEASE_BUNDLE_ID" "$DEV_BUNDLE_ID" <<'JAVASCRIPT'
 ObjC.import("AppKit");
 function run(args) {
