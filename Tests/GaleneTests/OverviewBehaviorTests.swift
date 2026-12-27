@@ -713,6 +713,8 @@ final class OverviewBehaviorTests: XCTestCase {
 
         let command = HotkeyCommand.fullscreen(.managed)
         let chord = try defaultShortcut(.nextDisplay)
+        // Only the shortcut of this test is registered, not also the key that takes over Full Screen.
+        controller.settings.fullScreen.replacesNative = false
         let hotkeys = controller.hotkeys
         hotkeys.carbonRegistrations.syntheticRegistrationCounts = .init()
         controller.updateHotkeyBindings([HotkeyBinding(id: "fixture.fullscreen", command: command, binding: chord)])
