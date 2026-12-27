@@ -83,7 +83,14 @@ Only the window closes, and the app goes on, when
 
 Closing a window in the window switcher, in the overview or with `galenectl window close` only presses its close button, and never ends an app.
 
-*Hide Focused App* puts the app away with all its windows and leaves it running.
+*Hide Focused App*, Option + Control + Q, puts the app away with all its windows and leaves it running. *Close Focused Window* has no shortcut until you choose one. A settings file from before this version keeps the shortcuts it has. Change them in Settings → Keyboard Shortcuts, or in `settings.luau`:
+
+```lua
+hotkeys = {
+    { id = "closeFocusedWindow", binding = "Option+Q" },
+    { id = "hideFocusedApp", binding = "Control+Option+Q" },
+},
+```
 
 ### Floating windows
 

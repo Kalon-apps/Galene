@@ -33,7 +33,7 @@ extension IPCWindowStateCommand {
             category = .focus
         case .hideApp:
             id = "hideFocusedApp"
-            binding = .unassigned
+            binding = KeyBinding(keyCode: UInt32(kVK_ANSI_Q), modifiers: UInt32(optionKey | controlKey))
             keywords = ["hide", "background", "app"]
             category = .focus
         }

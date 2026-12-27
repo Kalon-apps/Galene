@@ -56,10 +56,19 @@ final class PayloadlessCommandDomainTests: XCTestCase {
             command: .windowState(.hideApp),
             id: "hideFocusedApp",
             title: "Hide Focused App",
-            binding: .unassigned,
+            binding: KeyBinding(keyCode: UInt32(kVK_ANSI_Q), modifiers: UInt32(optionKey | controlKey)),
             ipcName: .windowState(.hideApp)
         )
         XCTAssertEqual(ActionCatalog.spec(for: "closeFocusedWindow")?.category, .focus)
+    }
+
+    func testNoOtherDefaultUsesTheShortcutForHidingAnApp() throws {
+        let hide = try XCTUnwrap(ActionCatalog.spec(for: "hideFocusedApp"))
+        XCTAssertEqual(hide.defaultBinding.humanReadableString, "Control+Option+Q")
+        let taken = HotkeyBindingRegistry.defaults().filter {
+            $0.id != hide.id && $0.binding.conflicts(with: .chord(hide.defaultBinding))
+        }
+        XCTAssertEqual(taken.map(\.id), [])
     }
 
     func testMonitorFocusActionsPreserveMetadataAndBindings() throws {
