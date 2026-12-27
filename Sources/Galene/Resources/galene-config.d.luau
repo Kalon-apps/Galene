@@ -205,6 +205,9 @@ export type GaleneSettings = {
             right: number?,
         })?,
     } }?,
+    keepRunning: {
+        apps: { string }?,
+    }?,
     keyboardModes: {
         pauseTimeoutSeconds: number?,
     }?,

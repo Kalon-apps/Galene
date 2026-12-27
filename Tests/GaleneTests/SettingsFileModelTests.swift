@@ -147,6 +147,25 @@ final class SettingsFileModelTests: XCTestCase {
     }
 
     @MainActor
+    func testTheAppsThatAreKeptRunningHaveTheirDefaultsAndRoundTrip() throws {
+        let settings = makeSettingsStore()
+        XCTAssertEqual(settings.toExport().keepRunning.apps, ["dev.galene.Galene", "dev.thyra.Thyra", "dev.kalon.Kalon"])
+        for apps in [["org.example.App"], []] {
+            settings.keepRunning.apps = apps
+            let chosen = settings.toExport()
+            XCTAssertEqual(chosen.keepRunning.apps, apps)
+            XCTAssertEqual(try SettingsLuauFixture.decode(try SettingsLuauDocument.initialSource(chosen)), chosen)
+        }
+        var fields = try SettingsLuauFixture.fields()
+        fields["keepRunning"] = nil
+        settings.applyExport(try SettingsLuauDocument(SettingsLuauFixture.source(fields)).export)
+        XCTAssertEqual(settings.toExport().keepRunning, SettingsExport.KeepRunning())
+        XCTAssertTrue(settings.keepRunning.export().contains("DEV.thyra.thyra"))
+        XCTAssertFalse(settings.keepRunning.export().contains("dev.kalon.Settings"))
+        XCTAssertFalse(settings.keepRunning.export().contains(nil))
+    }
+
+    @MainActor
     func testFullScreenSwitchesHaveTheirDefaultsAndRoundTrip() throws {
         let settings = makeSettingsStore()
         XCTAssertEqual(

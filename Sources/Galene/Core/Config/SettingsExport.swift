@@ -24,6 +24,7 @@ struct SettingsExport: Equatable {
     var keyboardModes = KeyboardModes()
     var floating = Floating()
     var fullScreen = FullScreen()
+    var keepRunning = KeepRunning()
     var workspaceAutoBackAndForth = false
     var workspaceSwitchWrapAround = true
     var restoreReopenedAppWindows = false

@@ -40,6 +40,7 @@ struct GeneralSettingsTab: View {
                 SettingsCaption("Launches Galene automatically when you log in.")
             }
             .id("Startup")
+            KeepRunningSection(settings: settings)
         }
         .formStyle(.grouped)
     }

@@ -3,9 +3,9 @@
 
 enum SettingsFieldID: String, CaseIterable {
     case appRules, appearance, borders, dwindle, floating, focus, fullScreen, gaps, general, gestures, hotkeys
-    case keyboardModes, monitorBorderOverrides, monitorDwindleOverrides, monitorGapOverrides, monitorNiriOverrides
-    case monitorOrientationOverrides, monitors, mouseWarp, niri, overview, routing, scratchpads, windowSwitcher
-    case workspaceBar, workspaces
+    case keepRunning, keyboardModes, monitorBorderOverrides, monitorDwindleOverrides, monitorGapOverrides
+    case monitorNiriOverrides, monitorOrientationOverrides, monitors, mouseWarp, niri, overview, routing, scratchpads
+    case windowSwitcher, workspaceBar, workspaces
     case appearanceTabRailAppIcons = "appearance.tabRailAppIcons"
     case appearanceTabRailMode = "appearance.tabRailMode"
     case bordersAboveWindows = "borders.aboveWindows"
@@ -102,6 +102,7 @@ enum SettingsFieldID: String, CaseIterable {
     case gesturesWorkspaceSwipeEnabled = "gestures.workspaceSwipeEnabled"
     case gesturesWorkspaceSwipeFingerCount = "gestures.workspaceSwipeFingerCount"
     case gesturesWorkspaceSwipeSensitivity = "gestures.workspaceSwipeSensitivity"
+    case keepRunningApps = "keepRunning.apps"
     case keyboardModesPauseTimeoutSeconds = "keyboardModes.pauseTimeoutSeconds"
     case monitorsRanking = "monitors.ranking"
     case mouseWarpConstrainToArrangement = "mouseWarp.constrainToArrangement"

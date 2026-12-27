@@ -15,6 +15,8 @@ final class WindowCloserTests: XCTestCase {
         /// Listed by the app, but neither on the screen nor in the Dock.
         var helpers: Set<Int> = []
         var background = false
+        /// On the list "Always Keep Running".
+        var kept = false
         /// Sheets and dialogs that hold up another window of the app.
         var questions: Set<Int> = []
         var press = WindowCloser.Press.pressed
@@ -58,7 +60,8 @@ final class WindowCloserTests: XCTestCase {
                 ) { minimized.contains($0) }
             },
             questions: { [unowned self] _ in questions },
-            isBackground: { [unowned self] _ in background }
+            isBackground: { [unowned self] _ in background },
+            isKept: { [unowned self] _ in kept }
         )) }
 
         @discardableResult
@@ -196,6 +199,26 @@ final class WindowCloserTests: XCTestCase {
         await app.optionQ()
         XCTAssertEqual(app.events, ["close", "close"])
         XCTAssertTrue(app.running)
+    }
+
+    func testAnAppThatIsAlwaysKeptRunningOnlyLosesItsWindow() async {
+        let app = App()
+        app.kept = true
+        let done = await app.optionQ()
+        XCTAssertTrue(done)
+        XCTAssertEqual(app.events, ["close"])
+        XCTAssertTrue(app.running)
+    }
+
+    func testTheListInTheSettingsDecidesWhichAppsAreKept() {
+        let controller = WindowAdmissionTestSupport.controller(prefix: "WindowCloserTests")
+        let system = WindowCloser.System.live(controller)
+        XCTAssertTrue(system.isKept("dev.thyra.Thyra"))
+        XCTAssertFalse(system.isKept("org.example.app"))
+        controller.settings.keepRunning.apps = ["org.example.app"]
+        XCTAssertFalse(system.isKept("dev.thyra.Thyra"))
+        XCTAssertTrue(system.isKept("org.example.app"))
+        XCTAssertFalse(system.isKept(nil))
     }
 
     func testAnAppThatOpensAnotherWindowInsteadIsStillInUse() async {

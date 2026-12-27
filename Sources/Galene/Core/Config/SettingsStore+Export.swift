@@ -19,6 +19,7 @@ extension SettingsStore {
             keyboardModes: keyboardModes.export(),
             floating: floating.export(),
             fullScreen: fullScreen.export(),
+            keepRunning: keepRunning.export(),
             hotkeyBindings: hotkeyBindings,
             systemHyperTrigger: systemHyperTrigger,
             hyperKeyModifiers: hyperKeyModifiers,

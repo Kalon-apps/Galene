@@ -24,6 +24,8 @@ extension SettingsSearchIndex {
         setting("Startup", section: .general, anchor: "Startup"),
         setting("Start at Login", section: .general, anchor: "Start at Login"),
         setting("Open Login Items Settings...", section: .general, anchor: "Open Login Items Settings..."),
+        setting("Always Keep Running", section: .general, anchor: "Always Keep Running"),
+        setting("Add App…", section: .general, anchor: "Add App…"),
         setting("Appearance", section: .appearance, tab: "app", anchor: "Appearance"),
         setting("Tab Rails", section: .appearance, tab: "app", anchor: "Tab Rails"),
         setting("Show app icons in tab rails", section: .appearance, tab: "app", anchor: "Show app icons in tab rails"),
@@ -358,7 +360,7 @@ extension SettingsSearchIndex {
 
     private static func aliases(for section: SettingsSection) -> [String] {
         switch section {
-        case .general: ["startup", "login"]
+        case .general: ["startup", "login", "keep running", "keep open", "restart", "crash", "quit"]
         case .appearance: ["theme", "dark", "light", "animations", "corners", "borders", "glow"]
         case .layouts: ["spacing", "gaps", "margins", "niri", "dwindle", "columns", "tiling", "float", "full screen", "notch"]
         case .monitors: ["monitors", "displays", "screens", "routing"]

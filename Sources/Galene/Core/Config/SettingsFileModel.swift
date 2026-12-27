@@ -18,6 +18,7 @@ struct SettingsFileModel: Codable, Equatable {
     var keyboardModes: SettingsExport.KeyboardModes
     var floating: SettingsExport.Floating
     var fullScreen: SettingsExport.FullScreen
+    var keepRunning: SettingsExport.KeepRunning
     var gestures: SettingsExport.Gestures
     var scratchpads: SettingsExport.Scratchpads
     var workspaceBar: SettingsExport.WorkspaceBar
@@ -127,6 +128,7 @@ extension SettingsFileModel {
         keyboardModes = try Self.decodeOptionalTable(.keyboardModes, from: container) ?? .init()
         floating = try Self.decodeOptionalTable(.floating, from: container) ?? .init()
         fullScreen = try Self.decodeOptionalTable(.fullScreen, from: container) ?? .init()
+        keepRunning = try Self.decodeOptionalTable(.keepRunning, from: container) ?? .init()
         gestures = try container.decode(SettingsExport.Gestures.self, forKey: .gestures)
         scratchpads = try container.decode(SettingsExport.Scratchpads.self, forKey: .scratchpads)
         workspaceBar = try container.decode(SettingsExport.WorkspaceBar.self, forKey: .workspaceBar)
@@ -167,6 +169,7 @@ extension SettingsFileModel {
         keyboardModes = export.keyboardModes
         floating = export.floating.normalized()
         fullScreen = export.fullScreen
+        keepRunning = export.keepRunning
         gestures = export.gestures
         scratchpads = export.scratchpads
         workspaceBar = export.workspaceBar
@@ -201,6 +204,7 @@ extension SettingsFileModel {
             keyboardModes: keyboardModes,
             floating: floating,
             fullScreen: fullScreen,
+            keepRunning: keepRunning,
             hotkeyBindings: hotkeys,
             systemHyperTrigger: general.systemHyperTrigger,
             hyperKeyModifiers: general.hyperKeyModifiers,

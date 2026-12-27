@@ -37,6 +37,8 @@ final class WindowCloser {
         var questions: @MainActor (pid_t) -> Set<Int> = { _ in [] }
         /// Lives in the menu bar or the background, where there is no last window.
         var isBackground: @MainActor (pid_t) -> Bool = { _ in false }
+        /// On the person's list of apps that are always kept running.
+        var isKept: @MainActor (String?) -> Bool = { _ in false }
     }
 
     static let step: Duration = .milliseconds(100)
@@ -82,7 +84,8 @@ final class WindowCloser {
         }
         if others.isEmpty { others = system.minimizedWindows(target.pid, shown) }
         let press = target.windowId == nil ? .noButton : system.pressClose(target)
-        guard !Self.neverEnds(target.bundleId, pid: target.pid), others.isEmpty, !system.isBackground(target.pid)
+        guard !Self.neverEnds(target.bundleId, pid: target.pid), !system.isKept(target.bundleId),
+              others.isEmpty, !system.isBackground(target.pid)
         else { return press == .pressed }
         running[target.pid]?.cancel()
         running[target.pid] = Task { [weak self] in
@@ -149,7 +152,8 @@ extension WindowCloser.System {
             sleep: { try await Task.sleep(for: $0) },
             minimizedWindows: minimizedWindows,
             questions: questions,
-            isBackground: { NSRunningApplication(processIdentifier: $0).map { $0.activationPolicy != .regular } ?? false }
+            isBackground: { NSRunningApplication(processIdentifier: $0).map { $0.activationPolicy != .regular } ?? false },
+            isKept: { [weak controller] in controller?.settings.keepRunning.export().contains($0) ?? false }
         )
     }
 
